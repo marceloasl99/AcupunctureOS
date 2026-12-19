@@ -201,8 +201,22 @@ def patient_edit(request, pk):
 def patient_detail(request, pk):
     patient = get_object_or_404(Patient, pk=pk)
     eva_pontos = list(patient.sessoes.exclude(eva_dor__isnull=True).order_by("data"))
+    from estoque.custos import breakdown_custo_sessao
+
+    custo_est = breakdown_custo_sessao()
+    custo_sessao = patient.custo_sessao_manual or custo_est["total"]
+    pacote_ativo = next(
+        (p for p in patient.pacotes.all() if p.status == "ativo"), None
+    )
+    custo_pacote = (
+        custo_sessao * pacote_ativo.sessoes_restantes if pacote_ativo else None
+    )
     context = {
         "patient": patient,
+        "custo_est": custo_est,
+        "custo_sessao": custo_sessao,
+        "pacote_ativo": pacote_ativo,
+        "custo_pacote": custo_pacote,
         "eva_pontos": eva_pontos,
         "anamneses": patient.anamneses.all()[:10],
         "sessoes": patient.sessoes.all()[:20],

@@ -25,6 +25,7 @@ class PatientForm(forms.ModelForm):
             "usa_anticoagulante",
             "tem_marcapasso",
             "alertas_saude",
+            "custo_sessao_manual",
             "tags",
             "observacoes",
             "ativo",

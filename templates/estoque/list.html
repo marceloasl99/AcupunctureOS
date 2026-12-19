@@ -1,19 +1,31 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
+<style>
+  .estoque-table td, .estoque-table th { padding:.3rem .5rem; font-size:.85rem; vertical-align:middle; }
+  .estoque-table .mat-nome { font-weight:600; }
+</style>
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
   <div>
-    <h4 class="mb-0">Estoque de materiais</h4>
-    <small class="text-muted">Previsão de reposição baseada no consumo médio semanal e no prazo de entrega.</small>
+    <h5 class="mb-0">Estoque de materiais</h5>
+    <small class="text-muted">Previsão de reposição pelo consumo médio e prazo de entrega.</small>
   </div>
-  <div>
+  <div class="d-flex gap-2 align-items-center flex-wrap">
+    <a href="{% url 'custos' %}" class="btn btn-outline-success btn-sm">Custos fixos</a>
     <a href="{% url 'movimentacao_create' %}" class="btn btn-outline-primary btn-sm">+ Movimentação</a>
     <a href="{% url 'material_create' %}" class="btn btn-primary btn-sm">+ Material</a>
   </div>
 </div>
 
+<div class="d-flex gap-1 flex-wrap mb-2">
+  <a href="{% url 'estoque_list' %}" class="btn btn-sm {% if not cat_atual %}btn-dark{% else %}btn-outline-secondary{% endif %}">Todos</a>
+  {% for chave, label in categorias %}
+  <a href="?cat={{ chave }}" class="btn btn-sm {% if cat_atual == chave %}btn-dark{% else %}btn-outline-secondary{% endif %}">{{ label }}</a>
+  {% endfor %}
+</div>
+
 <div class="card">
   <div class="table-responsive">
-    <table class="table table-hover align-middle mb-0">
+    <table class="table table-hover table-sm align-middle mb-0 estoque-table">
       <thead class="table-light"><tr>
         <th>Material</th><th class="text-center">Estoque</th><th>Consumo/sem</th><th>R$/sessão</th>
         <th>Dura até</th><th>Último dia p/ pedir</th><th>Fornecedor</th><th>Status</th><th></th>
@@ -22,30 +34,30 @@
       {% for m in materiais %}
         <tr>
           <td>
-            <strong>{{ m.nome }}</strong>
-            {% if m.custo_unitario %}<div class="text-muted small">R$ {{ m.custo_unitario }}/{{ m.get_unidade_display }}</div>{% endif %}
-            {% if m.estoque_minimo %}<div class="text-muted small">mín: {{ m.estoque_minimo }} {{ m.get_unidade_display }}</div>{% endif %}
+            <span class="mat-nome">{{ m.nome }}</span>
+            <span class="badge bg-light text-dark border ms-1" style="font-size:.65rem">{{ m.get_categoria_display }}</span>
+            {% if m.custo_unitario %}<div class="text-muted" style="font-size:.72rem">R$ {{ m.custo_unitario }}/{{ m.get_unidade_display }}</div>{% endif %}
           </td>
-          <td class="text-center"><span class="badge bg-light text-dark border fs-6">{{ m.estoque_atual }} {{ m.get_unidade_display }}</span></td>
-          <td class="small">{{ m.consumo_semanal|default:"—" }} {{ m.get_unidade_display }}</td>
-          <td class="small text-nowrap">
+          <td class="text-center"><span class="badge bg-light text-dark border">{{ m.estoque_atual }} {{ m.get_unidade_display }}</span></td>
+          <td>{{ m.consumo_semanal|default:"—" }} {{ m.get_unidade_display }}</td>
+          <td class="text-nowrap">
             {% if m.custo_sessao is not None %}R$ {{ m.custo_sessao }}{% else %}<span class="text-muted">—</span>{% endif %}
           </td>
-          <td class="small text-nowrap">
+          <td class="text-nowrap">
             {% if m.dias_ate_zerar is not None %}
               {% if m.dias_ate_zerar <= 0 %}<span class="text-danger fw-semibold">acabou</span>
               {% elif m.dias_ate_zerar <= m.prazo_entrega_dias %}<span class="text-danger fw-semibold">{{ m.dias_ate_zerar }}d</span>
               {% else %}{{ m.dias_ate_zerar }}d{% endif %}
-              <div class="text-muted" style="font-size:.7rem">{{ m.data_zerar|date:"d/m" }}</div>
+              <span class="text-muted" style="font-size:.7rem">({{ m.data_zerar|date:"d/m" }})</span>
             {% else %}<span class="text-muted">—</span>{% endif %}
           </td>
-          <td class="small text-nowrap">
+          <td class="text-nowrap">
             {% if m.data_reposicao %}
-              <span class="{% if m.data_reposicao <= hoje %}text-danger fw-semibold{% else %}{% endif %}">{{ m.data_reposicao|date:"d/m/Y" }}</span>
-              <div class="text-muted" style="font-size:.7rem">entrega ~{{ m.prazo_entrega_dias }}d</div>
+              <span class="{% if m.data_reposicao <= hoje %}text-danger fw-semibold{% endif %}">{{ m.data_reposicao|date:"d/m" }}</span>
+              <span class="text-muted" style="font-size:.7rem">entrega ~{{ m.prazo_entrega_dias }}d</span>
             {% else %}<span class="text-muted">—</span>{% endif %}
           </td>
-          <td class="small">{{ m.fornecedor|default:"—" }}</td>
+          <td class="small text-muted text-truncate" style="max-width:140px">{{ m.fornecedor|default:"—" }}</td>
           <td>
             {% if m.status == "zerado" %}<span class="badge bg-danger">zerado</span>
             {% elif m.status == "comprar_ja" %}<span class="badge bg-danger">comprar já</span>
@@ -54,13 +66,13 @@
             {% else %}<span class="badge bg-success">ok</span>{% endif %}
           </td>
           <td class="text-end text-nowrap">
-            <a href="{% url 'movimentacao_create' %}?material={{ m.pk }}" class="btn btn-sm btn-outline-secondary" title="Entrada/saída">±</a>
-            <a href="{% url 'material_edit' m.pk %}" class="btn btn-sm btn-outline-primary">editar</a>
+            <a href="{% url 'movimentacao_create' %}?material={{ m.pk }}" class="btn btn-sm btn-outline-secondary py-0" title="Entrada/saída">±</a>
+            <a href="{% url 'material_edit' m.pk %}" class="btn btn-sm btn-outline-primary py-0">editar</a>
           </td>
         </tr>
       {% empty %}
-        <tr><td colspan="9" class="text-center text-muted py-4">
-          Nenhum material cadastrado. Cadastre agulhas, moxa, copos etc. para ter previsão de reposição.
+        <tr><td colspan="9" class="text-center text-muted py-3">
+          Nenhum material cadastrado nesta categoria.
         </td></tr>
       {% endfor %}
       {% if materiais %}

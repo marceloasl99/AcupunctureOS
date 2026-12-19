@@ -227,11 +227,25 @@ Todas as configurações ficam no banco (`core.Setting`) — trocar modelo, chav
 Controle de materiais de consumo do consultório (agulhas, moxa, álcool, papel para a maca, luvas, algodão, ventosas etc.):
 
 - **Cadastro do material:** nome, unidade, estoque atual, consumo médio semanal, **uso por sessão**, estoque mínimo, fornecedor, prazo de entrega e custo unitário.
+- **Categorias** com filtro rápido (agulhas, moxa, assepsia, proteção, acessórios, outros) e linhas compactas.
 - **Previsão de reposição automática:** dias até o estoque zerar, data estimada de zeragem e **último dia para pedir** (zeragem − prazo de entrega do fornecedor).
 - **Status por material:** `ok` / `atenção` / `comprar já` / `zerado` / `sem consumo`.
 - **Custo por sessão:** cada material com "uso por sessão" + custo unitário gera um custo estimado; o rodapé da lista mostra o **custo total estimado por paciente** (ex.: ~R$13/sessão).
 - **Movimentações:** entrada (compra), saída (uso) e ajuste de inventário — cada uma atualiza o saldo automaticamente.
 - **Widget na barra lateral:** "Estoque p/ repor" aparece em todas as telas quando há material com atenção/comprar já/zerado.
+
+#### Painel de custos (`/estoque/custos/`)
+
+Visão única de todos os custos que compõem o preço de uma sessão:
+
+- **Custos fixos mensais** (aluguel, luz, internet etc.) — rateados igualmente entre as sessões do mês. A média de sessões/mês é calculada automaticamente pelo histórico (últimos 90 dias) e pode ser fixada manualmente.
+- **Custos por domicílio** (deslocamento/transporte) — somados ao custo apenas quando o atendimento é a domicílio.
+- **Insumos** — detalhamento do custo de materiais por sessão.
+- O imposto provisionado (configurado no Financeiro) é exibido como referência — incide sobre o valor cobrado, não sobre o custo.
+
+#### Custo estimado na ficha do paciente
+
+A ficha mostra o breakdown do custo por sessão: **insumos + rateio de fixos (+ deslocamento se domicílio)**, com o custo estimado do pacote restante quando há pacote ativo. Pacientes com custo variável podem ter um **valor manual** em "Ajustar" (campo *custo por sessão*) que substitui a estimativa automática.
 
 ---
 

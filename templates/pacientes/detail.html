@@ -176,6 +176,44 @@
     </div>
 
     <div class="card p-3 mb-3">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="mb-0">Custo estimado por sessão</h6>
+        <a href="{% url 'patient_edit' patient.pk %}" class="btn btn-sm btn-outline-primary">ajustar</a>
+      </div>
+      {% if patient.custo_sessao_manual %}
+        <div class="alert alert-warning py-2 small mb-2">
+          Valor manual: <strong>R$ {{ patient.custo_sessao_manual }}</strong> (substitui a estimativa automática)
+        </div>
+      {% endif %}
+      <div class="small">
+        <div class="d-flex justify-content-between py-1 border-bottom">
+          <span>Insumos (materiais)</span><span>R$ {{ custo_est.insumos }}</span>
+        </div>
+        <div class="d-flex justify-content-between py-1 border-bottom">
+          <span>Rateio de custos fixos <span class="text-muted">({{ custo_est.fixos_mes }} ÷ {{ custo_est.sessoes_mes }}/mês)</span></span>
+          <span>R$ {{ custo_est.fixo_sessao }}</span>
+        </div>
+        <div class="d-flex justify-content-between py-1 border-bottom">
+          <span>Deslocamento (só domicílio)</span>
+          <span>{% if custo_est.deslocamento %}R$ {{ custo_est.deslocamento }}{% else %}<span class="text-muted">—</span>{% endif %}</span>
+        </div>
+        <div class="d-flex justify-content-between py-1 fw-bold">
+          <span>Custo por sessão</span><span>R$ {{ custo_sessao }}</span>
+        </div>
+        {% if pacote_ativo %}
+        <div class="d-flex justify-content-between py-1 border-top mt-1 small">
+          <span class="text-muted">Custo est. do pacote restante ({{ pacote_ativo.sessoes_restantes }} sessões)</span>
+          <strong>R$ {{ custo_pacote|floatformat:2 }}</strong>
+        </div>
+        {% endif %}
+        <div class="text-muted mt-2" style="font-size:.75rem">
+          Imposto provisionado: {{ custo_est.imposto_pct }}% sobre o valor cobrado (não entra no custo).
+          Detalhes e edição dos fixos em <a href="{% url 'custos' %}">Estoque → Custos</a>.
+        </div>
+      </div>
+    </div>
+
+    <div class="card p-3 mb-3">
       <h6>Consentimentos</h6>
       {% for c in consents %}
       <div class="small border-bottom py-1">

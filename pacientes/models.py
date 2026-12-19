@@ -50,6 +50,15 @@ class Patient(models.Model):
         help_text="Ex.: alergia a materiais, infecção de pele, cirurgias recentes",
     )
 
+    custo_sessao_manual = models.DecimalField(
+        "custo por sessão (R$)",
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text="Deixe vazio para usar a estimativa automática (insumos + rateio de fixos)",
+    )
+
     observacoes = models.TextField("observações", blank=True)
     tags = models.CharField("tags", max_length=300, blank=True, help_text="Separadas por vírgula")
     ativo = models.BooleanField("ativo", default=True)

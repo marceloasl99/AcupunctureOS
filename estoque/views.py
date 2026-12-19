@@ -5,15 +5,18 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 
-from .models import Material, Movimentacao
+from core.models import Setting
+
+from . import custos as custos_svc
+from .models import CustoFixo, Material, Movimentacao
 
 
 class MaterialForm(forms.ModelForm):
     class Meta:
         model = Material
         fields = [
-            "nome", "unidade", "estoque_atual", "consumo_semanal", "uso_por_sessao",
-            "estoque_minimo", "fornecedor", "prazo_entrega_dias",
+            "nome", "categoria", "unidade", "estoque_atual", "consumo_semanal",
+            "uso_por_sessao", "estoque_minimo", "fornecedor", "prazo_entrega_dias",
             "custo_unitario", "observacoes", "ativo",
         ]
         widgets = {"observacoes": forms.Textarea(attrs={"rows": 2})}
@@ -34,7 +37,11 @@ class MovimentacaoForm(forms.ModelForm):
 def estoque_list(request):
     from django.utils import timezone
 
-    mats = list(Material.objects.filter(ativo=True).prefetch_related("movimentacoes"))
+    cat = request.GET.get("cat", "")
+    qs = Material.objects.filter(ativo=True).prefetch_related("movimentacoes")
+    if cat in dict(Material.CATEGORIAS):
+        qs = qs.filter(categoria=cat)
+    mats = list(qs)
     custo_sessao_total = sum(
         (m.custo_sessao for m in mats if m.custo_sessao is not None),
         start=Decimal("0"),
@@ -46,6 +53,8 @@ def estoque_list(request):
             "materiais": mats,
             "hoje": timezone.localdate(),
             "custo_sessao_total": custo_sessao_total,
+            "categorias": Material.CATEGORIAS,
+            "cat_atual": cat,
         },
     )
 
@@ -101,4 +110,49 @@ def movimentacao_create(request):
         request,
         "estoque/mov.html",
         {"form": form, "title": "Nova movimentação"},
+    )
+
+
+class CustoFixoForm(forms.ModelForm):
+    class Meta:
+        model = CustoFixo
+        fields = ["nome", "tipo", "valor", "observacao", "ativo"]
+
+
+@login_required
+def custos(request):
+    """Painel único de custos: fixos mensais, rateio por sessão e estimativa."""
+    if request.method == "POST":
+        acao = request.POST.get("acao")
+        if acao == "salvar_custo":
+            form = CustoFixoForm(request.POST)
+            if form.is_valid():
+                form.save()
+                messages.success(request, "Custo salvo.")
+        elif acao == "excluir_custo":
+            CustoFixo.objects.filter(pk=request.POST.get("pk")).delete()
+            messages.success(request, "Custo removido.")
+        elif acao == "sessoes_mes":
+            v = request.POST.get("sessoes_mes", "").replace(",", ".").strip()
+            try:
+                if float(v) > 0:
+                    Setting.set("CUSTO_SESSOES_MES", v, descricao="Sessões/mês p/ rateio de custos fixos")
+                    messages.success(request, "Média de sessões/mês atualizada.")
+            except ValueError:
+                messages.error(request, "Valor inválido.")
+        return redirect("custos")
+
+    fixos = CustoFixo.objects.all()
+    bd = custos_svc.breakdown_custo_sessao()
+    return render(
+        request,
+        "estoque/custos.html",
+        {
+            "fixos": fixos,
+            "fixos_mensal_total": custos_svc.fixos_mensais(),
+            "custos_domicilio": custos_svc.custo_domicilio(),
+            "form": CustoFixoForm(),
+            "sessoes_mes_cfg": Setting.get("CUSTO_SESSOES_MES", ""),
+            **bd,
+        },
     )

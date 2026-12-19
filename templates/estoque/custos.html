@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <div>
+    <h4 class="mb-0">Custos do consultório</h4>
+    <small class="text-muted">Rateio de custos fixos por sessão + insumos + domicílio. Alimenta a estimativa de custo por paciente.</small>
+  </div>
+  <a href="{% url 'estoque_list' %}" class="btn btn-outline-secondary btn-sm">← Estoque</a>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-3"><div class="card h-100"><div class="card-body py-2">
+    <div class="text-muted small">Custos fixos / mês</div>
+    <div class="fs-4 fw-bold">R$ {{ fixos_mensal_total }}</div>
+    <div class="text-muted" style="font-size:.75rem">soma dos itens "fixo mensal" ativos</div>
+  </div></div></div>
+  <div class="col-md-3"><div class="card h-100"><div class="card-body py-2">
+    <div class="text-muted small">Sessões por mês (rateio)</div>
+    <div class="fs-4 fw-bold">{{ sessoes_mes }}</div>
+    <div class="text-muted" style="font-size:.75rem">média real dos últimos 90 dias; ajuste manual abaixo se preferir</div>
+    <form method="post" class="d-flex gap-1 mt-1">
+      {% csrf_token %}<input type="hidden" name="acao" value="sessoes_mes">
+      <input name="sessoes_mes" value="{{ sessoes_mes_cfg }}" class="form-control form-control-sm" style="width:70px" placeholder="ex: 48">
+      <button class="btn btn-sm btn-outline-primary">fixar</button>
+    </form>
+  </div></div></div>
+  <div class="col-md-3"><div class="card h-100"><div class="card-body py-2">
+    <div class="text-muted small">Custo fixo por sessão</div>
+    <div class="fs-4 fw-bold">R$ {{ fixo_sessao }}</div>
+    <div class="text-muted" style="font-size:.75rem">fixos/mês ÷ sessões/mês</div>
+  </div></div></div>
+  <div class="col-md-3"><div class="card h-100"><div class="card-body py-2">
+    <div class="text-muted small">Custo estimado por sessão</div>
+    <div class="fs-4 fw-bold text-primary">R$ {{ total }}</div>
+    <div class="text-muted" style="font-size:.75rem">insumos R$ {{ insumos }} + rateio R$ {{ fixo_sessao }}{% if deslocamento %} + domicílio R$ {{ deslocamento }}{% endif %}</div>
+  </div></div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header py-2 fw-semibold">Custos fixos e por domicílio</div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead class="table-light"><tr>
+            <th>Custo</th><th>Tipo</th><th class="text-end">Valor</th><th>Obs</th><th></th>
+          </tr></thead>
+          <tbody>
+          {% for c in fixos %}
+            <tr class="{% if not c.ativo %}text-muted"{% endif %}">
+              <td>{{ c.nome }}</td>
+              <td class="small">
+                {% if c.tipo == "mensal" %}<span class="badge bg-info text-dark">fixo/mês</span>
+                {% else %}<span class="badge bg-warning text-dark">por domicílio</span>{% endif %}
+              </td>
+              <td class="text-end">R$ {{ c.valor }}</td>
+              <td class="small text-muted">{{ c.observacao }}</td>
+              <td class="text-end">
+                <form method="post" class="d-inline" onsubmit="return confirm('Remover {{ c.nome }}?')">
+                  {% csrf_token %}<input type="hidden" name="acao" value="excluir_custo">
+                  <input type="hidden" name="pk" value="{{ c.pk }}">
+                  <button class="btn btn-sm btn-outline-danger">×</button>
+                </form>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="text-center text-muted py-3">Nenhum custo cadastrado — adicione aluguel, luz, internet, deslocamento etc.</td></tr>
+          {% endfor %}
+          </tbody>
+          {% if fixos_mensal_total or custos_domicilio %}
+          <tfoot class="table-light"><tr>
+            <td colspan="2" class="text-end fw-semibold">Total fixos/mês · total domicílio:</td>
+            <td class="text-end fw-bold">R$ {{ fixos_mensal_total }} · R$ {{ custos_domicilio }}</td>
+            <td colspan="2"></td>
+          </tr></tfoot>
+          {% endif %}
+        </table>
+      </div>
+    </div>
+
+    <div class="card mt-3">
+      <div class="card-header py-2 fw-semibold">Detalhamento — insumos por sessão</div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead class="table-light"><tr><th>Material</th><th class="text-end">R$/sessão</th></tr></thead>
+          <tbody>
+          {% for i in insumos_itens %}
+            <tr><td>{{ i.nome }}</td><td class="text-end">R$ {{ i.valor }}</td></tr>
+          {% empty %}
+            <tr><td colspan="2" class="text-center text-muted py-3">Nenhum material com custo por sessão — preencha "uso por sessão" no estoque.</td></tr>
+          {% endfor %}
+          </tbody>
+          {% if insumos_itens %}
+          <tfoot class="table-light"><tr>
+            <td class="text-end fw-semibold">Total insumos/sessão:</td>
+            <td class="text-end fw-bold">R$ {{ insumos }}</td>
+          </tr></tfoot>
+          {% endif %}
+        </table>
+      </div>
+      <div class="card-body py-2 text-muted" style="font-size:.8rem">
+        Imposto provisionado configurado no Financeiro: <strong>{{ imposto_pct }}%</strong> — incide sobre o valor cobrado, não sobre o custo.
+        Para atendimento a domicílio some o deslocamento (R$ {{ deslocamento|default:"0,00" }}).
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header py-2 fw-semibold">Novo custo</div>
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="acao" value="salvar_custo">
+          <div class="mb-2">
+            <label class="form-label small mb-1">Nome</label>
+            {{ form.nome }}
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label small mb-1">Tipo</label>
+              {{ form.tipo }}
+            </div>
+            <div class="col-6">
+              <label class="form-label small mb-1">Valor (R$)</label>
+              {{ form.valor }}
+            </div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small mb-1">Observação</label>
+            {{ form.observacao }}
+          </div>
+          <div class="form-check mb-3">
+            {{ form.ativo }} <label class="form-check-label small">Ativo</label>
+          </div>
+          <button class="btn btn-primary btn-sm w-100">Adicionar custo</button>
+        </form>
+        <hr>
+        <div class="small text-muted">
+          <strong>Fixo mensal:</strong> rateado igualmente entre as sessões do mês (aluguel, luz, internet, contador etc.).<br>
+          <strong>Por domicílio:</strong> somado ao custo apenas quando o atendimento é a domicílio (deslocamento, transporte).<br>
+          O resultado aparece na ficha de cada paciente como "custo estimado por sessão".
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

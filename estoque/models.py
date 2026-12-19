@@ -17,7 +17,19 @@ class Material(models.Model):
         ("ml", "ml"),
     ]
 
+    CATEGORIAS = [
+        ("agulhas", "Agulhas"),
+        ("moxa", "Moxa / termoterapia"),
+        ("assepsia", "Assepsia / antissépticos"),
+        ("protecao", "Proteção (luvas, papel)"),
+        ("acessorios", "Acessórios (ventosas etc.)"),
+        ("outros", "Outros"),
+    ]
+
     nome = models.CharField("material", max_length=150)
+    categoria = models.CharField(
+        "categoria", max_length=15, choices=CATEGORIAS, default="outros"
+    )
     unidade = models.CharField("unidade", max_length=5, choices=UNIDADES, default="un")
     estoque_atual = models.DecimalField(
         "estoque atual", max_digits=10, decimal_places=2, default=0
@@ -149,3 +161,32 @@ class Movimentacao(models.Model):
                 self.material.estoque_atual = q
             self.material.save(update_fields=["estoque_atual"])
         super().save(*args, **kwargs)
+
+
+class CustoFixo(models.Model):
+    """Custo fixo do consultório rateado por sessão ou cobrado por domicílio."""
+
+    TIPO_CHOICES = [
+        ("mensal", "Fixo mensal (rateado por sessão)"),
+        ("domicilio", "Por atendimento a domicílio"),
+    ]
+
+    nome = models.CharField("custo", max_length=150)
+    tipo = models.CharField("tipo", max_length=10, choices=TIPO_CHOICES, default="mensal")
+    valor = models.DecimalField("valor (R$)", max_digits=10, decimal_places=2)
+    observacao = models.CharField("observação", max_length=200, blank=True)
+    ativo = models.BooleanField("ativo", default=True)
+    criado_em = models.DateTimeField("criado em", default=timezone.now)
+
+    class Meta:
+        ordering = ["tipo", "nome"]
+        verbose_name = "custo fixo"
+        verbose_name_plural = "custos fixos"
+
+    def __str__(self):
+        return f"{self.nome} — R$ {self.valor}"
+
+    @property
+    def valor_mensal(self):
+        """Quanto este custo representa por mês (itens 'domicilio' não entram)."""
+        return self.valor if self.tipo == "mensal" else Decimal("0")

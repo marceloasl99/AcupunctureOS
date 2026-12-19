@@ -21,6 +21,7 @@ class Migration(migrations.Migration):
                 ('unidade', models.CharField(choices=[('un', 'unidades'), ('pct', 'pacotes'), ('cx', 'caixas'), ('kg', 'kg'), ('g', 'gramas'), ('l', 'litros'), ('ml', 'ml')], default='un', max_length=5, verbose_name='unidade')),
                 ('estoque_atual', models.DecimalField(decimal_places=2, default=0, max_digits=10, verbose_name='estoque atual')),
                 ('consumo_semanal', models.DecimalField(decimal_places=2, default=0, help_text='Ex.: 10 sessões/sem × 2 agulhas = 20', max_digits=10, verbose_name='consumo médio/semana')),
+                ('uso_por_sessao', models.DecimalField(decimal_places=2, default=0, help_text='Quantidade gasta em uma sessão típica — base do custo por paciente', max_digits=10, verbose_name='uso por sessão')),
                 ('estoque_minimo', models.DecimalField(blank=True, decimal_places=2, max_digits=10, null=True, verbose_name='estoque mínimo')),
                 ('fornecedor', models.CharField(blank=True, max_length=150, verbose_name='fornecedor')),
                 ('prazo_entrega_dias', models.PositiveIntegerField(default=7, verbose_name='prazo de entrega (dias)')),
