@@ -14,6 +14,12 @@ Sistema web interno para o acupunturista gerenciar **pacientes, agenda, anamnese
 - **Planos de tratamento** versionados com assinatura humana e ajuste automático pós-sessão
 - **Financeiro** completo: entradas/saídas, taxas, impostos provisionados, dashboard mensal e baixa de sessões
 - **Fiscal**: recibo em PDF automático a partir de pagamentos (ou avulso), NFS-e com dados prontos p/ portal/API da prefeitura, envio por e-mail
+
+### E-mail (SMTP local)
+
+O servidor roda **Postfix** como servidor SMTP local: os containers enviam para `172.18.0.1:25` (gateway Docker) e o Postfix entrega diretamente aos destinatários — sem depender de serviço externo. Configurado por padrão; para usar um relay externo (Gmail, SES etc.), preencha `EMAIL_HOST`/`EMAIL_HOST_USER`/`EMAIL_HOST_PASSWORD` em **Fiscal → Configuração → SMTP**.
+
+> **Entregabilidade**: o IP do VPS não tem registro SPF nem domínio próprio, e o PTR é o padrão do provedor (`ns552120.ip-142-44-139.net`). E-mails podem cair em spam. Para melhorar: registrar um domínio, configurar SPF/DKIM e PTR no painel do provedor — ou usar um relay transacional (SES, Resend, Gmail SMTP).
 - **IA multi-provider** (Claude, Groq, OpenRouter, OpenAI, Ollama) com seleção de modelo, teste e logs de consumo
 - **LGPD**: consentimento do paciente, dados sensíveis pseudonimizados antes da IA, auditoria de cada chamada
 

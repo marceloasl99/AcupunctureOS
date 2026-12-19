@@ -42,27 +42,45 @@ def proximo_numero(prefixo_setting, prefixo_doc):
 
 
 def email_configurado():
-    return bool(Setting.get("EMAIL_HOST", ""))
+    # O servidor sempre tem SMTP local (Postfix) disponível por padrão.
+    return Setting.get("EMAIL_HOST", "172.18.0.1") not in ("", "off", "none")
 
 
 def enviar_email(destino, assunto, corpo, anexo_nome=None, anexo_bytes=None):
     """Envia e-mail com anexo usando SMTP configurado nos Ajustes fiscais.
 
+    Padrão: Postfix local do servidor (172.18.0.1:25). Para usar relay
+    externo (Gmail etc.), preencha EMAIL_HOST/USER/PASSWORD nos Ajustes.
+
     Retorna (ok, detalhe).
     """
-    from django.core.mail import EmailMessage
+    from django.core.mail import EmailMessage, get_connection
 
     if not destino:
         return False, "Destinatário sem e-mail cadastrado"
     if not email_configurado():
-        return False, "SMTP não configurado (Fiscal → Configuração)"
+        return False, "SMTP desativado (Fiscal → Configuração)"
 
+    try:
+        port = int(Setting.get("EMAIL_PORT", "25") or 25)
+    except ValueError:
+        port = 25
+
+    conn = get_connection(
+        host=Setting.get("EMAIL_HOST", "172.18.0.1"),
+        port=port,
+        username=Setting.get("EMAIL_HOST_USER", "") or None,
+        password=Setting.get("EMAIL_HOST_PASSWORD", "") or None,
+        use_tls=Setting.get("EMAIL_USE_TLS", "") == "1",
+        fail_silently=False,
+    )
     msg = EmailMessage(
-        assunto=assunto,
+        subject=assunto,
         body=corpo,
         from_email=Setting.get("EMAIL_FROM", "") or None,
+        to=[destino],
+        connection=conn,
     )
-    msg.to = [destino]
     if anexo_bytes:
         msg.attach(anexo_nome or "documento.pdf", anexo_bytes, "application/pdf")
     try:
