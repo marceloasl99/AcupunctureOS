@@ -16,6 +16,20 @@ Sistema web interno para o acupunturista gerenciar **pacientes, agenda, anamnese
 - **IA multi-provider** (Claude, Groq, OpenRouter, OpenAI, Ollama) com seleção de modelo, teste e logs de consumo
 - **LGPD**: consentimento do paciente, dados sensíveis pseudonimizados antes da IA, auditoria de cada chamada
 
+## Capturas de tela
+
+| Dashboard | Agenda (semana) |
+|---|---|
+| ![Dashboard](docs/img/dashboard.png) | ![Agenda](docs/img/agenda.png) |
+
+| Pacientes | Financeiro |
+|---|---|
+| ![Pacientes](docs/img/pacientes.png) | ![Financeiro](docs/img/financeiro.png) |
+
+| Ficha do paciente | Agenda (mês) | Ajustes |
+|---|---|---|
+| ![Paciente](docs/img/paciente.png) | ![Agenda mês](docs/img/agenda_mes.png) | ![Ajustes](docs/img/ajustes.png) |
+
 ---
 
 ## 1. Stack
@@ -62,7 +76,7 @@ Volumes Docker: `pgdata` (banco), `media` (áudios/anexos).
 | `prontuario` | `Anamnesis` (inicial/retorno + roteiro guiado), `SessionNote` (com decisão sobre o plano), `TreatmentPlan`, `AIRun` — fluxo de **assinatura humana** |
 | `comunicacao` | `Message` — fila de mensagens com geração de link `wa.me` (uso manual) e templates editáveis (`comunicacao/msgs.py`) |
 | `financeiro` | `Transaction` (entradas/saídas com taxas e impostos), dashboard e extrato |
-| `ia` | Providers LLM/transcrição, prompts, serviços de IA |
+| `ia` | Providers LLM (`claude/groq/openrouter/openai/ollama`), providers de transcrição (`groq-whisper`/`local faster-whisper`), prompts, serviços de IA, expurgo de áudios |
 
 ### Dashboard (`/`)
 
@@ -117,7 +131,8 @@ Fluxo da sessão presencial:
 - **Testar** — chamada mínima de validação de credencial/modelo.
 - **Tabela de status** mostra provedor ativo, modelo configurado e se a credencial existe.
 - Novos provedores OpenAI-compatíveis = 1 subclasse de `OpenAICompatProvider` em `ia/providers.py` + entrada em `PROVIDERS` e `KNOWN_SETTINGS`.
-- **Transcrição** continua no Groq Whisper (aba própria), independente do LLM ativo.
+- **Transcrição** independente do LLM: `TRANSCRICAO_PROVIDER` = `groq` (API Whisper) ou `local` (**faster-whisper rodando no worker, sem API** — modelo `WHISPER_LOCAL_MODEL` tiny/base/small, baixado 1x para `media/whisper_models`). O LLM então estrutura e corrige erros de transcrição no JSON da anamnese.
+- **Ciclo de vida do áudio bruto**: `AUDIO_APAGAR_APOS_PROCESSAR=1` (padrão) apaga o arquivo logo após transcrever; `AUDIO_RETENCAO_DIAS` (padrão 7) faz expurgo diário via django-q2 (`purgar_audios`, 3h) de áudios processados antigos. Aba Transcrição mostra status do serviço + uso de disco (mídia total, áudios brutos).
 - **Logs** (aba Consumo e logs): filtro por status/finalidade, provider, modelo, tokens e custo estimado por execução.
 
 Providers configuráveis via `Setting` (tela de Ajustes) ou variáveis de ambiente — sem deploy para trocar de modelo/chave.

@@ -101,12 +101,16 @@ def transcrever_e_estruturar_anamnese(anamnesis_id: int):
                     patient=anamnesis.patient,
                     finalidade="transcricao",
                     modelo=transcriber.whisper_model,
-                    provider="groq-whisper",
+                    provider=f"whisper-{transcriber.name}",
                     status="concluido",
                     concluido_em=timezone.now(),
                 )
+                _expurgar_audio_se_configurado(anamnesis)
             except AIProviderError as e:
-                registrar_erro(anamnesis.patient, "transcricao", e, provider="groq-whisper")
+                registrar_erro(
+                    anamnesis.patient, "transcricao", e,
+                    provider=f"whisper-{getattr(transcriber, 'name', 'groq')}",
+                )
                 logger.warning("Falha na transcrição da anamnese %s: %s", anamnesis_id, e)
 
     if not anamnesis.transcricao:
@@ -266,3 +270,71 @@ def gerar_plano_tratamento(patient_id: int, anamnesis_id: int | None = None):
         ai_run=run,
     )
     return plano.pk
+
+
+def _setting_bool(chave, default="0"):
+    from core.models import Setting
+
+    return Setting.get(chave, default) == "1"
+
+
+def _setting_int(chave, default=0):
+    from core.models import Setting
+
+    try:
+        return int(Setting.get(chave, str(default)) or default)
+    except (TypeError, ValueError):
+        return default
+
+
+def _expurgar_audio_se_configurado(anamnesis):
+    """Apaga o arquivo de áudio bruto após transcrição bem-sucedida.
+
+    O áudio só é necessário durante o processamento; a transcrição e os
+    dados estruturados permanecem. Controlado por AUDIO_APAGAR_APOS_PROCESSAR.
+    """
+    if not _setting_bool("AUDIO_APAGAR_APOS_PROCESSAR", "1"):
+        return
+    if not anamnesis.audio:
+        return
+    try:
+        anamnesis.audio.delete(save=False)
+        anamnesis.audio = None
+        anamnesis.save(update_fields=["audio"])
+        logger.info("Áudio expurgado após transcrição — anamnese %s", anamnesis.pk)
+    except Exception as e:  # noqa: BLE001
+        logger.warning("Falha ao expurgar áudio da anamnese %s: %s", anamnesis.pk, e)
+
+
+def purgar_audios_antigos():
+    """Task agendada: remove áudios brutos com mais de AUDIO_RETENCAO_DIAS dias.
+
+    Só apaga audios de anamneses que já têm transcrição (processados) —
+    áudios pendentes de processamento são preservados para retry.
+    """
+    from datetime import timedelta
+
+    from prontuario.models import Anamnesis
+
+    dias = _setting_int("AUDIO_RETENCAO_DIAS", 7)
+    if dias <= 0:
+        return 0
+    limite = timezone.now() - timedelta(days=dias)
+    qs = (
+        Anamnesis.objects.exclude(audio__isnull=True)
+        .exclude(audio="")
+        .exclude(transcricao="")
+        .filter(criado_em__lt=limite)
+    )
+    total = 0
+    for anamn in qs.iterator():
+        try:
+            anamn.audio.delete(save=False)
+            anamn.audio = None
+            anamn.save(update_fields=["audio"])
+            total += 1
+        except Exception as e:  # noqa: BLE001
+            logger.warning("Falha ao expurgar áudio anamnese %s: %s", anamn.pk, e)
+    if total:
+        logger.info("Expurgo de áudios: %s arquivo(s) removido(s)", total)
+    return total

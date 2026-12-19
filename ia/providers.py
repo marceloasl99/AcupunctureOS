@@ -321,8 +321,23 @@ def get_llm_provider() -> BaseProvider:
     return get_provider()
 
 
+TRANSCRICAO_PROVIDERS = {
+    "groq": "Groq Whisper (API)",
+    "local": "Whisper local (faster-whisper, sem API)",
+}
+
+
 def get_transcription_provider():
-    """Retorna provider de transcrição (Groq Whisper) se configurado."""
+    """Retorna o provider de transcrição configurado em TRANSCRICAO_PROVIDER."""
+    prov = _setting("TRANSCRICAO_PROVIDER", "TRANSCRICAO_PROVIDER", "groq")
+    if prov == "local":
+        from .whisper_local import LocalWhisperProvider
+
+        p = LocalWhisperProvider()
+        if p.disponivel():
+            return p
+        logger.warning("TRANSCRICAO_PROVIDER=local mas faster-whisper ausente")
+        return None
     if _setting("GROQ_API_KEY", "GROQ_API_KEY"):
         from .groq_provider import GroqProvider
 

@@ -17,7 +17,11 @@ KNOWN_SETTINGS = [
     ("OLLAMA_BASE_URL", "URL do Ollama (ex: http://localhost:11434/v1)", False, "ia_provedor"),
     ("OLLAMA_MODEL", "Modelo Ollama", False, "ia_provedor"),
     # --- Transcrição de áudio ---
-    ("GROQ_WHISPER_MODEL", "Modelo Whisper (transcrição)", False, "transcricao"),
+    ("TRANSCRICAO_PROVIDER", "Serviço de transcrição", False, "transcricao"),
+    ("GROQ_WHISPER_MODEL", "Modelo Whisper Groq", False, "transcricao"),
+    ("WHISPER_LOCAL_MODEL", "Modelo Whisper local (tiny/base/small)", False, "transcricao"),
+    ("AUDIO_APAGAR_APOS_PROCESSAR", "Apagar áudio bruto após transcrever (1=sim, 0=não)", False, "transcricao"),
+    ("AUDIO_RETENCAO_DIAS", "Conservar áudio por N dias (0=para sempre)", False, "transcricao"),
     # --- WhatsApp do escritório ---
     ("WHATSAPP_NUMERO", "Número do WhatsApp do escritório", False, "whatsapp"),
     ("WHATSAPP_NOME", "Nome de exibição no WhatsApp", False, "whatsapp"),
@@ -53,6 +57,16 @@ CHOICES_LLM_PROVIDER = [
     ("ollama", "Ollama (local)"),
 ]
 
+CHOICES_TRANSCRICAO = [
+    ("groq", "Groq Whisper (API)"),
+    ("local", "Whisper local (faster-whisper — sem API, roda no servidor)"),
+]
+
+CHOICES_POR_CAMPO = {
+    "LLM_PROVIDER": CHOICES_LLM_PROVIDER,
+    "TRANSCRICAO_PROVIDER": CHOICES_TRANSCRICAO,
+}
+
 
 class SettingsForm(forms.Form):
     def __init__(self, *args, **kwargs):
@@ -66,12 +80,12 @@ class SettingsForm(forms.Form):
                 "initial": atual,
                 "help_text": "••••••••" if sensivel and atual else "",
             }
-            if chave == "LLM_PROVIDER":
+            if chave in CHOICES_POR_CAMPO:
                 self.fields[field_name] = forms.ChoiceField(
                     label=label,
                     required=False,
-                    choices=CHOICES_LLM_PROVIDER,
-                    initial=atual or "claude",
+                    choices=CHOICES_POR_CAMPO[chave],
+                    initial=atual or next(iter(CHOICES_POR_CAMPO[chave]))[0],
                 )
             elif sensivel:
                 self.fields[field_name] = forms.CharField(

@@ -9,7 +9,7 @@ from django.utils import timezone
 from agenda.models import Appointment
 from comunicacao.models import Message
 from pacientes.models import Patient
-from prontuario.models import AIRun
+from prontuario.models import AIRun, Anamnesis
 
 from .forms import SettingsForm
 from .models import Setting
@@ -176,6 +176,38 @@ def ajustes(request):
     tout = stats["tokens_out"] or 0
     custo_usd = (tin / 1_000_000) * 1.0 + (tout / 1_000_000) * 5.0
 
+    # status do serviço de transcrição + uso de disco (mídia/áudios)
+    from ia.providers import TRANSCRICAO_PROVIDERS, get_transcription_provider
+
+    transcriber = get_transcription_provider()
+    transcricao_info = {
+        "ativo": Setting.get("TRANSCRICAO_PROVIDER", "groq") or "groq",
+        "providers": TRANSCRICAO_PROVIDERS,
+        "disponivel": bool(transcriber and transcriber.disponivel()),
+        "label": getattr(transcriber, "label", "nenhum"),
+    }
+    import os
+
+    from django.conf import settings as djsettings
+
+    media_root = djsettings.MEDIA_ROOT
+    media_bytes = 0
+    for root, _dirs, files in os.walk(media_root):
+        for f in files:
+            try:
+                media_bytes += os.path.getsize(os.path.join(root, f))
+            except OSError:
+                pass
+    audios = Anamnesis.objects.exclude(audio__isnull=True).exclude(audio="")
+    audio_count = audios.count()
+    audio_bytes = 0
+    for a in audios.only("audio"):
+        try:
+            if a.audio and os.path.exists(a.audio.path):
+                audio_bytes += os.path.getsize(a.audio.path)
+        except (ValueError, OSError):
+            pass
+
     context = {
         "form": form,
         "stats": stats,
@@ -192,5 +224,9 @@ def ajustes(request):
         "status_choices": [("", "Todos"), ("pendente", "Pendente"), ("concluido", "Concluído"), ("erro", "Erro")],
         "wa_templates": wa_templates,
         "wa_placeholders": ["{nome}", "{data}", "{hora}", "{clinica}", "{assinatura}", "{link}"],
+        "transcricao_info": transcricao_info,
+        "media_mb": round(media_bytes / 1_048_576, 1),
+        "audio_count": audio_count,
+        "audio_mb": round(audio_bytes / 1_048_576, 1),
     }
     return render(request, "core/ajustes.html", context)

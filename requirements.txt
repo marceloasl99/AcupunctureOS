@@ -7,3 +7,5 @@ pillow>=10.4
 python-dotenv>=1.0
 dj-database-url>=2.2
 whitenoise>=6.7
+faster-whisper>=1.1,<2
+av>=11,<19

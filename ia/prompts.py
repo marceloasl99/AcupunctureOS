@@ -38,6 +38,7 @@ Responda APENAS com JSON válido no seguinte schema:
 }
 
 Regras:
+- A transcrição vem de reconhecimento de voz e pode conter erros, hesitações e trechos incompletos — corrija ortografia e erros óbvios de transcrição ao extrair, sem mudar o sentido do que foi dito.
 - Não invente informações. Use null quando não mencionado.
 - Transcreva fielmente o que o paciente relatou, sem interpretar clinicamente.
 - Em "perguntas_pendentes", liste lacunas importantes para completar a anamnese."""

@@ -102,7 +102,7 @@
           {% csrf_token %}
           <input type="hidden" name="acao" value="salvar">
           {% for field in form %}
-            {% if field.grupo == "ia_provedor" %}
+            {% if field.field.grupo == "ia_provedor" %}
             <div class="row mb-3">
               <label class="col-sm-4 col-form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
               <div class="col-sm-8">
@@ -122,28 +122,53 @@
   {# ================= TRANSCRIÇÃO ================= #}
   <div class="tab-pane fade" id="tab-transcricao">
     <div class="alert alert-info">
-      A transcrição de áudio usa o <strong>Groq Whisper</strong> (independente do provedor de LLM ativo).
-      A chave é a mesma <code>GROQ_API_KEY</code> configurada na aba Provedor de IA.
+      A transcrição é <strong>independente do provedor de LLM</strong>. Escolha o serviço abaixo:
+      <strong>Groq Whisper</strong> usa a API (precisa de chave) ou <strong>Whisper local</strong>
+      (faster-whisper rodando no próprio servidor — sem API, sem custo, mais lento em CPU).
+      Depois de transcrito, o <strong>LLM estrutura e corrige</strong> o texto automaticamente.
     </div>
-    <div class="card">
-      <div class="card-header fw-bold">Transcrição de áudio</div>
-      <div class="card-body">
-        <form method="post">
-          {% csrf_token %}
-          <input type="hidden" name="acao" value="salvar">
-          {% for field in form %}
-            {% if field.grupo == "transcricao" %}
-            <div class="row mb-3">
-              <label class="col-sm-4 col-form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
-              <div class="col-sm-8">
-                {{ field }}
-                {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
-              </div>
-            </div>
-            {% endif %}
-          {% endfor %}
-          <button type="submit" class="btn btn-primary">Salvar transcrição</button>
-        </form>
+    <div class="row">
+      <div class="col-lg-7">
+        <div class="card mb-4">
+          <div class="card-header fw-bold">Serviço de transcrição</div>
+          <div class="card-body">
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="acao" value="salvar">
+              {% for field in form %}
+                {% if field.field.grupo == "transcricao" %}
+                <div class="row mb-3">
+                  <label class="col-sm-4 col-form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                  <div class="col-sm-8">
+                    {{ field }}
+                    {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                  </div>
+                </div>
+                {% endif %}
+              {% endfor %}
+              <button type="submit" class="btn btn-primary">Salvar transcrição</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="card mb-4">
+          <div class="card-header fw-bold">Status e armazenamento</div>
+          <div class="card-body">
+            <table class="table table-sm mb-0">
+              <tr><td class="text-muted">Serviço ativo</td><td><strong>{{ transcricao_info.label }}</strong></td></tr>
+              <tr><td class="text-muted">Disponível</td>
+                  <td>{% if transcricao_info.disponivel %}<span class="badge bg-success">sim</span>{% else %}<span class="badge bg-danger">não</span>{% endif %}</td></tr>
+              <tr><td class="text-muted">Mídia total</td><td>{{ media_mb }} MB</td></tr>
+              <tr><td class="text-muted">Áudios brutos</td><td>{{ audio_count }} arq. · {{ audio_mb }} MB</td></tr>
+            </table>
+            <p class="small text-muted mt-3 mb-0">
+              O áudio bruto é <strong>apagado automaticamente após a transcrição</strong>
+              (configurável acima). Um expurgo diário remove áudios processados
+              com mais de N dias. Só a transcrição e os dados estruturados são mantidos.
+            </p>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -159,7 +184,7 @@
               {% csrf_token %}
               <input type="hidden" name="acao" value="salvar">
               {% for field in form %}
-                {% if field.grupo == "whatsapp" and field.name != "msg_confirmacao" and field.name != "msg_lembrete" and field.name != "msg_retorno" and field.name != "msg_pagamento" and field.name != "msg_assinatura" %}
+                {% if field.field.grupo == "whatsapp" and field.name != "msg_confirmacao" and field.name != "msg_lembrete" and field.name != "msg_retorno" and field.name != "msg_pagamento" and field.name != "msg_assinatura" %}
                 <div class="mb-3">
                   <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
                   {{ field }}
@@ -221,7 +246,7 @@
           {% csrf_token %}
           <input type="hidden" name="acao" value="salvar">
           {% for field in form %}
-            {% if field.grupo == "preferencias" %}
+            {% if field.field.grupo == "preferencias" %}
             <div class="row mb-3">
               <label class="col-sm-4 col-form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
               <div class="col-sm-8">
