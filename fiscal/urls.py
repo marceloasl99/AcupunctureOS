@@ -1,0 +1,13 @@
+from django.urls import path
+
+from . import views
+
+urlpatterns = [
+    path("", views.fiscal_dashboard, name="fiscal_dashboard"),
+    path("config/", views.fiscal_config, name="fiscal_config"),
+    path("emitir/", views.doc_emitir, name="doc_emitir"),
+    path("<int:pk>/pdf/", views.doc_download, name="doc_download"),
+    path("<int:pk>/email/", views.doc_email, name="doc_email"),
+    path("<int:pk>/emitida/", views.doc_marcar_emitida, name="doc_marcar_emitida"),
+    path("<int:pk>/cancelar/", views.doc_cancelar, name="doc_cancelar"),
+]

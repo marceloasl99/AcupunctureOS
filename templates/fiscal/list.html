@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h4 class="mb-0">Fiscal</h4>
+    <small class="text-muted">
+      Regime: <strong>{{ config.regime|upper }}</strong> · ISS {{ config.aliquota }}%
+      · Próx. recibo: REC-{{ config.proximo_recibo|add:"1" }} · Próx. NFS-e: NFSE-{{ config.proximo_nfse|add:"1" }}
+    </small>
+  </div>
+  <a href="{% url 'fiscal_config' %}" class="btn btn-outline-secondary btn-sm">⚙ Configuração fiscal</a>
+</div>
+
+{% if config.regime == 'mei' %}
+<div class="alert alert-info py-2">
+  <strong>MEI em SP:</strong> NFS-e só é obrigatória quando o cliente é <strong>CNPJ</strong>.
+  Para pessoa física, o <strong>recibo</strong> é suficiente e já está automatizado aqui.
+</div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card mb-3">
+      <div class="card-header fw-bold">Documentos emitidos</div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light"><tr>
+            <th>Doc</th><th>Paciente</th><th>Valor</th><th>ISS</th>
+            <th>Status</th><th>E-mail</th><th class="text-end">Ações</th>
+          </tr></thead>
+          <tbody>
+          {% for d in docs %}
+            <tr>
+              <td class="text-nowrap"><strong>{{ d.numero }}</strong><br>
+                <small class="text-muted">{{ d.get_tipo_display }} · {{ d.criado_em|date:"d/m/Y" }}</small></td>
+              <td><a href="{% url 'patient_detail' d.patient.pk %}">{{ d.patient.nome }}</a><br>
+                <small class="text-muted">{{ d.discriminacao|truncatechars:40 }}</small></td>
+              <td class="text-nowrap">R$ {{ d.valor_servico }}</td>
+              <td class="text-nowrap small">R$ {{ d.valor_iss }}</td>
+              <td><span class="badge bg-{% if d.status == 'emitido' %}success{% elif d.status == 'cancelado' %}secondary{% elif d.status == 'erro' %}danger{% else %}warning text-dark{% endif %}">{{ d.get_status_display }}</span></td>
+              <td class="small">
+                {% if d.email_enviado_em %}<span class="text-success">✓ {{ d.email_enviado_em|date:"d/m H:i" }}</span>
+                {% elif d.email_destino %}<span class="text-muted">{{ d.email_destino }}</span>
+                {% else %}<span class="text-muted">—</span>{% endif %}
+              </td>
+              <td class="text-end text-nowrap">
+                {% if d.pdf %}<a href="{% url 'doc_download' d.pk %}" class="btn btn-sm btn-outline-primary">PDF</a>{% endif %}
+                {% if d.tipo == 'nfse' and not d.pdf %}<a href="{% url 'doc_download' d.pk %}" class="btn btn-sm btn-outline-secondary">JSON</a>{% endif %}
+                {% if d.tipo == 'nfse' and d.status == 'rascunho' %}
+                  <form method="post" action="{% url 'doc_marcar_emitida' d.pk %}" class="d-inline">{% csrf_token %}
+                    <button class="btn btn-sm btn-outline-success" title="Marque após emitir no portal">Emitida?</button>
+                  </form>
+                {% endif %}
+                <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#em_{{ d.pk }}">✉</button>
+                {% if d.status != 'cancelado' %}
+                <form method="post" action="{% url 'doc_cancelar' d.pk %}" class="d-inline"
+                      onsubmit="return confirm('Cancelar documento {{ d.numero }}?')">{% csrf_token %}
+                  <button class="btn btn-sm btn-outline-danger">✕</button>
+                </form>
+                {% endif %}
+                <div class="collapse mt-1" id="em_{{ d.pk }}">
+                  <form method="post" action="{% url 'doc_email' d.pk %}" class="d-flex gap-1">
+                    {% csrf_token %}
+                    <input type="email" name="email" class="form-control form-control-sm"
+                           placeholder="{{ d.patient.email|default:'email do paciente' }}" style="width:180px">
+                    <button class="btn btn-sm btn-primary">Enviar</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7" class="text-center text-muted py-3">Nenhum documento emitido ainda.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card mb-3">
+      <div class="card-header fw-bold">Emitir a partir de pagamento recebido</div>
+      <div class="table-responsive" style="max-height:340px; overflow:auto">
+        <table class="table table-sm table-hover align-middle mb-0">
+          <thead class="table-light"><tr><th>Data</th><th>Paciente</th><th>Valor</th><th></th></tr></thead>
+          <tbody>
+          {% for t in elegiveis %}
+            <tr>
+              <td class="text-nowrap">{{ t.data|date:"d/m" }}</td>
+              <td>{{ t.patient.nome|default:t.descricao|truncatechars:20 }}<br>
+                <small class="text-muted">{{ t.descricao|truncatechars:30 }}</small></td>
+              <td class="text-nowrap">R$ {{ t.valor }}</td>
+              <td class="text-end text-nowrap">
+                <form method="post" action="{% url 'doc_emitir' %}" class="d-flex gap-1 justify-content-end">
+                  {% csrf_token %}
+                  <input type="hidden" name="transaction" value="{{ t.pk }}">
+                  <select name="tipo" class="form-select form-select-sm" style="width:auto">
+                    <option value="recibo">Recibo</option>
+                    <option value="nfse">NFS-e</option>
+                  </select>
+                  <button class="btn btn-sm btn-primary">Emitir</button>
+                </form>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4" class="text-center text-muted py-3">Nenhuma entrada efetivada sem documento.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header fw-bold">Emitir avulso (sem transação)</div>
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="acao" value="emitir_manual">
+          <div class="mb-2">
+            <label class="form-label small">Paciente</label>
+            <select name="patient" class="form-select form-select-sm" required>
+              <option value="">— escolha —</option>
+              {% for p in pacientes %}<option value="{{ p.pk }}">{{ p.codigo }} — {{ p.nome }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-5">
+              <label class="form-label small">Tipo</label>
+              <select name="tipo" class="form-select form-select-sm">
+                <option value="recibo">Recibo</option>
+                <option value="nfse">NFS-e</option>
+              </select>
+            </div>
+            <div class="col-7">
+              <label class="form-label small">Valor (R$)</label>
+              <input type="text" name="valor" class="form-control form-control-sm" required placeholder="150,00">
+            </div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small">Discriminação</label>
+            <input type="text" name="descricao" class="form-control form-control-sm"
+                   placeholder="Serviços de acupuntura — pacote 10 sessões">
+          </div>
+          <button class="btn btn-sm btn-primary w-100">Emitir documento</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

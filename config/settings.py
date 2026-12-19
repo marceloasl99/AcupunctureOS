@@ -25,6 +25,7 @@ INSTALLED_APPS = [
     "ia",
     "comunicacao",
     "financeiro",
+    "fiscal",
 ]
 
 MIDDLEWARE = [

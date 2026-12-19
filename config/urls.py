@@ -12,6 +12,7 @@ urlpatterns = [
     path("prontuario/", include("prontuario.urls")),
     path("comunicacao/", include("comunicacao.urls")),
     path("financeiro/", include("financeiro.urls")),
+    path("fiscal/", include("fiscal.urls")),
 ]
 
 if os.environ.get("DEBUG") == "1":

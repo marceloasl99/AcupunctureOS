@@ -1,0 +1,63 @@
+from django.db import models
+from django.utils import timezone
+
+from financeiro.models import Transaction
+from pacientes.models import Patient
+
+
+class DocumentoFiscal(models.Model):
+    """Recibo ou NFS-e emitido para um paciente/transação."""
+
+    TIPO_CHOICES = [
+        ("recibo", "Recibo"),
+        ("nfse", "NFS-e"),
+    ]
+    STATUS_CHOICES = [
+        ("rascunho", "Rascunho"),
+        ("emitido", "Emitido"),
+        ("cancelado", "Cancelado"),
+        ("erro", "Erro"),
+    ]
+
+    patient = models.ForeignKey(
+        Patient, on_delete=models.CASCADE, related_name="documentos_fiscais"
+    )
+    transaction = models.ForeignKey(
+        Transaction,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="documentos_fiscais",
+    )
+    tipo = models.CharField("tipo", max_length=10, choices=TIPO_CHOICES)
+    numero = models.CharField("número", max_length=20)
+    serie = models.CharField("série", max_length=10, blank=True)
+    discriminacao = models.CharField("discriminação", max_length=500)
+    valor_servico = models.DecimalField(
+        "valor do serviço (R$)", max_digits=10, decimal_places=2
+    )
+    aliquota_iss = models.DecimalField(
+        "alíquota ISS (%)", max_digits=5, decimal_places=2, default=0
+    )
+    valor_iss = models.DecimalField(
+        "ISS (R$)", max_digits=10, decimal_places=2, default=0
+    )
+    status = models.CharField(
+        "status", max_length=10, choices=STATUS_CHOICES, default="rascunho"
+    )
+    pdf = models.FileField("PDF", upload_to="fiscal/%Y/%m/", null=True, blank=True)
+    payload = models.JSONField("dados fiscais (NFS-e)", default=dict, blank=True)
+    email_destino = models.EmailField("e-mail de envio", blank=True)
+    email_enviado_em = models.DateTimeField("e-mail enviado em", null=True, blank=True)
+    emitido_em = models.DateTimeField("emitido em", null=True, blank=True)
+    cancelado_em = models.DateTimeField("cancelado em", null=True, blank=True)
+    observacoes = models.TextField("observações", blank=True)
+    criado_em = models.DateTimeField("criado em", default=timezone.now)
+
+    class Meta:
+        ordering = ["-criado_em"]
+        verbose_name = "documento fiscal"
+        verbose_name_plural = "documentos fiscais"
+
+    def __str__(self):
+        return f"{self.get_tipo_display()} {self.numero} — {self.patient}"

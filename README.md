@@ -13,6 +13,7 @@ Sistema web interno para o acupunturista gerenciar **pacientes, agenda, anamnese
 - **Atendimento** com sugestão de plano da IA e decisão do profissional (seguir/desviar com justificativa obrigatória)
 - **Planos de tratamento** versionados com assinatura humana e ajuste automático pós-sessão
 - **Financeiro** completo: entradas/saídas, taxas, impostos provisionados, dashboard mensal e baixa de sessões
+- **Fiscal**: recibo em PDF automático a partir de pagamentos (ou avulso), NFS-e com dados prontos p/ portal/API da prefeitura, envio por e-mail
 - **IA multi-provider** (Claude, Groq, OpenRouter, OpenAI, Ollama) com seleção de modelo, teste e logs de consumo
 - **LGPD**: consentimento do paciente, dados sensíveis pseudonimizados antes da IA, auditoria de cada chamada
 
@@ -76,6 +77,7 @@ Volumes Docker: `pgdata` (banco), `media` (áudios/anexos).
 | `prontuario` | `Anamnesis` (inicial/retorno + roteiro guiado), `SessionNote` (com decisão sobre o plano), `TreatmentPlan`, `AIRun` — fluxo de **assinatura humana** |
 | `comunicacao` | `Message` — fila de mensagens com geração de link `wa.me` (uso manual) e templates editáveis (`comunicacao/msgs.py`) |
 | `financeiro` | `Transaction` (entradas/saídas com taxas e impostos), dashboard e extrato |
+| `fiscal` | `DocumentoFiscal` (recibo/NFS-e) — recibo PDF automático com dados do paciente, numeração sequencial, ISS calculado, envio por e-mail via SMTP configurável, preparação de dados para NFS-e (portal/webservice) |
 | `ia` | Providers LLM (`claude/groq/openrouter/openai/ollama`), providers de transcrição (`groq-whisper`/`local faster-whisper`), prompts, serviços de IA, expurgo de áudios |
 
 ### Dashboard (`/`)

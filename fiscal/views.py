@@ -1,0 +1,285 @@
+import io
+from decimal import Decimal
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.http import FileResponse, HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+
+from financeiro.models import Transaction
+from pacientes.models import Patient
+
+from . import config_fiscal as cfg
+from .models import DocumentoFiscal
+
+
+def _contexto(request):
+    docs = DocumentoFiscal.objects.select_related("patient", "transaction")[:100]
+    # transações de entrada efetivadas que ainda não têm documento fiscal
+    com_doc = DocumentoFiscal.objects.exclude(transaction__isnull=True).values_list(
+        "transaction_id", flat=True
+    )
+    elegiveis = (
+        Transaction.objects.filter(tipo="entrada", status="efetivado", valor__gt=0)
+        .exclude(pk__in=com_doc)
+        .select_related("patient")
+        .order_by("-data")[:50]
+    )
+    return {
+        "docs": docs,
+        "elegiveis": elegiveis,
+        "pacientes": Patient.objects.filter(ativo=True).order_by("nome"),
+        "config": {
+            "regime": cfg.regime(),
+            "prestador": cfg.prestador(),
+            "aliquota": cfg.aliquota_iss(),
+            "codigo_servico": cfg.codigo_servico(),
+            "email_ok": cfg.email_configurado(),
+            "proximo_recibo": cfg.cfg("PROX_RECIBO", "0"),
+            "proximo_nfse": cfg.cfg("PROX_NFSE", "0"),
+        },
+    }
+
+
+@login_required
+def fiscal_dashboard(request):
+    if request.method == "POST" and request.POST.get("acao") == "emitir_manual":
+        return _emitir_manual(request)
+    return render(request, "fiscal/list.html", _contexto(request))
+
+
+def _parse_valor(valor):
+    """Aceita '150,00' ou '150.00' → Decimal."""
+    try:
+        return Decimal(str(valor).strip().replace(".", "").replace(",", ".")
+                       if "," in str(valor) else str(valor))
+    except Exception:
+        return None
+
+
+def _dados_basicos(patient, valor, descricao):
+    aliquota = Decimal(str(cfg.aliquota_iss()))
+    valor_dec = _parse_valor(valor) or Decimal("0")
+    return {
+        "discriminacao": descricao or "Serviços de acupuntura",
+        "valor_servico": valor_dec,
+        "aliquota_iss": aliquota,
+        "valor_iss": (valor_dec * aliquota / 100).quantize(Decimal("0.01")),
+    }
+
+
+def _criar_doc(request, patient, transaction, tipo, valor, descricao):
+    if tipo == "recibo":
+        numero = cfg.proximo_numero("PROX_RECIBO", "REC")
+        serie = "1"
+    else:
+        numero = cfg.proximo_numero("PROX_NFSE", "NFSE")
+        serie = cfg.cfg("SERIE_RPS", "1") or "1"
+
+    base = _dados_basicos(patient, valor, descricao)
+    doc = DocumentoFiscal.objects.create(
+        patient=patient,
+        transaction=transaction,
+        tipo=tipo,
+        numero=numero,
+        serie=serie,
+        status="rascunho",
+        **base,
+    )
+
+    if tipo == "recibo":
+        from .pdf import gerar_recibo_pdf
+
+        pdf_bytes = gerar_recibo_pdf(doc)
+        doc.pdf.save(f"recibo_{numero}.pdf", io.BytesIO(pdf_bytes), save=True)
+        doc.status = "emitido"
+        doc.emitido_em = timezone.now()
+        doc.save(update_fields=["status", "emitido_em"])
+        messages.success(request, f"Recibo {numero} emitido.")
+    else:
+        # NFS-e: prepara os dados fiscais; emissão real depende de credencial
+        # do webservice da prefeitura (ver Configuração → NFS-e)
+        doc.payload = {
+            "prestador": cfg.prestador(),
+            "regime": cfg.regime(),
+            "codigo_servico": cfg.codigo_servico(),
+            "tomador": {
+                "nome": patient.nome_fiscal or patient.nome,
+                "documento": patient.documento,
+                "endereco": patient.endereco,
+                "numero": patient.numero,
+                "bairro": patient.bairro,
+                "cidade": patient.cidade,
+                "uf": patient.uf,
+                "email": patient.email,
+            },
+            "valor_servico": str(doc.valor_servico),
+            "aliquota_iss": str(doc.aliquota_iss),
+            "valor_iss": str(doc.valor_iss),
+            "serie_rps": serie,
+            "instrucoes": (
+                "Emitir no portal nacional (gov.br/nfse) ou webservice da "
+                "Prefeitura de SP usando estes dados. Ao emitir, use este número "
+                "e marque o documento como emitido."
+            ),
+        }
+        doc.save(update_fields=["payload"])
+        messages.info(
+            request,
+            f"Rascunho de NFS-e {numero} criado — emita no portal e depois "
+            "marque como emitida.",
+        )
+    return doc
+
+
+def _emitir_manual(request):
+    patient = get_object_or_404(Patient, pk=request.POST.get("patient"))
+    valor = request.POST.get("valor", "0")
+    descricao = request.POST.get("descricao", "").strip()
+    tipo = request.POST.get("tipo", "recibo")
+    if tipo not in ("recibo", "nfse"):
+        tipo = "recibo"
+    if _parse_valor(valor) is None:
+        messages.error(request, "Valor inválido.")
+        return redirect("fiscal_dashboard")
+    doc = _criar_doc(request, patient, None, tipo, valor, descricao)
+    return redirect("fiscal_dashboard")
+
+
+@login_required
+def doc_emitir(request):
+    """Emite documento a partir de uma transação financeira."""
+    if request.method != "POST":
+        return redirect("fiscal_dashboard")
+    transacao = get_object_or_404(Transaction, pk=request.POST.get("transaction"))
+    patient = transacao.patient
+    if not patient:
+        messages.error(request, "Transação sem paciente vinculado.")
+        return redirect("fiscal_dashboard")
+    descricao = request.POST.get("descricao", "").strip() or transacao.descricao
+    tipo = request.POST.get("tipo", "recibo")
+    if tipo not in ("recibo", "nfse"):
+        tipo = "recibo"
+    _criar_doc(request, patient, transacao, tipo, transacao.valor, descricao)
+    return redirect("fiscal_dashboard")
+
+
+@login_required
+def doc_download(request, pk):
+    doc = get_object_or_404(DocumentoFiscal, pk=pk)
+    if doc.pdf:
+        return FileResponse(doc.pdf.open("rb"), filename=f"{doc.numero}.pdf")
+    if doc.tipo == "nfse":
+        import json
+
+        resp = HttpResponse(json.dumps(doc.payload, ensure_ascii=False, indent=2),
+                            content_type="application/json")
+        resp["Content-Disposition"] = f'attachment; filename="{doc.numero}.json"'
+        return resp
+    messages.error(request, "Documento sem PDF gerado.")
+    return redirect("fiscal_dashboard")
+
+
+@login_required
+def doc_email(request, pk):
+    doc = get_object_or_404(DocumentoFiscal, pk=pk)
+    if request.method != "POST":
+        return redirect("fiscal_dashboard")
+    destino = request.POST.get("email", "").strip() or doc.patient.email or ""
+    if not doc.pdf:
+        messages.error(request, "Gere o PDF antes de enviar.")
+        return redirect("fiscal_dashboard")
+    pdf_bytes = doc.pdf.open("rb").read()
+    corpo = (
+        f"Olá, {doc.patient.nome}!\n\n"
+        f"Segue em anexo o {doc.get_tipo_display().lower()} {doc.numero} "
+        f"no valor de R$ {doc.valor_servico} referente a {doc.discriminacao}.\n\n"
+        "Atenciosamente."
+    )
+    ok, detalhe = cfg.enviar_email(
+        destino,
+        f"{doc.get_tipo_display()} {doc.numero} — {cfg.prestador()['nome']}",
+        corpo,
+        f"{doc.numero}.pdf",
+        pdf_bytes,
+    )
+    if ok:
+        doc.email_destino = destino
+        doc.email_enviado_em = timezone.now()
+        doc.save(update_fields=["email_destino", "email_enviado_em"])
+        messages.success(request, f"Documento enviado para {destino}.")
+    else:
+        messages.error(request, f"Falha no envio: {detalhe}")
+    return redirect("fiscal_dashboard")
+
+
+@login_required
+def doc_marcar_emitida(request, pk):
+    doc = get_object_or_404(DocumentoFiscal, pk=pk)
+    if doc.tipo == "nfse" and doc.status == "rascunho":
+        doc.status = "emitido"
+        doc.emitido_em = timezone.now()
+        doc.save(update_fields=["status", "emitido_em"])
+        messages.success(request, f"NFS-e {doc.numero} marcada como emitida.")
+    return redirect("fiscal_dashboard")
+
+
+@login_required
+def doc_cancelar(request, pk):
+    doc = get_object_or_404(DocumentoFiscal, pk=pk)
+    if request.method == "POST" and doc.status != "cancelado":
+        doc.status = "cancelado"
+        doc.cancelado_em = timezone.now()
+        doc.save(update_fields=["status", "cancelado_em"])
+        messages.success(request, f"Documento {doc.numero} cancelado.")
+    return redirect("fiscal_dashboard")
+
+
+@login_required
+def fiscal_config(request):
+    if request.method == "POST":
+        from core.models import Setting
+
+        campos = [
+            "REGIME", "CNPJ_CPF", "ENDERECO", "INSCRICAO_MUNICIPAL",
+            "EMAIL", "TELEFONE", "CODIGO_SERVICO", "ALIQ_ISS", "SERIE_RPS",
+        ]
+        for c in campos:
+            valor = request.POST.get(c.lower(), "").strip()
+            if valor:
+                Setting.set(f"FISCAL_{c}", valor, descricao=f"Fiscal {c}")
+        # SMTP para envio de documentos por e-mail
+        for c in ["EMAIL_HOST", "EMAIL_PORT", "EMAIL_HOST_USER",
+                  "EMAIL_HOST_PASSWORD", "EMAIL_FROM", "EMAIL_USE_TLS"]:
+            valor = request.POST.get(c.lower(), "").strip()
+            if valor:
+                Setting.set(c, valor, descricao=f"SMTP {c}")
+        messages.success(request, "Configuração fiscal salva.")
+        return redirect("fiscal_config")
+
+    return render(
+        request,
+        "fiscal/config.html",
+        {
+            "regime": cfg.regime(),
+            "prestador": cfg.prestador(),
+            "aliquota": cfg.aliquota_iss(),
+            "codigo_servico": cfg.codigo_servico(),
+            "email_ok": cfg.email_configurado(),
+            "smtp": {
+                "host": Setting_val("EMAIL_HOST"),
+                "port": Setting_val("EMAIL_PORT"),
+                "user": Setting_val("EMAIL_HOST_USER"),
+                "password_set": bool(Setting_val("EMAIL_HOST_PASSWORD")),
+                "from_email": Setting_val("EMAIL_FROM"),
+                "tls": Setting_val("EMAIL_USE_TLS"),
+            },
+        },
+    )
+
+
+def Setting_val(chave):
+    from core.models import Setting
+
+    return Setting.get(chave, "")

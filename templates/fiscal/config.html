@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="mb-0">Configuração fiscal</h4>
+  <a href="{% url 'fiscal_dashboard' %}" class="btn btn-outline-secondary btn-sm">← Fiscal</a>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card mb-3">
+      <div class="card-header fw-bold">Prestador (seus dados no documento)</div>
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+          <div class="mb-2">
+            <label class="form-label small">Regime tributário</label>
+            <select name="regime" class="form-select form-select-sm">
+              <option value="mei" {% if regime == 'mei' %}selected{% endif %}>MEI</option>
+              <option value="simples" {% if regime == 'simples' %}selected{% endif %}>Simples Nacional</option>
+              <option value="autonomo" {% if regime == 'autonomo' %}selected{% endif %}>Autônomo / outro</option>
+            </select>
+          </div>
+          <div class="mb-2"><label class="form-label small">CNPJ/CPF do prestador</label>
+            <input name="cnpj_cpf" class="form-control form-control-sm" value="{{ prestador.documento }}"></div>
+          <div class="mb-2"><label class="form-label small">Endereço completo</label>
+            <input name="endereco" class="form-control form-control-sm" value="{{ prestador.endereco }}"
+                   placeholder="Rua, número, bairro, cidade/UF"></div>
+          <div class="mb-2"><label class="form-label small">Inscrição municipal</label>
+            <input name="inscricao_municipal" class="form-control form-control-sm" value="{{ prestador.inscricao }}"></div>
+          <div class="mb-2"><label class="form-label small">E-mail do prestador (sai no recibo)</label>
+            <input name="email" type="email" class="form-control form-control-sm" value="{{ prestador.email }}"></div>
+          <div class="mb-2"><label class="form-label small">Telefone</label>
+            <input name="telefone" class="form-control form-control-sm" value="{{ prestador.telefone }}"></div>
+          <button class="btn btn-primary btn-sm">Salvar dados do prestador</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header fw-bold">Serviço e ISS</div>
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+          <div class="row g-2">
+            <div class="col-6 mb-2"><label class="form-label small">Código de serviço (LC 116)</label>
+              <input name="codigo_servico" class="form-control form-control-sm" value="{{ codigo_servico }}"
+                     placeholder="Ex: 04.16 — confirme com seu contador"></div>
+            <div class="col-6 mb-2"><label class="form-label small">Alíquota ISS (%)</label>
+              <input name="aliquota_iss" class="form-control form-control-sm" value="{{ aliquota }}"></div>
+            <div class="col-6 mb-2"><label class="form-label small">Série RPS</label>
+              <input name="serie_rps" class="form-control form-control-sm" value="1"></div>
+          </div>
+          <button class="btn btn-primary btn-sm">Salvar serviço</button>
+        </form>
+        <p class="small text-muted mt-3 mb-0">
+          <strong>Acupuntura em SP:</strong> verifique o código de serviço correto com seu contador
+          (geralmente enquadrado em serviços de saúde). A alíquota de ISS em SP para serviços é
+          tipicamente 2% a 5% conforme o código.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card mb-3">
+      <div class="card-header fw-bold d-flex justify-content-between">
+        <span>Envio de documentos por e-mail (SMTP)</span>
+        {% if email_ok %}<span class="badge bg-success">configurado</span>{% else %}<span class="badge bg-warning text-dark">não configurado</span>{% endif %}
+      </div>
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+          <div class="row g-2">
+            <div class="col-8 mb-2"><label class="form-label small">Host SMTP</label>
+              <input name="email_host" class="form-control form-control-sm" value="{{ smtp.host }}"
+                     placeholder="smtp.gmail.com"></div>
+            <div class="col-4 mb-2"><label class="form-label small">Porta</label>
+              <input name="email_port" class="form-control form-control-sm" value="{{ smtp.port }}" placeholder="587"></div>
+            <div class="col-6 mb-2"><label class="form-label small">Usuário</label>
+              <input name="email_host_user" class="form-control form-control-sm" value="{{ smtp.user }}"></div>
+            <div class="col-6 mb-2"><label class="form-label small">Senha/app password</label>
+              <input name="email_host_password" type="password" class="form-control form-control-sm"
+                     placeholder="{% if smtp.password_set %}•••••• (definida){% else %}não definida{% endif %}"></div>
+            <div class="col-8 mb-2"><label class="form-label small">Remetente (From)</label>
+              <input name="email_from" type="email" class="form-control form-control-sm" value="{{ smtp.from_email }}"></div>
+            <div class="col-4 mb-2"><label class="form-label small">TLS</label>
+              <select name="email_use_tls" class="form-select form-select-sm">
+                <option value="1" {% if smtp.tls != '0' %}selected{% endif %}>Sim</option>
+                <option value="0" {% if smtp.tls == '0' %}selected{% endif %}>Não</option>
+              </select></div>
+          </div>
+          <button class="btn btn-primary btn-sm">Salvar e-mail</button>
+        </form>
+        <p class="small text-muted mt-3 mb-0">
+          Sem SMTP, os PDFs são gerados normalmente — o envio por e-mail fica
+          disponível quando você configurar (Gmail usa "senha de app").
+        </p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header fw-bold">Emissão de NFS-e (automação)</div>
+      <div class="card-body small">
+        <p class="mb-2">
+          O sistema <strong>já prepara todos os dados fiscais</strong> da NFS-e
+          (prestador, tomador, código de serviço, valores, ISS) no botão "NFS-e".
+        </p>
+        <p class="mb-2">
+          Para <strong>emissão 100% automática via API</strong> é preciso:
+        </p>
+        <ol class="mb-2">
+          <li>Emitir <strong>certificado digital A1</strong> (necessário para o webservice);</li>
+          <li>Credenciar-se no <strong>webservice da Prefeitura de SP</strong>
+            (<a href="https://notadomilhao.sf.prefeitura.sp.gov.br/desenvolvedor/" target="_blank">página de desenvolvedores</a>)
+            ou usar a <strong>API do NFS-e nacional</strong> (gov.br/nfse);</li>
+          <li>Me passar as credenciais que eu integro o emissor automático.</li>
+        </ol>
+        <p class="text-muted mb-0">
+          Enquanto isso: emita no portal com o JSON baixado do documento e clique
+          em "Emitida?" para registrar aqui.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
