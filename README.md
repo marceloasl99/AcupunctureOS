@@ -197,13 +197,27 @@ Chaves de API também podem ser gerenciadas pela tela de **Ajustes** (`core.Sett
 | 🟢 Baixa | Relatórios anuais / exportação contábil | Pendente |
 | ⚪ Futuro | Site público / WhatsApp Cloud API — **fora de escopo atual** | Não planejado |
 
-## 9. LGPD — notas
+## 9. Segurança e LGPD
+
+Documentação completa em **[docs/LGPD.md](docs/LGPD.md)** — inventário de dados,
+bases legais, direitos do titular, retenção, pseudonimização para IA e resposta
+a incidentes.
+
+### Acesso (single-tenant)
+
+- Painel acessível **somente via WireGuard VPN** (sem porta pública).
+- Login Django obrigatório em todas as views; usuário único do proprietário.
+- Senha com validadores fortes (mín. 10 chars, sem senhas comuns).
+- Sessão expira após 10h; `SESSION_SAVE_EVERY_REQUEST` renova o cookie.
+- `.env` e `media/` fora do git (ver `.gitignore`).
+
+### Notas LGPD
 
 - Dados de saúde = dados sensíveis (art. 11 LGPD).
 - `Consent` registra tipo, versão do texto, timestamp e IP.
 - IA recebe dados **pseudonimizados**; `AIRun` audita cada chamada.
 - Todo plano/sugestão exige aprovação humana (`status: proposto → aprovado`).
-- Manter retenção definida e plano de resposta a incidente.
+- Retenção de prontuário: mínimo 20 anos (ver docs/LGPD.md §6).
 
 ## 10. Decisões registradas
 
