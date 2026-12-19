@@ -106,7 +106,7 @@ A tela inicial responde "o que preciso fazer agora?":
 - **Resto da semana** — tabela agrupada por dia (um rótulo por dia abrindo todas as consultas), com os mesmos dados.
 - **Iniciar atendimento** — botão que abre o seletor de paciente (próximos da agenda, qualquer paciente ou cadastrar novo) e já abre a sessão de atendimento.
 - **Banner de atendimento aberto** — se houver sessão em aberto, aparece um aviso no topo com opção de encerrar.
-- **Barra lateral** (sempre visível em todas as telas) — widgets com consultas de hoje, total a receber, **pacientes para reativar** (sem sessão há `RETORNO_DIAS`, padrão 30 — com link wa.me do modelo MSG_RETORNO), pacotes acabando (≤2 sessões) e resumo geral.
+- **Barra lateral** (sempre visível em todas as telas) — widgets com consultas de hoje, total a receber, **pacientes para reativar** (sem sessão há `RETORNO_DIAS`, padrão 30 — com link wa.me do modelo MSG_RETORNO), pacotes acabando (≤2 sessões), **estoque para repor** e resumo geral.
 - **Lembretes para amanhã** — tabela com as consultas do dia seguinte e botão que abre o WhatsApp com a mensagem de lembrete já preenchida.
 
 ### 4.2 Agenda (`/agenda/`)
@@ -221,6 +221,17 @@ Tela de configuração em abas:
 | **Consumo e logs** | Histórico de chamadas de IA com filtro por status/finalidade, tokens e custo estimado |
 
 Todas as configurações ficam no banco (`core.Setting`) — trocar modelo, chave de API ou preferência **não exige deploy**.
+
+### 4.9 Estoque (`/estoque/`)
+
+Controle de materiais de consumo do consultório (agulhas, moxa, álcool, papel para a maca, luvas, algodão, ventosas etc.):
+
+- **Cadastro do material:** nome, unidade, estoque atual, consumo médio semanal, **uso por sessão**, estoque mínimo, fornecedor, prazo de entrega e custo unitário.
+- **Previsão de reposição automática:** dias até o estoque zerar, data estimada de zeragem e **último dia para pedir** (zeragem − prazo de entrega do fornecedor).
+- **Status por material:** `ok` / `atenção` / `comprar já` / `zerado` / `sem consumo`.
+- **Custo por sessão:** cada material com "uso por sessão" + custo unitário gera um custo estimado; o rodapé da lista mostra o **custo total estimado por paciente** (ex.: ~R$13/sessão).
+- **Movimentações:** entrada (compra), saída (uso) e ajuste de inventário — cada uma atualiza o saldo automaticamente.
+- **Widget na barra lateral:** "Estoque p/ repor" aparece em todas as telas quando há material com atenção/comprar já/zerado.
 
 ---
 

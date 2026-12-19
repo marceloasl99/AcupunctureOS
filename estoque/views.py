@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -10,7 +12,7 @@ class MaterialForm(forms.ModelForm):
     class Meta:
         model = Material
         fields = [
-            "nome", "unidade", "estoque_atual", "consumo_semanal",
+            "nome", "unidade", "estoque_atual", "consumo_semanal", "uso_por_sessao",
             "estoque_minimo", "fornecedor", "prazo_entrega_dias",
             "custo_unitario", "observacoes", "ativo",
         ]
@@ -32,11 +34,19 @@ class MovimentacaoForm(forms.ModelForm):
 def estoque_list(request):
     from django.utils import timezone
 
-    mats = Material.objects.filter(ativo=True).prefetch_related("movimentacoes")
+    mats = list(Material.objects.filter(ativo=True).prefetch_related("movimentacoes"))
+    custo_sessao_total = sum(
+        (m.custo_sessao for m in mats if m.custo_sessao is not None),
+        start=Decimal("0"),
+    )
     return render(
         request,
         "estoque/list.html",
-        {"materiais": mats, "hoje": timezone.localdate()},
+        {
+            "materiais": mats,
+            "hoje": timezone.localdate(),
+            "custo_sessao_total": custo_sessao_total,
+        },
     )
 
 

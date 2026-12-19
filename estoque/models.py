@@ -29,6 +29,13 @@ class Material(models.Model):
         default=0,
         help_text="Ex.: 10 sessões/sem × 2 agulhas = 20",
     )
+    uso_por_sessao = models.DecimalField(
+        "uso por sessão",
+        max_digits=10,
+        decimal_places=2,
+        default=0,
+        help_text="Quantidade gasta em uma sessão típica — base do custo por paciente",
+    )
     estoque_minimo = models.DecimalField(
         "estoque mínimo", max_digits=10, decimal_places=2, null=True, blank=True
     )
@@ -50,6 +57,13 @@ class Material(models.Model):
 
     def __str__(self):
         return f"{self.nome} ({self.estoque_atual} {self.get_unidade_display()})"
+
+    @property
+    def custo_sessao(self):
+        """Custo estimado deste material por sessão (None se faltar dado)."""
+        if self.custo_unitario is None or not self.uso_por_sessao:
+            return None
+        return self.custo_unitario * self.uso_por_sessao
 
     @property
     def consumo_dia(self):
