@@ -29,9 +29,12 @@ class LocalWhisperProvider:
     }
 
     def __init__(self):
-        self.model_size = Setting.get(
-            "WHISPER_LOCAL_MODEL",
-            os.environ.get("WHISPER_LOCAL_MODEL", "base"),
+        self.model_size = (
+            Setting.get(
+                "WHISPER_LOCAL_MODEL",
+                os.environ.get("WHISPER_LOCAL_MODEL", ""),
+            )
+            or "base"
         )
         self.download_root = os.path.join(djsettings.MEDIA_ROOT, "whisper_models")
         self._model = None
