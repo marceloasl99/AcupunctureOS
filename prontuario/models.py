@@ -197,3 +197,62 @@ class AIRun(models.Model):
 
     def __str__(self):
         return f"{self.get_finalidade_display()} — {self.patient or '—'} ({self.status})"
+
+
+class AtendimentoAberto(models.Model):
+    """Sessão de atendimento iniciada manualmente, ainda não concluída.
+
+    Aberta ao clicar em "Iniciar atendimento"; fechada ao salvar a evolução
+    (SessionNote), ao descartar manualmente ou automaticamente após 2h sem
+    atividade na tela.
+    """
+
+    STATUS_CHOICES = [
+        ("aberto", "Aberto"),
+        ("encerrado", "Encerrado"),
+    ]
+    ENCERRAMENTO_CHOICES = [
+        ("salvo", "Salvo com registro (SessionNote)"),
+        ("manual", "Encerrado manualmente sem registro"),
+        ("auto", "Encerrado automaticamente por inatividade"),
+    ]
+
+    patient = models.ForeignKey(
+        Patient, on_delete=models.CASCADE, related_name="atendimentos_abertos"
+    )
+    appointment = models.ForeignKey(
+        "agenda.Appointment",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="atendimentos_abertos",
+    )
+    plano_base = models.ForeignKey(
+        "TreatmentPlan",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+    )
+    session_note = models.ForeignKey(
+        "SessionNote",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="atendimento_aberto",
+    )
+    numero_sessao = models.PositiveIntegerField("nº da sessão", default=1)
+    status = models.CharField("status", max_length=10, choices=STATUS_CHOICES, default="aberto")
+    iniciado_em = models.DateTimeField("iniciado em", default=timezone.now)
+    ultimo_acesso_em = models.DateTimeField("último acesso", default=timezone.now)
+    encerrado_em = models.DateTimeField("encerrado em", null=True, blank=True)
+    encerrado_como = models.CharField(
+        "encerrado como", max_length=10, choices=ENCERRAMENTO_CHOICES, blank=True
+    )
+
+    class Meta:
+        ordering = ["-iniciado_em"]
+        verbose_name = "atendimento aberto"
+        verbose_name_plural = "atendimentos abertos"
+
+    def __str__(self):
+        return f"Atendimento aberto — {self.patient} (sessão {self.numero_sessao})"

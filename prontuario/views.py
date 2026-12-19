@@ -11,8 +11,11 @@ from django_q.tasks import async_task
 from agenda.models import Appointment
 from pacientes.models import Patient
 
+from django.http import JsonResponse
+
 from .forms import SessionNoteForm
-from .models import Anamnesis, SessionNote, TreatmentPlan
+from .models import Anamnesis, AtendimentoAberto, SessionNote, TreatmentPlan
+from . import tasks as atendimento_tasks
 from .roteiro import (
     get_nested,
     limpar_vazio,
@@ -292,22 +295,128 @@ DECISOES_ATENDIMENTO = {
 
 
 @login_required
+def atendimento_iniciar(request):
+    """Tela de início de atendimento: escolhe paciente (agenda, qualquer um
+    ou cadastra novo) e abre a sessão de atendimento."""
+    atendimento_tasks.encerrar_inativos()
+
+    abertos = list(atendimento_tasks.atendimentos_abertos())
+    agora = timezone.now()
+    proximos = (
+        Appointment.objects.filter(
+            status__in=Appointment.STATUS_ATIVOS,
+            fim__gte=agora - datetime.timedelta(hours=2),
+        )
+        .select_related("patient")
+        .order_by("inicio")[:20]
+    )
+    pacientes = Patient.objects.filter(ativo=True).order_by("nome")
+    pre_patient = request.GET.get("patient", "")
+    conflito = None
+
+    if request.method == "POST":
+        patient = get_object_or_404(Patient, pk=request.POST.get("patient"))
+        outros = [
+            a for a in atendimento_tasks.atendimentos_abertos()
+            if a.patient_id != patient.pk
+        ]
+        fechar_pk = request.POST.get("fechar_aberto")
+        manter = request.POST.get("manter_abertos") == "1"
+        if outros and not fechar_pk and not manter:
+            conflito = outros[0]
+            pre_patient = str(patient.pk)
+        else:
+            if fechar_pk:
+                alvo = get_object_or_404(
+                    AtendimentoAberto, pk=fechar_pk, status="aberto"
+                )
+                atendimento_tasks.encerrar(alvo, como="manual")
+            appt = None
+            appt_id = request.POST.get("appointment")
+            if appt_id:
+                appt = Appointment.objects.filter(pk=appt_id).first()
+            sessao = atendimento_tasks.abrir_atendimento(patient, appt)
+            messages.success(
+                request,
+                f"Atendimento iniciado — sessão {sessao.numero_sessao} de {patient.nome}.",
+            )
+            return redirect("atendimento", patient_pk=patient.pk)
+
+    return render(
+        request,
+        "prontuario/atendimento_iniciar.html",
+        {
+            "abertos": abertos,
+            "proximos": proximos,
+            "pacientes": pacientes,
+            "pre_patient": pre_patient,
+            "conflito": conflito,
+        },
+    )
+
+
+@login_required
+def atendimento_ping(request, pk):
+    """Heartbeat da tela de atendimento — evita o encerramento automático."""
+    sessao = get_object_or_404(AtendimentoAberto, pk=pk, status="aberto")
+    sessao.ultimo_acesso_em = timezone.now()
+    sessao.save(update_fields=["ultimo_acesso_em"])
+    return JsonResponse({"ok": True})
+
+
+@login_required
+def atendimento_encerrar(request, pk):
+    """Encerra um atendimento aberto sem gerar SessionNote."""
+    sessao = get_object_or_404(AtendimentoAberto, pk=pk, status="aberto")
+    atendimento_tasks.encerrar(sessao, como="manual")
+    messages.success(
+        request,
+        f"Atendimento de {sessao.patient.nome} encerrado sem registro.",
+    )
+    return redirect("patient_detail", pk=sessao.patient.pk)
+
+
+@login_required
 def atendimento(request, patient_pk):
     """Tela de atendimento: paciente chegou, profissional vê a sugestão da IA,
     decide seguir/desviar (com justificativa) e registra o tratamento realizado."""
     patient = get_object_or_404(Patient, pk=patient_pk)
 
+    atendimento_tasks.encerrar_inativos()
+    sessao_aberta = atendimento_tasks.atendimento_aberto_de(patient)
+    outro_aberto = None
+
     agora = timezone.now()
-    # agendamento mais relevante: em andamento/hoje, senão o próximo
-    appt = (
-        Appointment.objects.filter(
-            patient=patient,
-            status__in=["em_atendimento", "confirmado", "agendado"],
-            fim__gte=agora - datetime.timedelta(hours=3),
+    # agendamento: o da sessão aberta tem prioridade; senão, o mais relevante
+    if sessao_aberta and sessao_aberta.appointment_id:
+        appt = sessao_aberta.appointment
+    else:
+        appt = (
+            Appointment.objects.filter(
+                patient=patient,
+                status__in=["em_atendimento", "confirmado", "agendado"],
+                fim__gte=agora - datetime.timedelta(hours=3),
+            )
+            .order_by("inicio")
+            .first()
         )
-        .order_by("inicio")
-        .first()
-    )
+
+    # abrir sessão automaticamente se não houver nenhuma em aberto;
+    # se outro paciente já tem atendimento aberto, apenas avisa
+    if not sessao_aberta:
+        existente = atendimento_tasks.atendimento_aberto_de()
+        if existente is None:
+            sessao_aberta = atendimento_tasks.abrir_atendimento(patient, appt)
+            messages.info(
+                request,
+                f"Atendimento iniciado — sessão {sessao_aberta.numero_sessao}. "
+                "Ele será encerrado após 2h sem atividade ou ao salvar.",
+            )
+        else:
+            outro_aberto = existente
+    else:
+        sessao_aberta.ultimo_acesso_em = timezone.now()
+        sessao_aberta.save(update_fields=["ultimo_acesso_em"])
 
     plano_aprovado = patient.planos.filter(status="aprovado").order_by("-versao").first()
     plano_ultimo = patient.planos.order_by("-versao").first()
@@ -365,10 +474,17 @@ def atendimento(request, patient_pk):
                     pacote.save()
 
             async_task("ia.services.gerar_ajuste_pos_sessao", note.pk)
+
+            # encerra a sessão de atendimento aberta vinculando a evolução
+            if sessao_aberta:
+                atendimento_tasks.encerrar(
+                    sessao_aberta, como="salvo", session_note=note
+                )
+
             messages.success(
                 request,
-                "Atendimento registrado. A IA vai propor um ajuste do plano — "
-                "revise na ficha do paciente.",
+                "Atendimento registrado e sessão encerrada. A IA vai propor "
+                "um ajuste do plano — revise na ficha do paciente.",
             )
             return redirect("patient_detail", pk=patient.pk)
 
@@ -389,6 +505,12 @@ def atendimento(request, patient_pk):
             "plano_aprovado": plano_aprovado,
             "decisoes": DECISOES_ATENDIMENTO,
             "pontos_sugeridos": pontos_sugeridos,
+            "sessao_aberta": sessao_aberta,
+            "outro_aberto": outro_aberto,
+            "numero_sessao": (
+                sessao_aberta.numero_sessao if sessao_aberta
+                else patient.sessoes.count() + 1
+            ),
             "draft_key": f"nr_atend_{patient.pk}_{appt.pk if appt else 'sem'}",
         },
     )

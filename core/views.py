@@ -44,8 +44,14 @@ def dashboard(request):
     dias = _semana_consultas()
     consultas_hoje = next((d["consultas"] for d in dias if d["is_today"]), [])
     resto_semana = [d for d in dias if not d["is_today"]]
+    from prontuario import tasks as atendimento_tasks
+
+    atendimento_tasks.encerrar_inativos()
+    atendimento_aberto = atendimento_tasks.atendimento_aberto_de()
+
     context = {
         "hoje_data": hoje,
+        "atendimento_aberto": atendimento_aberto,
         "consultas_hoje": consultas_hoje,
         "resto_semana": resto_semana,
         "total_pacientes": Patient.objects.count(),

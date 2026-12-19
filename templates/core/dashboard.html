@@ -3,10 +3,21 @@
 <div class="d-flex justify-content-between align-items-center mb-1">
   <h4 class="mb-0">Agenda</h4>
   <div>
+    <a href="{% url 'atendimento_iniciar' %}" class="btn btn-sm btn-success">▶ Iniciar atendimento</a>
     <a href="{% url 'appointment_create' %}" class="btn btn-sm btn-primary">+ Agendar</a>
     <a href="{% url 'patient_create' %}" class="btn btn-sm btn-outline-primary">+ Paciente</a>
   </div>
 </div>
+
+{% if atendimento_aberto %}
+<div class="alert alert-success d-flex justify-content-between align-items-center py-2">
+  <span>
+    <strong>Atendimento em aberto:</strong> {{ atendimento_aberto.patient.nome }}
+    — sessão {{ atendimento_aberto.numero_sessao }}, desde {{ atendimento_aberto.iniciado_em|time:"H:i" }}
+  </span>
+  <a href="{% url 'atendimento' atendimento_aberto.patient.pk %}" class="btn btn-sm btn-success">Abrir</a>
+</div>
+{% endif %}
 <p class="text-muted mb-4">
   <span id="data-atual">{{ hoje_data|date:"l, d \d\e F \d\e Y" }}</span>
   · <span id="hora-atual">--:--</span>

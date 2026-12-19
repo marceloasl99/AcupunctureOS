@@ -5,11 +5,34 @@
   <div>
     <h4 class="mb-0">Atendimento — {{ patient.nome }}</h4>
     <small class="text-muted">
-      {% if appointment %}Agendamento {{ appointment.inicio|date:"d/m/Y H:i" }} · {{ appointment.get_status_display }}{% else %}Sem agendamento vinculado{% endif %}
+      Sessão nº {{ numero_sessao }}
+      {% if appointment %}· Agendamento {{ appointment.inicio|date:"d/m/Y H:i" }} · {{ appointment.get_status_display }}{% else %}· Sem agendamento vinculado{% endif %}
     </small>
   </div>
   <a href="{% url 'patient_detail' patient.pk %}" class="btn btn-outline-secondary btn-sm">← Ficha do paciente</a>
 </div>
+
+{% if sessao_aberta %}
+<div class="alert alert-success d-flex justify-content-between align-items-center py-2">
+  <span>
+    <strong>Atendimento em aberto</strong> — iniciado às {{ sessao_aberta.iniciado_em|time:"H:i" }}.
+    Será encerrado automaticamente após 2h sem atividade nesta tela.
+  </span>
+  <form method="post" action="{% url 'atendimento_encerrar' sessao_aberta.pk %}"
+        onsubmit="return confirm('Encerrar este atendimento sem salvar registro?')">
+    {% csrf_token %}
+    <button class="btn btn-sm btn-outline-danger">Encerrar sem salvar</button>
+  </form>
+</div>
+{% elif outro_aberto %}
+<div class="alert alert-warning py-2">
+  <strong>Atenção:</strong> há um atendimento aberto de <strong>{{ outro_aberto.patient.nome }}</strong>
+  (desde {{ outro_aberto.iniciado_em|time:"H:i" }}).
+  <a href="{% url 'atendimento' outro_aberto.patient.pk %}">Abrir aquele atendimento</a>
+  ou
+  <a href="{% url 'atendimento_iniciar' %}">gerenciar em Iniciar atendimento</a>.
+</div>
+{% endif %}
 
 <div class="row g-3">
   <div class="col-md-5">
@@ -95,7 +118,7 @@
 
     <div class="card p-3">
       <h6 class="mb-3">Registrar atendimento</h6>
-      <form method="post">
+      <form method="post" id="formAtendimento">
         {% csrf_token %}
 
         <div class="mb-3">
@@ -153,7 +176,9 @@
           </div>
         </div>
 
-        <button class="btn btn-primary mt-2">Salvar atendimento</button>
+        <button class="btn btn-primary mt-2">
+          {% if sessao_aberta %}Salvar e encerrar atendimento{% else %}Salvar atendimento{% endif %}
+        </button>
         <a href="{% url 'patient_detail' patient.pk %}" class="btn btn-outline-secondary mt-2">Cancelar</a>
       </form>
     </div>
@@ -163,8 +188,19 @@
 
 {% block extra_js %}
 <script>
+{% if sessao_aberta %}
+// heartbeat: mantém o atendimento aberto enquanto a tela estiver visível
 (function () {
-  var form = document.querySelector('form[method="post"]');
+  var url = "{% url 'atendimento_ping' sessao_aberta.pk %}";
+  var token = "{{ csrf_token }}";
+  setInterval(function () {
+    if (document.visibilityState !== 'visible') return;
+    fetch(url, {method: 'POST', headers: {'X-CSRFToken': token}}).catch(function () {});
+  }, 60000);
+})();
+{% endif %}
+(function () {
+  var form = document.getElementById('formAtendimento');
   if (!form) return;
   var KEY = 'draft_atend_{{ patient.pk }}_{{ appointment.pk|default:"sem" }}';
   var campos = form.querySelectorAll('textarea[name], input[name]:not([type=hidden]), select[name], input[type=radio][name]');

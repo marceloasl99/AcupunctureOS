@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="mb-0">Iniciar atendimento</h4>
+  <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-sm">← Dashboard</a>
+</div>
+
+{% if abertos %}
+<div class="alert alert-warning">
+  <strong>Atendimento(s) em aberto:</strong>
+  {% for a in abertos %}
+    <div class="d-flex align-items-center gap-2 mt-1">
+      <span>{{ a.patient.nome }} — sessão {{ a.numero_sessao }}, aberto às {{ a.iniciado_em|time:"H:i" }}</span>
+      <a href="{% url 'atendimento' a.patient.pk %}" class="btn btn-sm btn-outline-dark">Abrir</a>
+      <form method="post" action="{% url 'atendimento_encerrar' a.pk %}" class="d-inline"
+            onsubmit="return confirm('Encerrar este atendimento sem registro?')">
+        {% csrf_token %}
+        <button class="btn btn-sm btn-outline-danger">Encerrar</button>
+      </form>
+    </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if conflito %}
+<div class="alert alert-danger">
+  <strong>Já existe um atendimento aberto:</strong> {{ conflito.patient.nome }}
+  (sessão {{ conflito.numero_sessao }}, desde {{ conflito.iniciado_em|time:"H:i" }}).
+  Escolha o que fazer:
+  <form method="post" class="mt-2">
+    {% csrf_token %}
+    <input type="hidden" name="patient" value="{{ pre_patient }}">
+    <button name="fechar_aberto" value="{{ conflito.pk }}" class="btn btn-sm btn-warning me-2">
+      Fechar o anterior e iniciar este
+    </button>
+    <button name="manter_abertos" value="1" class="btn btn-sm btn-outline-secondary">
+      Manter ambos abertos
+    </button>
+  </form>
+</div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card mb-3">
+      <div class="card-header fw-bold">Próximos da agenda</div>
+      <div class="card-body p-0">
+        <table class="table table-hover align-middle mb-0">
+          <tbody>
+          {% for a in proximos %}
+            {% if a.patient %}
+            <tr>
+              <td style="width:110px" class="text-nowrap fw-semibold">{{ a.inicio|date:"d/m H:i" }}</td>
+              <td>
+                <a href="{% url 'patient_detail' a.patient.pk %}" class="fw-semibold">{{ a.paciente_nome }}</a>
+                <span class="badge bg-{% if a.status == 'confirmado' %}success{% elif a.status == 'em_atendimento' %}primary{% else %}info text-dark{% endif %} ms-1">{{ a.get_status_display }}</span>
+              </td>
+              <td class="text-end">
+                <form method="post" class="d-inline">
+                  {% csrf_token %}
+                  <input type="hidden" name="patient" value="{{ a.patient.pk }}">
+                  <input type="hidden" name="appointment" value="{{ a.pk }}">
+                  <button class="btn btn-sm btn-success">Iniciar</button>
+                </form>
+              </td>
+            </tr>
+            {% endif %}
+          {% empty %}
+            <tr><td class="text-center text-muted py-3">Nenhum agendamento próximo.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card mb-3">
+      <div class="card-header fw-bold">Qualquer paciente</div>
+      <div class="card-body">
+        <input type="text" id="buscaPaciente" class="form-control mb-2"
+               placeholder="Digite para filtrar…">
+        <form method="post" id="formPaciente">
+          {% csrf_token %}
+          <select name="patient" id="selPaciente" class="form-select mb-2" size="10">
+            {% for p in pacientes %}
+            <option value="{{ p.pk }}" {% if pre_patient == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.codigo }} — {{ p.nome }}</option>
+            {% endfor %}
+          </select>
+          <button class="btn btn-primary w-100">Iniciar atendimento</button>
+        </form>
+        <hr>
+        <a href="{% url 'patient_create' %}" class="btn btn-outline-primary w-100">
+          + Cadastrar novo paciente
+        </a>
+        <small class="text-muted d-block mt-2">
+          Após cadastrar, volte aqui e inicie o atendimento pela lista.
+        </small>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  var busca = document.getElementById('buscaPaciente');
+  var sel = document.getElementById('selPaciente');
+  busca.addEventListener('input', function () {
+    var q = this.value.toLowerCase();
+    Array.prototype.forEach.call(sel.options, function (op) {
+      op.style.display = op.text.toLowerCase().includes(q) ? '' : 'none';
+    });
+  });
+})();
+</script>
+{% endblock %}
