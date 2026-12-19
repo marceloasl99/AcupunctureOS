@@ -1,6 +1,8 @@
 <div align="center">
 
-# 🪡 AcupunctureOS
+<img src="docs/img/logo.png" alt="AcupunctureOS" width="96">
+
+# AcupunctureOS
 
 **Sistema de gestão completo para consultório de acupuntura**
 
@@ -515,6 +517,10 @@ docker compose exec db pg_dump -U acuos acuos | gzip | age -r <chave> > backup-$
 | 🧾 Ficha do paciente | 📅 Agenda (mês) | ⚙️ Ajustes |
 |---|---|---|
 | ![Paciente](docs/img/paciente.png) | ![Agenda mês](docs/img/agenda_mes.png) | ![Ajustes](docs/img/ajustes.png) |
+
+| 📦 Estoque | 💰 Custos |
+|---|---|
+| ![Estoque](docs/img/estoque.png) | ![Custos](docs/img/custos.png) |
 
 ---
 
