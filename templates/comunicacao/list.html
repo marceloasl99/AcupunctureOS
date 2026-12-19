@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4>Mensagens</h4>
+  <a href="{% url 'message_create' %}" class="btn btn-primary btn-sm">+ Nova mensagem</a>
+</div>
+<ul class="nav nav-pills mb-3">
+  {% for s, label in status_choices %}
+  <li class="nav-item"><a class="nav-link {% if status == s %}active{% endif %}" href="?status={{ s }}">{{ label }}</a></li>
+  {% endfor %}
+</ul>
+<div class="card">
+  <table class="table mb-0">
+    <thead><tr><th>Paciente</th><th>Tipo</th><th>Mensagem</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+      {% for m in messages %}
+      <tr>
+        <td>{{ m.patient.nome }}</td>
+        <td>{{ m.get_tipo_display }}</td>
+        <td class="small" style="max-width:340px">{{ m.corpo|truncatechars:120 }}</td>
+        <td>{{ m.get_status_display }}</td>
+        <td class="text-nowrap">
+          {% if m.status == 'pendente' %}
+          <a href="{{ m.wa_link }}" target="_blank" class="btn btn-sm btn-success">WhatsApp</a>
+          <form method="post" action="{% url 'message_mark_sent' m.pk %}" class="d-inline">{% csrf_token %}
+            <button class="btn btn-sm btn-outline-secondary">Marcar enviada</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="text-muted text-center py-4">Nenhuma mensagem.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

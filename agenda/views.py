@@ -1,0 +1,408 @@
+import datetime
+
+from django import forms
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import formats, timezone
+
+from pacientes.models import Patient
+
+from .models import Appointment, SessionPackage
+
+
+class PackageForm(forms.ModelForm):
+    class Meta:
+        model = SessionPackage
+        fields = ["total_sessoes", "valor_total", "validade", "observacoes"]
+        widgets = {
+            "validade": forms.DateInput(attrs={"type": "date"}),
+            "observacoes": forms.Textarea(attrs={"rows": 2}),
+        }
+
+
+class AppointmentForm(forms.ModelForm):
+    class Meta:
+        model = Appointment
+        fields = [
+            "patient",
+            "nome_paciente_livre",
+            "local",
+            "inicio",
+            "fim",
+            "status",
+            "valor",
+            "pacote",
+            "observacoes",
+        ]
+        widgets = {
+            "inicio": forms.DateTimeInput(attrs={"type": "datetime-local"}),
+            "fim": forms.DateTimeInput(attrs={"type": "datetime-local"}),
+            "observacoes": forms.Textarea(attrs={"rows": 2}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["patient"].queryset = Patient.objects.filter(ativo=True)
+        self.fields["patient"].required = False
+        self.fields["pacote"].queryset = SessionPackage.objects.filter(
+            status="ativo", patient__isnull=False
+        ).select_related("patient")
+        self.fields["pacote"].required = False
+        self.fields["pacote"].empty_label = "— avulsa / sem pacote —"
+
+    def clean(self):
+        cleaned = super().clean()
+        inicio, fim = cleaned.get("inicio"), cleaned.get("fim")
+        patient = cleaned.get("patient")
+        if inicio and fim and fim <= inicio:
+            self.add_error("fim", "O fim deve ser depois do início.")
+        if inicio and not patient and not cleaned.get("nome_paciente_livre"):
+            self.add_error("patient", "Selecione um paciente ou informe um nome.")
+        if inicio and fim:
+            conflito = Appointment.objects.filter(
+                periodo__overlap=(inicio, fim),
+                status__in=Appointment.STATUS_ATIVOS,
+            )
+            if self.instance.pk:
+                conflito = conflito.exclude(pk=self.instance.pk)
+            if conflito.exists():
+                self.add_error(
+                    None,
+                    f"Conflito de horário com: {conflito.first().paciente_nome} "
+                    f"({conflito.first().inicio:%d/%m %H:%M}).",
+                )
+        return cleaned
+
+
+STATUS_CORES = {
+    "agendado": "#3b82f6",
+    "confirmado": "#22c55e",
+    "em_atendimento": "#f59e0b",
+    "concluido": "#9ca3af",
+    "faltou": "#ef4444",
+    "cancelado": "#d1d5db",
+    "remarcado": "#a855f7",
+}
+
+# janela horária default do grid (sobrescrita por Ajustes)
+HORA_INI = 7
+HORA_FIM = 22
+PX_HORA = 64
+
+
+def _bloco(a, hora_ini, hora_fim):
+    """Posiciona o agendamento no grid de horas (top/height em px inteiros —
+    floats renderizam com vírgula decimal em pt-br e quebram o CSS)."""
+    ini = timezone.localtime(a.inicio)
+    fim = timezone.localtime(a.fim)
+    ini_min = ini.hour * 60 + ini.minute
+    fim_min = fim.hour * 60 + fim.minute
+    if fim_min <= ini_min:
+        fim_min = ini_min + 30
+    top = max(0, (ini_min - hora_ini * 60) / 60 * PX_HORA)
+    height = max(
+        24, min((hora_fim - hora_ini) * PX_HORA - top,
+                (fim_min - ini_min) / 60 * PX_HORA)
+    )
+    return {
+        "a": a,
+        "top": int(round(top)),
+        "height": int(round(height)),
+        "hora": ini.strftime("%H:%M"),
+        "duracao": round((fim_min - ini_min) / 60, 1),
+        "cor": STATUS_CORES.get(a.status, "#3b82f6"),
+        "hoje": timezone.localtime(a.inicio).date() == timezone.localdate(),
+    }
+
+
+def _limite_dia_local(d):
+    """Retorna (datetime local ini, datetime local fim) do dia `d` — usar em
+    filtros __gte/__lt para agrupar pelo dia no fuso local (não UTC)."""
+    ini = timezone.make_aware(datetime.datetime.combine(d, datetime.time.min))
+    return ini, ini + datetime.timedelta(days=1)
+
+
+@login_required
+def agenda(request):
+    """Agenda visual: visão dia / semana / mês com navegação."""
+    from core.models import Setting
+
+    hoje = timezone.localdate()
+    view = request.GET.get("view", "semana")
+    if view not in ("dia", "semana", "mes"):
+        view = "semana"
+    try:
+        ref = datetime.date.fromisoformat(request.GET.get("data", ""))
+    except ValueError:
+        ref = hoje
+
+    # janela horária e fins de semana configuráveis em Ajustes
+    hora_ini = int(Setting.get("AGENDA_HORA_INI", "7") or 7)
+    hora_fim = int(Setting.get("AGENDA_HORA_FIM", "22") or 22)
+    if hora_fim <= hora_ini:
+        hora_fim = hora_ini + 1
+    mostrar_fds = Setting.get("AGENDA_MOSTRAR_FDS", "0") == "1"
+
+    def link(v, d):
+        return f"?view={v}&data={d.isoformat()}"
+
+    ctx = {
+        "view": view,
+        "hoje": hoje,
+        "status_cores": STATUS_CORES,
+        "status_choices": Appointment.STATUS_CHOICES,
+        "grid_hora_ini": hora_ini,
+        "grid_hora_fim": hora_fim,
+        "grid_px_hora": PX_HORA,
+        "grid_altura": (hora_fim - hora_ini) * PX_HORA,
+        "horas": list(range(hora_ini, hora_fim)),
+        "ref_iso": ref.isoformat(),
+        "ref_curto": ref.strftime("%d/%m/%Y"),
+        "fds_oculto": not mostrar_fds,
+    }
+
+    if view == "dia":
+        ini_d, fim_d = _limite_dia_local(ref)
+        appts = Appointment.objects.filter(
+            inicio__gte=ini_d, inicio__lt=fim_d
+        ).select_related("patient").order_by("inicio")
+        ctx.update(
+            titulo=formats.date_format(ref, "l, d \d\e F"),
+            titulo_curto=ref.strftime("%d/%m/%Y"),
+            dias=[{"data": ref, "blocos": [_bloco(a, hora_ini, hora_fim) for a in appts]}],
+            anterior=link(view, ref - datetime.timedelta(days=1)),
+            proximo=link(view, ref + datetime.timedelta(days=1)),
+            hoje_link=link(view, hoje),
+            novo_link=f"{reverse('appointment_create')}?data={ref.isoformat()}",
+        )
+
+    elif view == "semana":
+        seg = ref - datetime.timedelta(days=ref.weekday())
+        fim_sem = seg + datetime.timedelta(days=7)
+        ini_d, fim_d = _limite_dia_local(seg)[0], _limite_dia_local(fim_sem - datetime.timedelta(days=1))[1]
+        appts = Appointment.objects.filter(
+            inicio__gte=ini_d, inicio__lt=fim_d
+        ).select_related("patient").order_by("inicio")
+        datas_semana = [seg + datetime.timedelta(days=i) for i in range(7)]
+        if not mostrar_fds:
+            datas_semana = [d for d in datas_semana if d.weekday() < 5]
+        por_dia = {d: [] for d in datas_semana}
+        for a in appts:
+            dia_local = timezone.localtime(a.inicio).date()
+            if dia_local in por_dia:
+                por_dia[dia_local].append(_bloco(a, hora_ini, hora_fim))
+        dias = [
+            {"data": d, "blocos": por_dia[d], "eh_hoje": d == hoje}
+            for d in datas_semana
+        ]
+        ctx.update(
+            titulo=f"Semana de {seg.strftime('%d/%m')} a {(fim_sem - datetime.timedelta(days=1)).strftime('%d/%m/%Y')}",
+            dias=dias,
+            anterior=link(view, seg - datetime.timedelta(days=7)),
+            proximo=link(view, seg + datetime.timedelta(days=7)),
+            hoje_link=link(view, hoje),
+            novo_link=f"{reverse('appointment_create')}?data={seg.isoformat()}",
+        )
+
+    else:  # mês — tabela estilo calendário
+        primeiro = datetime.date(ref.year, ref.month, 1)
+        if primeiro.month == 12:
+            proximo_m = primeiro.replace(year=primeiro.year + 1, month=1)
+            anterior_m = primeiro.replace(month=11)
+        else:
+            proximo_m = primeiro.replace(month=primeiro.month + 1)
+            anterior_m = primeiro - datetime.timedelta(days=1)
+            anterior_m = anterior_m.replace(day=1)
+        inicio_semana = primeiro - datetime.timedelta(days=primeiro.weekday())
+        fim_cal = inicio_semana + datetime.timedelta(days=42)
+        ini_d, fim_d = _limite_dia_local(inicio_semana)[0], _limite_dia_local(fim_cal - datetime.timedelta(days=1))[1]
+        appts = Appointment.objects.filter(
+            inicio__gte=ini_d, inicio__lt=fim_d
+        ).select_related("patient")
+        por_dia = {}
+        for a in appts:
+            por_dia.setdefault(timezone.localtime(a.inicio).date(), []).append(a)
+        semanas = []
+        dia = inicio_semana
+        while dia < fim_cal:
+            semana = []
+            for _ in range(7):
+                semana.append(
+                    {
+                        "data": dia,
+                        "appointments": por_dia.get(dia, []),
+                        "fora": dia.month != primeiro.month,
+                        "fds": dia.weekday() >= 5,
+                    }
+                )
+                dia += datetime.timedelta(days=1)
+            semanas.append(semana)
+        ctx.update(
+            titulo=formats.date_format(primeiro, "F Y"),
+            semanas=semanas,
+            anterior=link("mes", anterior_m),
+            proximo=link("mes", proximo_m),
+            hoje_link=link("mes", hoje),
+            novo_link=reverse("appointment_create"),
+        )
+
+    return render(request, "agenda/calendar.html", ctx)
+
+
+def _resumo_paciente(patient):
+    """Dict com resumo do paciente para o card lateral do form de agendamento."""
+    if not patient:
+        return None
+    from django.utils import timezone as tz
+
+    from pacientes.views import _pacientes_anotados
+
+    p = _pacientes_anotados().get(pk=patient.pk)
+    proximo = (
+        Appointment.objects.filter(
+            patient=patient,
+            status__in=Appointment.STATUS_ATIVOS,
+            inicio__gte=tz.now(),
+        )
+        .order_by("inicio")
+        .values_list("inicio", flat=True)
+        .first()
+    )
+    pacote_ativo = patient.pacotes.filter(status="ativo").order_by("-criado_em").first()
+
+    if p.previsto_total > 0:
+        pagamento = {"status": "pendente", "texto": f"A receber R$ {p.previsto_total}", "valor": float(p.previsto_total)}
+    elif p.pago_total > 0:
+        pagamento = {"status": "quitado", "texto": f"Em dia — R$ {p.pago_total} recebidos", "valor": float(p.pago_total)}
+    else:
+        pagamento = {"status": "sem", "texto": "Sem lançamentos", "valor": 0}
+
+    return {
+        "pk": patient.pk,
+        "codigo": patient.codigo,
+        "nome": patient.nome,
+        "telefone": patient.telefone,
+        "idade": patient.idade,
+        "sessoes": int(p.sessoes_count),
+        "pacote": (
+            {
+                "usadas": pacote_ativo.sessoes_usadas,
+                "total": pacote_ativo.total_sessoes,
+                "restante": pacote_ativo.total_sessoes - pacote_ativo.sessoes_usadas,
+                "status": pacote_ativo.get_status_display(),
+            }
+            if pacote_ativo
+            else None
+        ),
+        "pagamento": pagamento,
+        "prox_consulta": proximo.isoformat() if proximo else None,
+        "prox_consulta_label": (
+            tz.localtime(proximo).strftime("%d/%m/%Y %H:%M") if proximo else ""
+        ),
+    }
+
+
+@login_required
+def patient_summary_api(request, pk):
+    """JSON com resumo do paciente para o card lateral do formulário de agenda."""
+    from django.http import JsonResponse
+
+    patient = get_object_or_404(Patient, pk=pk)
+    return JsonResponse(_resumo_paciente(patient))
+
+
+@login_required
+def appointment_create(request):
+    initial = {}
+    # ?data=2025-01-15 → pré-preenche início/fim no dia escolhido
+    data_str = request.GET.get("data")
+    if data_str:
+        try:
+            d = datetime.date.fromisoformat(data_str)
+            from core.models import Setting
+
+            dur = int(Setting.get("SESSAO_DURACAO_MIN", "50") or 50)
+            ini = timezone.make_aware(
+                datetime.datetime.combine(d, datetime.time(9, 0))
+            )
+            initial = {"inicio": ini, "fim": ini + datetime.timedelta(minutes=dur)}
+        except (ValueError, TypeError):
+            pass
+    # ?patient=3 → pré-seleciona o paciente
+    if request.GET.get("patient"):
+        initial["patient"] = request.GET["patient"]
+    form = AppointmentForm(request.POST or None, initial=initial)
+    if request.method == "POST" and form.is_valid():
+        appt = form.save()
+        messages.success(
+            request, f"Agendamento criado: {appt.paciente_nome} em {appt.inicio:%d/%m %H:%M}."
+        )
+        return redirect("agenda")
+    pid = form["patient"].value()
+    resumo = _resumo_paciente(Patient.objects.filter(pk=pid).first() if pid else None)
+    return render(
+        request,
+        "agenda/form.html",
+        {"form": form, "title": "Novo agendamento", "resumo": resumo},
+    )
+
+
+@login_required
+def appointment_edit(request, pk):
+    appt = get_object_or_404(Appointment, pk=pk)
+    form = AppointmentForm(request.POST or None, instance=appt)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Agendamento atualizado.")
+        return redirect("agenda")
+    resumo = _resumo_paciente(appt.patient)
+    return render(
+        request,
+        "agenda/form.html",
+        {
+            "form": form,
+            "title": f"Editar — {appt.paciente_nome}",
+            "appointment": appt,
+            "resumo": resumo,
+        },
+    )
+
+
+@login_required
+def package_create(request, patient_id):
+    patient = get_object_or_404(Patient, pk=patient_id)
+    if request.method == "POST":
+        form = PackageForm(request.POST)
+        if form.is_valid():
+            pac = form.save(commit=False)
+            pac.patient = patient
+            pac.save()
+            messages.success(request, f"Pacote de {pac.total_sessoes} sessões criado.")
+            return redirect("patient_detail", pk=patient.pk)
+    else:
+        form = PackageForm()
+    return render(
+        request,
+        "agenda/package_form.html",
+        {"form": form, "patient": patient, "title": f"Novo pacote — {patient.nome}"},
+    )
+
+
+@login_required
+def appointment_status(request, pk):
+    appt = get_object_or_404(Appointment, pk=pk)
+    novo = request.POST.get("status")
+    if novo in dict(Appointment.STATUS_CHOICES):
+        anterior = appt.status
+        appt.status = novo
+        appt.save(update_fields=["status", "atualizado_em"])
+        if novo == "concluido" and anterior != "concluido" and appt.pacote:
+            pacote = appt.pacote
+            pacote.sessoes_usadas += 1
+            if pacote.sessoes_usadas >= pacote.total_sessoes:
+                pacote.status = "esgotado"
+            pacote.save()
+        messages.success(request, f"Status alterado para {appt.get_status_display()}.")
+    return redirect("agenda")

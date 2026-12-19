@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="mb-0">Pacientes</h4>
+  <a href="{% url 'patient_create' %}" class="btn btn-primary">+ Novo paciente</a>
+</div>
+
+<form method="get" class="card p-2 mb-3"
+      hx-get="{% url 'patient_list' %}"
+      hx-target="#patients-results"
+      hx-swap="innerHTML"
+      hx-trigger="input changed delay:400ms from:input, change from:select"
+      hx-indicator="#patients-results .htmx-indicator"
+      hx-push-url="true">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label small mb-1">Buscar</label>
+      <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Nome ou telefone — filtra ao digitar">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small mb-1">Pagamento</label>
+      <select name="pagamento" class="form-select form-select-sm">
+        {% for v, l in pagamento_choices %}<option value="{{ v }}" {% if v == pagamento %}selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small mb-1">Pacote</label>
+      <select name="pacote" class="form-select form-select-sm">
+        {% for v, l in pacote_choices %}<option value="{{ v }}" {% if v == pacote_f %}selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small mb-1">Ordenar por</label>
+      <select name="ord" class="form-select form-select-sm">
+        {% for v, l in ordenacoes %}<option value="{{ v }}" {% if v == ord %}selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 d-flex gap-1">
+      <button class="btn btn-sm btn-primary flex-grow-1">Aplicar</button>
+      <a href="{% url 'patient_list' %}" class="btn btn-sm btn-outline-secondary">Limpar</a>
+    </div>
+  </div>
+</form>
+
+<div id="patients-results">
+  {% include "pacientes/_table.html" %}
+</div>
+{% endblock %}

@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% load app_filters %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h4 class="mb-0">Anamnese v{{ anamnesis.versao }} — {{ patient.nome }}</h4>
+    <small class="text-muted">{{ anamnesis.get_status_display }} · {{ anamnesis.get_tipo_display }} · criada em {{ anamnesis.criado_em|date:"d/m/Y H:i" }}</small>
+  </div>
+  <div>
+    <a href="{% url 'anamnesis_wizard' anamnesis.pk %}" class="btn btn-outline-primary btn-sm">Editar no roteiro</a>
+    <form method="post" action="{% url 'anamnesis_reprocess' anamnesis.pk %}" class="d-inline">{% csrf_token %}
+      <button class="btn btn-outline-secondary btn-sm">Reprocessar com IA</button>
+    </form>
+    {% if anamnesis.status != 'assinada' %}
+    <form method="post" action="{% url 'anamnesis_sign' anamnesis.pk %}" class="d-inline">{% csrf_token %}
+      <button class="btn btn-success btn-sm">Assinar</button>
+    </form>
+    {% endif %}
+    <a href="{% url 'anamnesis_list' patient.pk %}" class="btn btn-outline-secondary btn-sm">Voltar</a>
+  </div>
+</div>
+
+{% if anamnesis.audio %}
+<div class="card p-3 mb-3">
+  <h6>Áudio original</h6>
+  <audio controls src="{{ anamnesis.audio.url }}" class="w-100"></audio>
+</div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-md-7">
+    <div class="card p-3 mb-3">
+      <h6>Transcrição</h6>
+      {% if anamnesis.transcricao %}
+        <p style="white-space:pre-wrap">{{ anamnesis.transcricao }}</p>
+      {% else %}
+        <p class="text-muted">Sem transcrição ainda — a IA pode estar processando. Recarregue em instantes.</p>
+      {% endif %}
+    </div>
+
+    <div class="card p-3">
+      <h6>Estruturado pela IA</h6>
+      {% if anamnesis.payload %}
+        {% for chave, valor in anamnesis.payload.items %}
+          {% if valor %}
+          <div class="mb-2">
+            <strong>{{ chave|label_key }}</strong>
+            {% if valor|is_dict %}
+              <ul class="mb-0">
+              {% for k2, v2 in valor.items %}
+                {% if v2 %}<li><strong>{{ k2|label_key }}:</strong> {{ v2 }}</li>{% endif %}
+              {% endfor %}
+              </ul>
+            {% elif valor|is_list %}
+              <ul class="mb-0">{% for item in valor %}<li>{{ item }}</li>{% endfor %}</ul>
+            {% else %}
+              <div>{{ valor }}</div>
+            {% endif %}
+          </div>
+          {% endif %}
+        {% endfor %}
+      {% else %}
+        <p class="text-muted">Aguardando processamento da IA ou preencha manualmente.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-md-5">
+    {% if runs %}
+    <div class="card p-3 mb-3">
+      <h6>Execuções de IA</h6>
+      {% for r in runs %}
+      <div class="small border-bottom py-1">
+        {{ r.get_finalidade_display }} — {{ r.status }} — {{ r.criado_em|date:"d/m H:i" }}
+        {% if r.tokens_entrada %}<span class="text-muted">({{ r.tokens_entrada }}+{{ r.tokens_saida }} tok)</span>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if anamnesis.payload.perguntas_pendentes %}
+    <div class="card p-3 border-warning">
+      <h6>Perguntas pendentes</h6>
+      <ul class="mb-0">
+        {% for p in anamnesis.payload.perguntas_pendentes %}<li>{{ p }}</li>{% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    {% if anamnesis.payload.seguranca %}
+    <div class="card p-3 border-danger mt-3">
+      <h6>Alertas de segurança</h6>
+      <ul class="mb-0">
+        {% for k, v in anamnesis.payload.seguranca.items %}
+          {% if v %}<li><strong>{{ k }}:</strong> {{ v }}</li>{% endif %}
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

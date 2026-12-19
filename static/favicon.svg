@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#14b8a6"/>
+      <stop offset="1" stop-color="#0f766e"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#g)"/>
+  <!-- pentágono dos 5 elementos (Wu Xing), ciclo de geração:
+       madeira → fogo → terra → metal → água -->
+  <polygon points="32,14 48.3,26.8 42.2,46 21.8,46 15.7,26.8"
+           fill="none" stroke="#ffffff" stroke-width="1.6" opacity="0.4"
+           stroke-linejoin="round"/>
+  <circle cx="32"   cy="14"   r="6" fill="#4ade80" stroke="#ffffff" stroke-width="1.4"/>
+  <circle cx="48.3" cy="26.8" r="6" fill="#f87171" stroke="#ffffff" stroke-width="1.4"/>
+  <circle cx="42.2" cy="46"  r="6" fill="#facc15" stroke="#ffffff" stroke-width="1.4"/>
+  <circle cx="21.8" cy="46"  r="6" fill="#e2e8f0" stroke="#0f766e" stroke-width="1.2"/>
+  <circle cx="15.7" cy="26.8" r="6" fill="#60a5fa" stroke="#ffffff" stroke-width="1.4"/>
+  <!-- ponto central: equilíbrio -->
+  <circle cx="32" cy="32" r="3.2" fill="#ffffff"/>
+</svg>

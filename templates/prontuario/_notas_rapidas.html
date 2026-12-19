@@ -1,0 +1,157 @@
+{% comment %}
+Box "Notas rápidas" — o profissional digita o que o paciente está falando.
+Autosave a cada 15s. Uso:
+
+  {% include "prontuario/_notas_rapidas.html" with box_id="nr1"
+     modo="server" save_url=... texto_inicial=... %}
+  ou modo="local" local_key="atend_123" append_selector="#subjetivo"
+
+Atributos:
+  box_id          id único do componente (obrigatório se houver 2+ na página)
+  modo            "server" (POST JSON p/ save_url) | "local" (localStorage)
+  save_url        url p/ modo server
+  local_key       chave localStorage p/ modo local
+  texto_inicial   conteúdo inicial do textarea
+  titulo           título do card (default "Notas rápidas — fala do paciente")
+  append_selector  seletor CSS de textarea que recebe o texto ao salvar (opcional)
+  collapsed       "1" para iniciar escondido
+{% endcomment %}
+<div class="card notas-rapidas mb-3" id="{{ box_id|default:'notasRapidas' }}"
+     data-modo="{{ modo|default:'local' }}"
+     {% if save_url %}data-save-url="{{ save_url }}"{% endif %}
+     {% if local_key %}data-local-key="{{ local_key }}"{% endif %}
+     {% if append_selector %}data-append-selector="{{ append_selector }}"{% endif %}
+     data-collapse-key="nr_{{ box_id|default:'notasRapidas' }}_open">
+  <div class="card-header d-flex justify-content-between align-items-center py-2"
+       role="button" data-nr-toggle>
+    <span class="fw-semibold small">
+      <span data-nr-arrow>▾</span>
+      {{ titulo|default:"Notas rápidas — o que o paciente está falando" }}
+    </span>
+    <span class="d-flex align-items-center gap-2">
+      <span class="badge bg-light text-dark border" data-nr-status>pronto</span>
+      <button type="button" class="btn btn-sm btn-outline-secondary py-0" data-nr-save>Salvar agora</button>
+    </span>
+  </div>
+  <div class="card-body py-2" data-nr-body {% if collapsed == "1" %}style="display:none"{% endif %}>
+    <textarea class="form-control" rows="5" data-nr-texta
+      placeholder="Digite aqui o que o paciente relata, do jeito que ele fala. Salva sozinho a cada 15 segundos — pode minimizar e continuar o roteiro.">{{ texto_inicial }}</textarea>
+    <div class="d-flex justify-content-between align-items-center mt-1">
+      <small class="text-muted" data-nr-hint>Autosave a cada 15s</small>
+      <small class="text-muted"><span data-nr-chars>0</span> caracteres</small>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  if (window.__notasRapidasLoaded) return;
+  window.__notasRapidasLoaded = true;
+
+  var INTERVALO = 15000;
+
+  function csrfToken() {
+    var el = document.querySelector('[name=csrfmiddlewaretoken]');
+    return el ? el.value : '';
+  }
+
+  function init(box) {
+    var modo = box.dataset.modo || 'local';
+    var saveUrl = box.dataset.saveUrl || '';
+    var localKey = box.dataset.localKey || ('nr_' + box.id);
+    var appendSel = box.dataset.appendSelector || '';
+    var collapseKey = box.dataset.collapseKey || (box.id + '_open');
+    var ta = box.querySelector('[data-nr-texta]');
+    var status = box.querySelector('[data-nr-status]');
+    var body = box.querySelector('[data-nr-body]');
+    var arrow = box.querySelector('[data-nr-arrow]');
+    var chars = box.querySelector('[data-nr-chars]');
+    var btnSave = box.querySelector('[data-nr-save]');
+    var dirty = false;
+    var timer = null;
+
+    function now() {
+      var d = new Date();
+      return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2);
+    }
+    function setStatus(txt, cls) {
+      status.textContent = txt;
+      status.className = 'badge ' + cls;
+    }
+    function count() { chars.textContent = ta.value.length; }
+
+    // restaura estado colapsado
+    try {
+      if (localStorage.getItem(collapseKey) === '0') {
+        body.style.display = 'none';
+        arrow.textContent = '▸';
+      }
+    } catch (e) {}
+
+    // modo local: restaura rascunho do localStorage se o textarea estiver vazio
+    if (modo === 'local' && !ta.value.trim()) {
+      try {
+        var salvo = localStorage.getItem(localKey);
+        if (salvo) { ta.value = salvo; count(); setStatus('rascunho restaurado', 'bg-info text-dark'); }
+      } catch (e) {}
+    }
+
+    ta.addEventListener('input', function () { dirty = true; count(); });
+
+    function persistir() {
+      if (!dirty) return;
+      var texto = ta.value;
+      if (modo === 'server' && saveUrl) {
+        setStatus('salvando…', 'bg-warning text-dark');
+        fetch(saveUrl, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrfToken()},
+          body: JSON.stringify({texto: texto}),
+          keepalive: true,
+        }).then(function (r) { return r.json(); })
+          .then(function (j) {
+            if (j && j.ok) { dirty = false; setStatus('salvo ' + now(), 'bg-success'); }
+            else setStatus('erro ao salvar', 'bg-danger');
+          })
+          .catch(function () { setStatus('erro ao salvar', 'bg-danger'); });
+      } else {
+        try { localStorage.setItem(localKey, texto); } catch (e) {}
+        dirty = false;
+        setStatus('salvo ' + now(), 'bg-success');
+        if (appendSel) {
+          var alvo = document.querySelector(appendSel);
+          if (alvo && texto.trim() && !alvo.dataset.nrAppended) {
+            alvo.value = (alvo.value ? alvo.value.replace(/\s+$/, '') + '\n\n' : '') +
+                         '[notas rápidas]\n' + texto;
+            alvo.dataset.nrAppended = '1';
+          }
+        }
+      }
+    }
+
+    btnSave.addEventListener('click', function (e) {
+      e.stopPropagation();
+      persistir();
+    });
+
+    box.querySelector('[data-nr-toggle]').addEventListener('click', function (e) {
+      if (e.target.closest('[data-nr-save]')) return;
+      var aberto = body.style.display !== 'none';
+      body.style.display = aberto ? 'none' : '';
+      arrow.textContent = aberto ? '▸' : '▾';
+      try { localStorage.setItem(collapseKey, aberto ? '0' : '1'); } catch (err) {}
+      if (!aberto) persistir();
+    });
+
+    timer = setInterval(persistir, INTERVALO);
+    // flush antes de qualquer submit de formulário da página
+    document.addEventListener('submit', persistir, true);
+    window.addEventListener('pagehide', persistir);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') persistir();
+    });
+  }
+
+  document.querySelectorAll('.notas-rapidas').forEach(init);
+})();
+</script>

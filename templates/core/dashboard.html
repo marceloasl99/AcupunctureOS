@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-1">
+  <h4 class="mb-0">Agenda</h4>
+  <div>
+    <a href="{% url 'appointment_create' %}" class="btn btn-sm btn-primary">+ Agendar</a>
+    <a href="{% url 'patient_create' %}" class="btn btn-sm btn-outline-primary">+ Paciente</a>
+  </div>
+</div>
+<p class="text-muted mb-4">
+  <span id="data-atual">{{ hoje_data|date:"l, d \d\e F \d\e Y" }}</span>
+  · <span id="hora-atual">--:--</span>
+</p>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3"><div class="card p-3"><div class="text-muted small">Consultas na semana</div><div class="fs-3">{{ consultas_count }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="card p-3"><div class="text-muted small">Hoje</div><div class="fs-3">{{ consultas_hoje|length }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="card p-3"><div class="text-muted small">Pacientes</div><div class="fs-3">{{ total_pacientes }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="card p-3"><div class="text-muted small">Mensagens pendentes</div><div class="fs-3">{{ mensagens_pendentes }}</div></div></div>
+</div>
+
+<h5 class="mt-4 mb-2">Hoje</h5>
+<div class="card mb-4">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light"><tr>
+        <th style="width:110px">Hora</th><th>Paciente</th><th>Local</th>
+        <th>Status</th><th>Pagamento</th><th class="text-end">Ações</th>
+      </tr></thead>
+      <tbody>
+      {% for a in consultas_hoje %}
+        <tr>
+          <td class="fw-semibold text-nowrap">{{ a.inicio|time:"H:i" }}–{{ a.fim|time:"H:i" }}</td>
+          <td>
+            {% if a.patient %}<a href="{% url 'patient_detail' a.patient.pk %}" class="fw-semibold">{{ a.paciente_nome }}</a>{% else %}<span class="fw-semibold">{{ a.paciente_nome }}</span>{% endif %}
+            {% if a.pacote %}<span class="badge bg-info text-dark ms-1">pacote {{ a.pacote.sessoes_usadas }}/{{ a.pacote.total_sessoes }}</span>{% endif %}
+          </td>
+          <td class="text-muted small">{{ a.get_local_display }}{% if a.patient and a.local == 'domicilio' and a.patient.endereco_completo %} — {{ a.patient.endereco_completo }}{% endif %}</td>
+          <td><span class="badge bg-{% if a.status == 'confirmado' %}success{% elif a.status == 'em_atendimento' %}primary{% elif a.status == 'faltou' %}warning text-dark{% elif a.status == 'cancelado' or a.status == 'remarcado' %}secondary{% else %}info text-dark{% endif %}">{{ a.get_status_display }}</span></td>
+          <td class="text-nowrap">
+            {% if a.pacote %}<span class="text-muted small">pacote</span>
+            {% elif a.valor %}<span class="text-success fw-semibold">R$ {{ a.valor }}</span>
+            {% else %}<span class="text-muted small">—</span>{% endif %}
+          </td>
+          <td class="text-end text-nowrap">
+            {% if a.patient %}<a href="{% url 'atendimento' a.patient.pk %}" class="btn btn-sm btn-success">Atender</a>{% endif %}
+            <a href="{% url 'appointment_edit' a.pk %}" class="btn btn-sm btn-outline-secondary">editar</a>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="text-center text-muted py-3">Nenhuma consulta hoje.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<hr class="my-4">
+
+<h5 class="mb-2">Resto da semana</h5>
+<div class="card mb-4">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light"><tr>
+        <th style="width:130px">Dia</th><th style="width:110px">Hora</th><th>Paciente</th>
+        <th>Local</th><th>Status</th><th>Pagamento</th><th class="text-end">Ações</th>
+      </tr></thead>
+      <tbody>
+      {% for dia in resto_semana %}
+        {% for a in dia.consultas %}
+        <tr>
+          {% if forloop.first %}<td class="fw-semibold align-top" rowspan="{{ dia.consultas|length|default:1 }}">{{ dia.data|date:"D, d/m" }}</td>{% endif %}
+          <td class="text-nowrap">{{ a.inicio|time:"H:i" }}–{{ a.fim|time:"H:i" }}</td>
+          <td>
+            {% if a.patient %}<a href="{% url 'patient_detail' a.patient.pk %}">{{ a.paciente_nome }}</a>{% else %}{{ a.paciente_nome }}{% endif %}
+            {% if a.pacote %}<span class="badge bg-info text-dark ms-1">{{ a.pacote.sessoes_usadas }}/{{ a.pacote.total_sessoes }}</span>{% endif %}
+          </td>
+          <td class="text-muted small">{{ a.get_local_display }}</td>
+          <td><span class="badge bg-{% if a.status == 'confirmado' %}success{% elif a.status == 'em_atendimento' %}primary{% elif a.status == 'faltou' %}warning text-dark{% elif a.status == 'cancelado' or a.status == 'remarcado' %}secondary{% else %}info text-dark{% endif %}">{{ a.get_status_display }}</span></td>
+          <td class="text-nowrap">
+            {% if a.pacote %}<span class="text-muted small">pacote</span>
+            {% elif a.valor %}<span class="text-success fw-semibold">R$ {{ a.valor }}</span>
+            {% else %}<span class="text-muted small">—</span>{% endif %}
+          </td>
+          <td class="text-end text-nowrap">
+            <a href="{% url 'appointment_edit' a.pk %}" class="btn btn-sm btn-outline-secondary">editar</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td class="fw-semibold">{{ dia.data|date:"D, d/m" }}</td>
+          <td></td><td colspan="4" class="text-muted small">sem consultas</td><td></td>
+        </tr>
+        {% endfor %}
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="row g-3 mt-3">
+  <div class="col-md-6">
+    <div class="card p-3">
+      <h6>Mensagens pendentes <a href="{% url 'message_list' %}" class="small">ver fila →</a></h6>
+      {% if mensagens_pendentes %}
+      <p class="mb-2">{{ mensagens_pendentes }} mensagem(ns) aguardando envio.</p>
+      <a href="{% url 'message_list' %}" class="btn btn-sm btn-outline-primary">Abrir fila</a>
+      {% else %}
+      <p class="text-muted mb-0">Fila de mensagens vazia.</p>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card p-3">
+      <h6>IA <a href="{% url 'ajustes' %}" class="small">ajustes/consumo →</a></h6>
+      {% if ai_erro %}
+      <p class="mb-2 text-warning">{{ ai_erro }} execução(ões) de IA com erro — verifique a chave em Ajustes.</p>
+      {% else %}
+      <p class="text-muted mb-0">Nenhum erro registrado nas execuções de IA.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function tick() {
+  const now = new Date();
+  const el = document.getElementById('hora-atual');
+  if (el) el.textContent = now.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+}
+setInterval(tick, 30000); tick();
+</script>
+{% endblock %}

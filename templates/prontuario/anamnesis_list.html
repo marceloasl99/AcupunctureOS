@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<h4 class="mb-3">Anamneses — {{ patient.nome }}</h4>
+<div class="d-flex justify-content-between mb-3">
+  <a href="{% url 'patient_detail' patient.pk %}" class="btn btn-outline-secondary btn-sm">← Voltar ao paciente</a>
+  <div class="d-flex gap-2">
+    <a href="{% url 'anamnesis_create' patient.pk %}" class="btn btn-primary btn-sm">+ Anamnese inicial</a>
+    <a href="{% url 'anamnesis_create' patient.pk %}?tipo=retorno" class="btn btn-outline-primary btn-sm">+ Mini-anamnese retorno</a>
+  </div>
+</div>
+<div class="card">
+  <table class="table mb-0">
+    <thead><tr><th>Versão</th><th>Tipo</th><th>Status</th><th>Criada em</th><th>Assinada em</th><th></th></tr></thead>
+    <tbody>
+      {% for a in anamneses %}
+      <tr>
+        <td>v{{ a.versao }}</td>
+        <td>{{ a.get_tipo_display }}</td>
+        <td>{{ a.get_status_display }}</td>
+        <td>{{ a.criado_em|date:"d/m/Y H:i" }}</td>
+        <td>{{ a.assinado_em|date:"d/m/Y H:i"|default:"—" }}</td>
+        <td><a href="{% url 'anamnesis_detail' a.pk %}" class="btn btn-sm btn-outline-primary">Abrir</a></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="text-muted text-center py-4">Nenhuma anamnese.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

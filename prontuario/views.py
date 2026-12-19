@@ -1,0 +1,394 @@
+import datetime
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+
+from django_q.tasks import async_task
+
+from agenda.models import Appointment
+from pacientes.models import Patient
+
+from .forms import SessionNoteForm
+from .models import Anamnesis, SessionNote, TreatmentPlan
+from .roteiro import (
+    get_nested,
+    limpar_vazio,
+    roteiro_para,
+    set_nested,
+    unset_nested,
+    valor_campo,
+)
+
+
+@login_required
+def anamnesis_list(request, patient_pk):
+    patient = get_object_or_404(Patient, pk=patient_pk)
+    return render(
+        request,
+        "prontuario/anamnesis_list.html",
+        {"patient": patient, "anamneses": patient.anamneses.all()},
+    )
+
+
+@login_required
+def anamnesis_create(request, patient_pk):
+    """Cria rascunho e redireciona para o roteiro guiado."""
+    patient = get_object_or_404(Patient, pk=patient_pk)
+    tipo = request.GET.get("tipo", "inicial")
+    if tipo not in ("inicial", "retorno"):
+        tipo = "inicial"
+    ultima = patient.anamneses.order_by("-versao").first()
+    appt_pk = request.GET.get("appointment")
+    appointment = None
+    if appt_pk:
+        appointment = Appointment.objects.filter(
+            pk=appt_pk, patient=patient
+        ).first()
+    anamnesis = Anamnesis.objects.create(
+        patient=patient,
+        tipo=tipo,
+        versao=(ultima.versao + 1) if ultima else 1,
+        appointment=appointment,
+    )
+    return redirect("anamnesis_wizard", pk=anamnesis.pk)
+
+
+def _wizard_context(anamnesis):
+    """Monta seções/campos do roteiro com valores iniciais do payload."""
+    roteiro = roteiro_para(anamnesis.tipo)
+    secoes = []
+    for secao in roteiro:
+        campos = []
+        for campo in secao["campos"]:
+            valor = get_nested(anamnesis.payload or {}, campo["chave"])
+            if campo["tipo"] == "tri":
+                valor = {True: "sim", False: "nao", None: ""}.get(valor, "")
+            elif campo["tipo"] == "escala" and valor is not None:
+                valor = str(valor)
+            campos.append({**campo, "valor": valor or ""})
+        secoes.append({**secao, "campos": campos})
+    return secoes
+
+
+@login_required
+def anamnesis_wizard(request, pk):
+    """Roteiro guiado: o profissional segue as perguntas e preenche campo a campo.
+
+    Também aceita upload de áudio — a IA transcreve e estrutura por cima
+    do que já foi preenchido manualmente.
+    """
+    anamnesis = get_object_or_404(
+        Anamnesis.objects.select_related("patient", "appointment"), pk=pk
+    )
+
+    if request.method == "POST":
+        modo_audio = request.POST.get("modo") == "audio"
+        if request.FILES.get("audio"):
+            anamnesis.audio = request.FILES["audio"]
+        transcricao = request.POST.get("transcricao", "").strip()
+        if transcricao:
+            anamnesis.transcricao = transcricao
+
+        if modo_audio:
+            anamnesis.save()
+            if transcricao or request.FILES.get("audio"):
+                async_task(
+                    "ia.services.transcrever_e_estruturar_anamnese", anamnesis.pk
+                )
+                messages.info(
+                    request,
+                    "Áudio/transcrição enviados — a IA está processando. "
+                    "Você pode continuar preenchendo o roteiro.",
+                )
+            return redirect("anamnesis_wizard", pk=anamnesis.pk)
+
+        payload = dict(anamnesis.payload or {})
+        for secao in roteiro_para(anamnesis.tipo):
+            for campo in secao["campos"]:
+                chave = campo["chave"]
+                raw = request.POST.get(f"f_{chave}", "")
+                valor = valor_campo(raw, campo["tipo"])
+                if valor is None:
+                    unset_nested(payload, chave)
+                else:
+                    set_nested(payload, chave, valor)
+        anamnesis.payload = limpar_vazio(payload)
+        anamnesis.save()
+
+        enfileirar_ia = bool(transcricao or request.FILES.get("audio"))
+        if enfileirar_ia:
+            async_task(
+                "ia.services.transcrever_e_estruturar_anamnese", anamnesis.pk
+            )
+            messages.success(
+                request,
+                "Respostas salvas. A IA está transcrevendo/estruturando — "
+                "acompanhe na página da anamnese.",
+            )
+        else:
+            messages.success(request, "Respostas salvas.")
+        return redirect("anamnesis_detail", pk=anamnesis.pk)
+
+    return render(
+        request,
+        "prontuario/anamnesis_wizard.html",
+        {
+            "anamnesis": anamnesis,
+            "patient": anamnesis.patient,
+            "secoes": _wizard_context(anamnesis),
+            "tri_opcoes": [("", "—"), ("sim", "Sim"), ("nao", "Não"), ("ns", "Não sei")],
+            "anamnese_save_url": reverse(
+                "anamnesis_transcricao_save", args=[anamnesis.pk]
+            ),
+        },
+    )
+
+
+@login_required
+def anamnesis_detail(request, pk):
+    anamnesis = get_object_or_404(Anamnesis.objects.select_related("patient"), pk=pk)
+    runs = anamnesis.patient.ai_runs.filter(
+        finalidade__in=["transcricao", "resumo_anamnese"]
+    ).order_by("-criado_em")[:5]
+    return render(
+        request,
+        "prontuario/anamnesis_detail.html",
+        {"anamnesis": anamnesis, "patient": anamnesis.patient, "runs": runs},
+    )
+
+
+@login_required
+def anamnesis_transcricao_save(request, pk):
+    """Autosave do box 'notas rápidas': grava o texto integral da transcrição."""
+    from django.http import JsonResponse
+
+    if request.method != "POST":
+        return JsonResponse({"ok": False, "erro": "POST apenas"}, status=405)
+    anamnesis = get_object_or_404(Anamnesis, pk=pk)
+    try:
+        import json as _json
+
+        data = _json.loads(request.body or b"{}")
+    except Exception:  # noqa: BLE001
+        data = request.POST
+    texto = (data.get("texto") or "").strip()
+    anamnesis.transcricao = texto
+    anamnesis.save(update_fields=["transcricao"])
+    return JsonResponse({"ok": True, "chars": len(texto)})
+
+
+@login_required
+def anamnesis_reprocess(request, pk):
+    anamnesis = get_object_or_404(Anamnesis, pk=pk)
+    async_task("ia.services.transcrever_e_estruturar_anamnese", anamnesis.pk)
+    messages.info(request, "Reprocessamento enfileirado.")
+    return redirect("anamnesis_detail", pk=pk)
+
+
+@login_required
+def anamnesis_sign(request, pk):
+    anamnesis = get_object_or_404(Anamnesis, pk=pk)
+    if request.method == "POST":
+        anamnesis.status = "assinada"
+        anamnesis.assinado_por = request.user
+        anamnesis.assinado_em = timezone.now()
+        anamnesis.save(update_fields=["status", "assinado_por", "assinado_em", "atualizado_em"])
+        messages.success(request, "Anamnese assinada.")
+    return redirect("anamnesis_detail", pk=pk)
+
+
+@login_required
+def session_create(request, patient_pk):
+    patient = get_object_or_404(Patient, pk=patient_pk)
+    form = SessionNoteForm(request.POST or None, patient=patient)
+    if request.method == "POST" and form.is_valid():
+        note = form.save(commit=False)
+        note.patient = patient
+        note.save()
+        messages.success(request, "Evolução registrada.")
+        return redirect("patient_detail", pk=patient.pk)
+    return render(
+        request,
+        "prontuario/session_form.html",
+        {"form": form, "patient": patient, "title": "Nova evolução"},
+    )
+
+
+@login_required
+def session_edit(request, pk):
+    note = get_object_or_404(SessionNote, pk=pk)
+    form = SessionNoteForm(request.POST or None, instance=note, patient=note.patient)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Evolução atualizada.")
+        return redirect("patient_detail", pk=note.patient.pk)
+    return render(
+        request,
+        "prontuario/session_form.html",
+        {"form": form, "patient": note.patient, "title": f"Editar evolução {note.data:%d/%m/%Y}"},
+    )
+
+
+@login_required
+def session_sign(request, pk):
+    note = get_object_or_404(SessionNote, pk=pk)
+    if request.method == "POST":
+        note.status = "assinada"
+        note.assinado_por = request.user
+        note.assinado_em = timezone.now()
+        note.save(update_fields=["status", "assinado_por", "assinado_em"])
+        messages.success(request, "Evolução assinada.")
+    return redirect("patient_detail", pk=note.patient.pk)
+
+
+@login_required
+def plan_generate(request, patient_pk):
+    patient = get_object_or_404(Patient, pk=patient_pk)
+    if not patient.anamneses.exists():
+        messages.error(request, "Cadastre uma anamnese antes de gerar o plano.")
+        return redirect("patient_detail", pk=patient.pk)
+    async_task("ia.services.gerar_plano_tratamento", patient.pk)
+    messages.info(
+        request,
+        "Plano sendo gerado pela IA — atualize a página em instantes para revisar.",
+    )
+    return redirect("patient_detail", pk=patient.pk)
+
+
+@login_required
+def plan_detail(request, pk):
+    plano = get_object_or_404(
+        TreatmentPlan.objects.select_related("patient", "ai_run"), pk=pk
+    )
+    return render(request, "prontuario/plan_detail.html", {"plano": plano})
+
+
+@login_required
+def plan_approve(request, pk):
+    plano = get_object_or_404(TreatmentPlan, pk=pk)
+    if request.method == "POST":
+        plano.status = "aprovado"
+        plano.aprovado_por = request.user
+        plano.aprovado_em = timezone.now()
+        plano.save(update_fields=["status", "aprovado_por", "aprovado_em", "atualizado_em"])
+        if plano.ai_run:
+            plano.ai_run.revisado_por = request.user
+            plano.ai_run.revisado_em = timezone.now()
+            plano.ai_run.decisao = "aceito"
+            plano.ai_run.save(update_fields=["revisado_por", "revisado_em", "decisao"])
+        messages.success(request, "Plano aprovado e registrado no prontuário.")
+        return redirect("patient_detail", pk=plano.patient.pk)
+    return redirect("plan_detail", pk=pk)
+
+
+DECISOES_ATENDIMENTO = {
+    "seguir": "Seguiu o plano proposto",
+    "ajustar": "Seguiu com ajustes",
+    "improvisar": "Improvisou (fora do plano)",
+}
+
+
+@login_required
+def atendimento(request, patient_pk):
+    """Tela de atendimento: paciente chegou, profissional vê a sugestão da IA,
+    decide seguir/desviar (com justificativa) e registra o tratamento realizado."""
+    patient = get_object_or_404(Patient, pk=patient_pk)
+
+    agora = timezone.now()
+    # agendamento mais relevante: em andamento/hoje, senão o próximo
+    appt = (
+        Appointment.objects.filter(
+            patient=patient,
+            status__in=["em_atendimento", "confirmado", "agendado"],
+            fim__gte=agora - datetime.timedelta(hours=3),
+        )
+        .order_by("inicio")
+        .first()
+    )
+
+    plano_aprovado = patient.planos.filter(status="aprovado").order_by("-versao").first()
+    plano_ultimo = patient.planos.order_by("-versao").first()
+    plano_base = plano_aprovado or plano_ultimo
+
+    if request.method == "POST":
+        decisao = request.POST.get("decisao", "")
+        justificativa = request.POST.get("justificativa_desvio", "").strip()
+        if decisao not in DECISOES_ATENDIMENTO:
+            messages.error(request, "Selecione como o tratamento foi conduzido.")
+        elif decisao != "seguir" and not justificativa:
+            messages.error(
+                request,
+                "Informe a justificativa do desvio em relação ao plano proposto.",
+            )
+        else:
+            pontos = [
+                p.strip()
+                for p in request.POST.get("pontos", "").split(",")
+                if p.strip()
+            ]
+            tecnicas = [
+                p.strip()
+                for p in request.POST.get("tecnicas", "").split(",")
+                if p.strip()
+            ]
+            payload = {
+                "subjetivo": request.POST.get("subjetivo", "").strip(),
+                "objetivo": request.POST.get("objetivo", "").strip(),
+                "avaliacao": request.POST.get("avaliacao", "").strip(),
+                "plano": request.POST.get("plano_sessao", "").strip(),
+                "pontos": pontos,
+                "tecnicas": tecnicas,
+                "decisao": decisao,
+            }
+            note = SessionNote.objects.create(
+                patient=patient,
+                appointment=appt,
+                data=(appt.inicio.date() if appt else timezone.localdate()),
+                payload=payload,
+                plano_base=plano_base,
+                seguiu_plano=(decisao == "seguir"),
+                justificativa_desvio=justificativa,
+            )
+
+            # baixa do agendamento + consumo de pacote
+            if appt and appt.status != "concluido":
+                appt.status = "concluido"
+                appt.save(update_fields=["status", "atualizado_em"])
+                if appt.pacote:
+                    pacote = appt.pacote
+                    pacote.sessoes_usadas += 1
+                    if pacote.sessoes_usadas >= pacote.total_sessoes:
+                        pacote.status = "esgotado"
+                    pacote.save()
+
+            async_task("ia.services.gerar_ajuste_pos_sessao", note.pk)
+            messages.success(
+                request,
+                "Atendimento registrado. A IA vai propor um ajuste do plano — "
+                "revise na ficha do paciente.",
+            )
+            return redirect("patient_detail", pk=patient.pk)
+
+    pontos_sugeridos = []
+    if plano_base and plano_base.pontos_sugeridos:
+        pontos_sugeridos = [
+            p.get("ponto", "") if isinstance(p, dict) else str(p)
+            for p in plano_base.pontos_sugeridos
+        ]
+
+    return render(
+        request,
+        "prontuario/atendimento.html",
+        {
+            "patient": patient,
+            "appointment": appt,
+            "plano": plano_base,
+            "plano_aprovado": plano_aprovado,
+            "decisoes": DECISOES_ATENDIMENTO,
+            "pontos_sugeridos": pontos_sugeridos,
+            "draft_key": f"nr_atend_{patient.pk}_{appt.pk if appt else 'sem'}",
+        },
+    )

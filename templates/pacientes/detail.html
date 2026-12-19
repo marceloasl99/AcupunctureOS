@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h4 class="mb-0">{{ patient.nome }} <span class="badge bg-light text-dark border align-middle">{{ patient.codigo }}</span></h4>
+    <small class="text-muted">{{ patient.telefone }}{% if patient.idade %} · {{ patient.idade }} anos{% endif %}{% if patient.tags %} · {{ patient.tags }}{% endif %}</small>
+  </div>
+  <div>
+    <a href="{% url 'patient_edit' patient.pk %}" class="btn btn-outline-secondary btn-sm">Editar</a>
+    <a href="{% url 'appointment_create' %}" class="btn btn-outline-primary btn-sm">+ Agendar</a>
+    <a href="{% url 'atendimento' patient.pk %}" class="btn btn-success btn-sm">Atender</a>
+    <a href="{% url 'anamnesis_create' patient.pk %}" class="btn btn-primary btn-sm">+ Anamnese</a>
+    <a href="{% url 'anamnesis_create' patient.pk %}?tipo=retorno" class="btn btn-outline-primary btn-sm">+ Retorno</a>
+    <a href="{% url 'session_create' patient.pk %}" class="btn btn-outline-primary btn-sm">+ Evolução</a>
+  </div>
+</div>
+<div class="d-flex gap-2 mb-3 flex-wrap align-items-center">
+  <span class="text-muted small">WhatsApp (modelo configurado em Ajustes):</span>
+  <a class="btn btn-sm btn-outline-success" href="{% url 'message_create' %}?tipo=confirmacao&patient={{ patient.pk }}">Confirmação</a>
+  <a class="btn btn-sm btn-outline-success" href="{% url 'message_create' %}?tipo=lembrete&patient={{ patient.pk }}">Lembrete</a>
+  <a class="btn btn-sm btn-outline-success" href="{% url 'message_create' %}?tipo=retorno&patient={{ patient.pk }}">Retorno</a>
+  <a class="btn btn-sm btn-outline-success" href="{% url 'message_create' %}?tipo=pagamento&patient={{ patient.pk }}">Pagamento</a>
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'message_create' %}?patient={{ patient.pk }}">Personalizada</a>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-8">
+    <div class="card p-3 mb-3">
+      <h6>Linha do tempo</h6>
+      {% for a in appointments %}
+      <div class="d-flex justify-content-between border-bottom py-2">
+        <div>
+          <strong>{{ a.inicio|date:"d/m/Y H:i" }}</strong> — {{ a.get_status_display }}
+          {% if a.observacoes %}<div class="text-muted small">{{ a.observacoes }}</div>{% endif %}
+        </div>
+        <a href="{% url 'appointment_edit' a.pk %}" class="btn btn-sm btn-outline-secondary">editar</a>
+      </div>
+      {% empty %}
+      <p class="text-muted mb-0">Nenhum agendamento.</p>
+      {% endfor %}
+    </div>
+
+    <div class="card p-3 mb-3">
+      <h6>Anamneses</h6>
+      {% for a in anamneses %}
+      <div class="d-flex justify-content-between border-bottom py-2">
+        <div>
+          <a href="{% url 'anamnesis_detail' a.pk %}">v{{ a.versao }}</a>
+          — {{ a.get_status_display }} — {{ a.criado_em|date:"d/m/Y H:i" }}
+        </div>
+      </div>
+      {% empty %}
+      <p class="text-muted mb-0">Nenhuma anamnese.</p>
+      {% endfor %}
+    </div>
+
+    <div class="card p-3">
+      <h6>Evoluções por sessão</h6>
+      {% for s in sessoes %}
+      <div class="border-bottom py-2">
+        <div class="d-flex justify-content-between">
+          <strong>{{ s.data|date:"d/m/Y" }}</strong>
+          <div>
+            <span class="badge bg-secondary">{{ s.get_status_display }}</span>
+            <a href="{% url 'session_edit' s.pk %}" class="btn btn-sm btn-outline-secondary">editar</a>
+          </div>
+        </div>
+        {% if s.payload.subjetivo %}<div class="small mt-1"><strong>Subj:</strong> {{ s.payload.subjetivo }}</div>{% endif %}
+        {% if s.payload.pontos %}<div class="small"><strong>Pontos:</strong> {{ s.payload.pontos|join:", " }}</div>{% endif %}
+        {% if s.seguiu_plano == False %}
+        <div class="small text-warning">Desviou do plano{% if s.justificativa_desvio %}: {{ s.justificativa_desvio }}{% endif %}</div>
+        {% elif s.seguiu_plano == True %}
+        <div class="small text-success">Seguiu o plano{% if s.plano_base %} v{{ s.plano_base.versao }}{% endif %}</div>
+        {% endif %}
+      </div>
+      {% empty %}
+      <p class="text-muted mb-0">Nenhuma evolução registrada.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card p-3 mb-3">
+      <h6>Planos de tratamento</h6>
+      {% for p in planos %}
+      <div class="border-bottom py-2">
+        <a href="{% url 'plan_detail' p.pk %}">Plano v{{ p.versao }}</a>
+        <span class="badge bg-{% if p.status == 'aprovado' %}success{% else %}warning text-dark{% endif %}">{{ p.get_status_display }}</span>
+      </div>
+      {% empty %}
+      <p class="text-muted">Nenhum plano.</p>
+      {% endfor %}
+      <form method="post" action="{% url 'plan_generate' patient.pk %}" class="mt-2">
+        {% csrf_token %}
+        <button class="btn btn-sm btn-outline-primary w-100">Gerar plano com IA</button>
+      </form>
+    </div>
+
+    <div class="card p-3 mb-3">
+      <h6>Dados fiscais (nota fiscal)</h6>
+      {% if patient.documento or patient.nome_fiscal or patient.endereco_completo %}
+      <dl class="row small mb-0">
+        {% if patient.documento %}<dt class="col-4">CPF/CNPJ</dt><dd class="col-8">{{ patient.documento }}</dd>{% endif %}
+        {% if patient.nome_fiscal %}<dt class="col-4">Nome (NF)</dt><dd class="col-8">{{ patient.nome_fiscal }}</dd>{% endif %}
+        {% if patient.endereco_completo %}<dt class="col-4">Endereço</dt><dd class="col-8">{{ patient.endereco_completo }}</dd>{% endif %}
+        {% if patient.email %}<dt class="col-4">E-mail</dt><dd class="col-8">{{ patient.email }}</dd>{% endif %}
+      </dl>
+      {% else %}
+      <p class="text-muted small mb-1">Sem dados fiscais — preencha no cadastro para emitir nota.</p>
+      {% endif %}
+    </div>
+
+    <div class="card p-3 mb-3">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="mb-0">Pacotes de sessões</h6>
+        <a href="{% url 'package_create' patient.pk %}" class="btn btn-sm btn-outline-primary">+ Pacote</a>
+      </div>
+      {% for pac in patient.pacotes.all %}
+      <div class="small border-bottom py-1 d-flex justify-content-between">
+        <span>{{ pac.total_sessoes }}x — {{ pac.sessoes_restantes }} restantes</span>
+        <span class="badge bg-{% if pac.status == 'ativo' %}success{% elif pac.status == 'esgotado' %}secondary{% else %}warning text-dark{% endif %}">{{ pac.get_status_display }}</span>
+      </div>
+      {% empty %}
+      <p class="text-muted small mb-0">Nenhum pacote.</p>
+      {% endfor %}
+    </div>
+
+    <div class="card p-3 mb-3">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="mb-0">Financeiro</h6>
+        <a href="{% url 'transaction_create' %}?patient={{ patient.pk }}&tipo=entrada" class="btn btn-sm btn-outline-primary">+ Lançar</a>
+      </div>
+      <div class="d-flex justify-content-between small mb-2">
+        <span>Recebido</span><strong class="text-success">R$ {{ total_pago|floatformat:2 }}</strong>
+      </div>
+      <div class="d-flex justify-content-between small mb-2">
+        <span>A receber</span><strong>R$ {{ total_previsto|floatformat:2 }}</strong>
+      </div>
+      {% for t in transacoes %}
+      <div class="small border-bottom py-1 d-flex justify-content-between">
+        <span>{{ t.data|date:"d/m" }} — {{ t.descricao|truncatechars:30 }}</span>
+        <span class="{% if t.tipo == 'entrada' %}text-success{% else %}text-danger{% endif %}">
+          {% if t.tipo == 'saida' %}-{% endif %}R$ {{ t.valor|floatformat:2 }}
+        </span>
+      </div>
+      {% empty %}
+      <p class="text-muted small mb-0">Nenhuma transação.</p>
+      {% endfor %}
+    </div>
+
+    <div class="card p-3 mb-3">
+      <h6>Consentimentos</h6>
+      {% for c in consents %}
+      <div class="small border-bottom py-1">
+        {{ c.get_tipo_display }} — {{ c.aceito_em|date:"d/m/Y" }}
+        {% if c.revogado_em %}<span class="text-danger">(revogado)</span>{% endif %}
+      </div>
+      {% empty %}
+      <p class="text-muted small mb-0">Nenhum consentimento registrado.</p>
+      {% endfor %}
+    </div>
+
+    {% if patient.observacoes %}
+    <div class="card p-3">
+      <h6>Observações</h6>
+      <p class="mb-0">{{ patient.observacoes }}</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

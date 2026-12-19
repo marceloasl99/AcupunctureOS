@@ -1,0 +1,24 @@
+# Segredos e ambiente
+.env
+.env.*
+!.env.example
+
+# Dados de pacientes e uploads
+media/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Banco local / IDE
+*.sqlite3
+db.sqlite3
+.idea/
+.vscode/
+.DS_Store
+
+# Docker
+docker-compose.override.yml

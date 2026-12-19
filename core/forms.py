@@ -1,0 +1,97 @@
+from django import forms
+
+from .models import Setting
+
+# (chave, label, sensível, grupo)
+KNOWN_SETTINGS = [
+    # --- Provedor de IA (LLM) ---
+    ("LLM_PROVIDER", "Provedor de IA ativo", False, "ia_provedor"),
+    ("ANTHROPIC_API_KEY", "Chave Anthropic (Claude)", True, "ia_provedor"),
+    ("CLAUDE_MODEL", "Modelo Claude", False, "ia_provedor"),
+    ("GROQ_API_KEY", "Chave Groq (LLM + Whisper)", True, "ia_provedor"),
+    ("GROQ_LLM_MODEL", "Modelo Groq (LLM)", False, "ia_provedor"),
+    ("OPENROUTER_API_KEY", "Chave OpenRouter", True, "ia_provedor"),
+    ("OPENROUTER_MODEL", "Modelo OpenRouter", False, "ia_provedor"),
+    ("OPENAI_API_KEY", "Chave OpenAI", True, "ia_provedor"),
+    ("OPENAI_MODEL", "Modelo OpenAI", False, "ia_provedor"),
+    ("OLLAMA_BASE_URL", "URL do Ollama (ex: http://localhost:11434/v1)", False, "ia_provedor"),
+    ("OLLAMA_MODEL", "Modelo Ollama", False, "ia_provedor"),
+    # --- Transcrição de áudio ---
+    ("GROQ_WHISPER_MODEL", "Modelo Whisper (transcrição)", False, "transcricao"),
+    # --- WhatsApp do escritório ---
+    ("WHATSAPP_NUMERO", "Número do WhatsApp do escritório", False, "whatsapp"),
+    ("WHATSAPP_NOME", "Nome de exibição no WhatsApp", False, "whatsapp"),
+    ("MSG_ASSINATURA", "Assinatura das mensagens", False, "whatsapp"),
+    ("MSG_CONFIRMACAO", "Modelo: confirmação de agendamento", False, "whatsapp"),
+    ("MSG_LEMBRETE", "Modelo: lembrete de consulta", False, "whatsapp"),
+    ("MSG_RETORNO", "Modelo: convite de retorno", False, "whatsapp"),
+    ("MSG_PAGAMENTO", "Modelo: cobrança/pagamento", False, "whatsapp"),
+    ("LEMBRETE_ANTECEDENCIA_H", "Lembrete: enviar X horas antes", False, "whatsapp"),
+    # --- Preferências ---
+    ("NOME_CONSULTORIO", "Nome do consultório", False, "preferencias"),
+    ("SITE_WHATSAPP_NUMBER", "WhatsApp do site (legado)", False, "preferencias"),
+    ("SESSAO_DURACAO_MIN", "Duração padrão da sessão (min)", False, "preferencias"),
+    ("INTERVALO_ENTRE_SESSOES_MIN", "Intervalo entre sessões (min)", False, "preferencias"),
+    ("AGENDA_HORA_INI", "Agenda: hora inicial do grid", False, "preferencias"),
+    ("AGENDA_HORA_FIM", "Agenda: hora final do grid", False, "preferencias"),
+    ("AGENDA_MOSTRAR_FDS", "Agenda: mostrar sábado/domingo (1=sim, 0=não)", False, "preferencias"),
+    ("FINANCEIRO_IMPOSTO_PCT", "Imposto provisionado s/ entradas (%)", False, "preferencias"),
+]
+
+GRUPOS = [
+    ("ia_provedor", "Provedor de IA (LLM)"),
+    ("transcricao", "Transcrição de áudio"),
+    ("whatsapp", "WhatsApp do escritório"),
+    ("preferencias", "Preferências"),
+]
+
+CHOICES_LLM_PROVIDER = [
+    ("claude", "Anthropic Claude"),
+    ("groq", "Groq"),
+    ("openrouter", "OpenRouter"),
+    ("openai", "OpenAI"),
+    ("ollama", "Ollama (local)"),
+]
+
+
+class SettingsForm(forms.Form):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for chave, label, sensivel, grupo in KNOWN_SETTINGS:
+            atual = Setting.get(chave, "")
+            field_name = chave.lower()
+            kwargs_field = {
+                "label": label,
+                "required": False,
+                "initial": atual,
+                "help_text": "••••••••" if sensivel and atual else "",
+            }
+            if chave == "LLM_PROVIDER":
+                self.fields[field_name] = forms.ChoiceField(
+                    label=label,
+                    required=False,
+                    choices=CHOICES_LLM_PROVIDER,
+                    initial=atual or "claude",
+                )
+            elif sensivel:
+                self.fields[field_name] = forms.CharField(
+                    widget=forms.PasswordInput(render_value=True), **kwargs_field
+                )
+            elif chave.startswith("MSG_") or chave == "WHATSAPP_NOME":
+                self.fields[field_name] = forms.CharField(
+                    widget=forms.Textarea(attrs={"rows": 2}), **kwargs_field
+                )
+            else:
+                self.fields[field_name] = forms.CharField(**kwargs_field)
+            self.fields[field_name].grupo = grupo
+
+    def save(self):
+        for chave, label, sensivel, grupo in KNOWN_SETTINGS:
+            # Só atualiza campos que vieram no POST (abas separadas)
+            if chave.lower() not in self.data:
+                continue
+            valor = self.cleaned_data.get(chave.lower(), "")
+            # Campos sensíveis vazios não sobrescrevem a chave existente
+            if sensivel and not valor:
+                continue
+            Setting.set(chave, valor, descricao=label, sensivel=sensivel)

@@ -1,0 +1,74 @@
+from django import forms
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+
+from agenda.models import Appointment
+from pacientes.models import Patient
+
+from . import msgs
+from .models import Message
+
+
+class MessageForm(forms.ModelForm):
+    class Meta:
+        model = Message
+        fields = ["patient", "appointment", "tipo", "corpo", "agendado_para"]
+        widgets = {
+            "corpo": forms.Textarea(attrs={"rows": 5}),
+            "agendado_para": forms.DateTimeInput(attrs={"type": "datetime-local"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["patient"].queryset = Patient.objects.filter(ativo=True)
+
+
+@login_required
+def message_list(request):
+    status = request.GET.get("status", "pendente")
+    qs = Message.objects.select_related("patient").all()
+    if status in dict(Message.STATUS_CHOICES):
+        qs = qs.filter(status=status)
+    return render(
+        request,
+        "comunicacao/list.html",
+        {"messages": qs, "status": status, "status_choices": Message.STATUS_CHOICES},
+    )
+
+
+@login_required
+def message_create(request):
+    initial = {}
+    if request.method == "GET":
+        # ?tipo=lembrete&patient=1&appointment=2 → pré-preenche com o template configurado
+        tipo = request.GET.get("tipo", "")
+        chave = msgs.template_para_tipo(tipo)
+        patient = Patient.objects.filter(pk=request.GET.get("patient")).first()
+        appointment = Appointment.objects.filter(pk=request.GET.get("appointment")).first()
+        if patient:
+            initial["patient"] = patient
+        if appointment:
+            initial["appointment"] = appointment
+        if tipo:
+            initial["tipo"] = tipo
+        if chave and (patient or appointment):
+            initial["corpo"] = msgs.render(chave, patient=patient, appointment=appointment)
+    form = MessageForm(request.POST or None, initial=initial)
+    if request.method == "POST" and form.is_valid():
+        msg = form.save()
+        messages.success(request, "Mensagem adicionada à fila.")
+        return redirect("message_list")
+    return render(request, "comunicacao/form.html", {"form": form, "title": "Nova mensagem"})
+
+
+@login_required
+def message_mark_sent(request, pk):
+    msg = get_object_or_404(Message, pk=pk)
+    if request.method == "POST":
+        msg.status = "enviado"
+        msg.enviado_em = timezone.now()
+        msg.save(update_fields=["status", "enviado_em"])
+        messages.success(request, "Mensagem marcada como enviada.")
+    return redirect("message_list")

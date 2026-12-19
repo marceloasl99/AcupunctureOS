@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="mb-0">{{ title }}</h4>
+  <a href="{% url 'agenda' %}" class="btn btn-outline-secondary btn-sm">← Agenda</a>
+</div>
+
+<div class="row g-3">
+  {# ================= Formulário ================= #}
+  <div class="col-lg-7">
+    <form method="post" id="formAgendamento">
+      {% csrf_token %}
+
+      <div class="card p-3 mb-3">
+        <h6 class="mb-3"><span class="badge bg-primary me-1">1</span> Paciente</h6>
+        <div class="row g-2">
+          <div class="col-md-7 mb-2">
+            <label class="form-label small fw-semibold">Paciente cadastrado</label>
+            {{ form.patient }}
+            {% for err in form.patient.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+          </div>
+          <div class="col-md-5 mb-2">
+            <label class="form-label small fw-semibold">Ou nome sem cadastro</label>
+            {{ form.nome_paciente_livre }}
+          </div>
+        </div>
+        <div class="form-text">Selecione o paciente para ver pacote, pagamento e histórico ao lado.</div>
+      </div>
+
+      <div class="card p-3 mb-3">
+        <h6 class="mb-3"><span class="badge bg-primary me-1">2</span> Quando e onde</h6>
+        <div class="row g-2">
+          <div class="col-md-6 mb-2">
+            <label class="form-label small fw-semibold">Início *</label>
+            {{ form.inicio }}
+          </div>
+          <div class="col-md-6 mb-2">
+            <label class="form-label small fw-semibold">Fim *</label>
+            {{ form.fim }}
+          </div>
+          <div class="col-md-6 mb-2">
+            <label class="form-label small fw-semibold">Local</label>
+            {{ form.local }}
+          </div>
+          <div class="col-md-6 mb-2">
+            <label class="form-label small fw-semibold">Status</label>
+            {{ form.status }}
+          </div>
+        </div>
+        <div class="d-flex align-items-center gap-2 mt-1">
+          <span class="badge bg-light text-dark border" id="duracaoBadge">—</span>
+          <span class="text-muted small">duração calculada automaticamente</span>
+        </div>
+      </div>
+
+      <div class="card p-3 mb-3">
+        <h6 class="mb-3"><span class="badge bg-primary me-1">3</span> Pagamento e pacote</h6>
+        <div class="row g-2">
+          <div class="col-md-6 mb-2">
+            <label class="form-label small fw-semibold">Valor (R$)</label>
+            {{ form.valor }}
+            <div class="form-text">Deixe vazio se for coberto por pacote.</div>
+          </div>
+          <div class="col-md-6 mb-2">
+            <label class="form-label small fw-semibold">Pacote de sessões</label>
+            {{ form.pacote }}
+          </div>
+        </div>
+        {% if appointment and appointment.pacote %}
+        <div class="alert alert-info py-2 small mb-0">
+          Vinculado ao pacote: {{ appointment.pacote.sessoes_usadas }}/{{ appointment.pacote.total_sessoes }} sessões usadas.
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="card p-3 mb-3">
+        <h6 class="mb-2"><span class="badge bg-primary me-1">4</span> Observações</h6>
+        {{ form.observacoes }}
+      </div>
+
+      {% for err in form.non_field_errors %}<div class="alert alert-danger">{{ err }}</div>{% endfor %}
+
+      <button class="btn btn-primary">Salvar agendamento</button>
+      <a href="{% url 'agenda' %}" class="btn btn-outline-secondary">Cancelar</a>
+    </form>
+  </div>
+
+  {# ================= Resumo do paciente ================= #}
+  <div class="col-lg-5">
+    <div class="sticky-top" style="top:1rem">
+      <div class="card" id="cardResumo">
+        <div class="card-header py-2 fw-semibold small">Paciente</div>
+        <div class="card-body" id="resumoBody">
+          {% if resumo %}
+            {% include "agenda/_resumo_paciente.html" with r=resumo %}
+          {% else %}
+            <p class="text-muted small mb-0">Selecione um paciente para ver pacote, pagamento e histórico.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  var sel = document.getElementById('id_patient');
+  var body = document.getElementById('resumoBody');
+  var badge = document.getElementById('duracaoBadge');
+  var ini = document.getElementById('id_inicio');
+  var fim = document.getElementById('id_fim');
+
+  function fmtDur() {
+    if (!ini.value || !fim.value) { badge.textContent = '—'; return; }
+    var d = (new Date(fim.value) - new Date(ini.value)) / 60000;
+    if (d <= 0) { badge.textContent = 'fim antes do início'; badge.className = 'badge bg-danger'; return; }
+    var h = Math.floor(d / 60), m = Math.round(d % 60);
+    badge.textContent = h + 'h' + (m ? String(m).padStart(2,'0') : '') + 'min';
+    badge.className = 'badge bg-success';
+  }
+  [ini, fim].forEach(function (el) { el && el.addEventListener('change', fmtDur); });
+  fmtDur();
+
+  function renderResumo(r) {
+    if (!r) {
+      body.innerHTML = '<p class="text-muted small mb-0">Selecione um paciente para ver pacote, pagamento e histórico.</p>';
+      return;
+    }
+    var pagCls = r.pagamento.status === 'pendente' ? 'bg-warning text-dark'
+               : r.pagamento.status === 'quitado' ? 'bg-success' : 'bg-light text-muted border';
+    var html = '<div class="d-flex justify-content-between align-items-start">'
+      + '<div><div class="fw-bold">' + r.nome + '</div>'
+      + '<div class="text-muted small">' + r.codigo + (r.idade ? ' · ' + r.idade + ' anos' : '') + '</div></div>'
+      + '<a class="btn btn-sm btn-outline-primary" href="/pacientes/' + r.pk + '/">Ficha</a></div>'
+      + '<hr class="my-2">'
+      + '<div class="small mb-1"><strong>' + r.sessoes + '</strong> sessão(ões) registradas</div>'
+      + '<div class="small mb-1">Telefone: ' + (r.telefone || '—') + '</div>';
+    if (r.pacote) {
+      var pct = Math.round(100 * r.pacote.usadas / r.pacote.total);
+      html += '<div class="small mt-2"><strong>Pacote:</strong> ' + r.pacote.usadas + '/' + r.pacote.total
+            + ' usadas · faltam ' + r.pacote.restante
+            + ' <span class="badge bg-secondary">' + r.pacote.status + '</span></div>'
+            + '<div class="progress mt-1" style="height:6px"><div class="progress-bar bg-success" style="width:' + pct + '%"></div></div>';
+    } else {
+      html += '<div class="small mt-2 text-muted">Sem pacote ativo</div>';
+    }
+    html += '<div class="small mt-2"><span class="badge ' + pagCls + '">' + r.pagamento.texto + '</span></div>';
+    if (r.prox_consulta) {
+      html += '<div class="small mt-2 text-muted">Próx. consulta: ' + new Date(r.prox_consulta).toLocaleString('pt-BR') + '</div>';
+    }
+    body.innerHTML = html;
+  }
+
+  function carregar() {
+    var pk = sel.value;
+    if (!pk) { renderResumo(null); return; }
+    fetch('/agenda/api/paciente/' + pk + '/resumo/')
+      .then(function (r) { return r.json(); })
+      .then(renderResumo)
+      .catch(function () { body.innerHTML = '<p class="text-danger small">Erro ao carregar resumo.</p>'; });
+  }
+  sel && sel.addEventListener('change', carregar);
+  carregar();
+})();
+</script>
+{% endblock %}

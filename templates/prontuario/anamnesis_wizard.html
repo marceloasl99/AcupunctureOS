@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h4 class="mb-0">Anamnese {{ anamnesis.get_tipo_display|lower }} — {{ patient.nome }}</h4>
+    <small class="text-muted">
+      v{{ anamnesis.versao }} · rascunho · siga o roteiro e preencha o que o paciente relatar
+      {% if anamnesis.appointment %} · agendamento {{ anamnesis.appointment.inicio|date:"d/m H:i" }}{% endif %}
+    </small>
+  </div>
+  <a href="{% url 'anamnesis_detail' anamnesis.pk %}" class="btn btn-outline-secondary btn-sm">Ver anamnese</a>
+</div>
+
+<div class="row g-3">
+  {# ---------- Coluna principal: roteiro ---------- #}
+  <div class="col-lg-8 order-2 order-lg-1">
+    <form method="post" id="formRoteiro">
+      {% csrf_token %}
+      {% for secao in secoes %}
+      <div class="card p-3 mb-3">
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <span class="badge bg-secondary rounded-pill">{{ forloop.counter }}</span>
+          <h6 class="mb-0">{{ secao.titulo }}</h6>
+        </div>
+        {% if secao.instrucoes %}<p class="text-muted small mb-3">{{ secao.instrucoes }}</p>{% endif %}
+        <div class="row g-2">
+          {% for campo in secao.campos %}
+          <div class="col-md-6 mb-2">
+            <label class="form-label small fw-semibold">{{ campo.label }}</label>
+            {% if campo.tipo == "texto" %}
+              <textarea name="f_{{ campo.chave }}" rows="2" class="form-control form-control-sm">{{ campo.valor }}</textarea>
+            {% elif campo.tipo == "tri" %}
+              <select name="f_{{ campo.chave }}" class="form-select form-select-sm">
+                <option value="">—</option>
+                {% for val, lab in tri_opcoes %}<option value="{{ val }}" {% if campo.valor == val %}selected{% endif %}>{{ lab }}</option>{% endfor %}
+              </select>
+            {% elif campo.tipo == "escala" %}
+              <select name="f_{{ campo.chave }}" class="form-select form-select-sm" style="max-width:110px">
+                <option value="">—</option>
+                <option value="0" {% if campo.valor == "0" %}selected{% endif %}>0</option>
+                <option value="1" {% if campo.valor == "1" %}selected{% endif %}>1</option>
+                <option value="2" {% if campo.valor == "2" %}selected{% endif %}>2</option>
+                <option value="3" {% if campo.valor == "3" %}selected{% endif %}>3</option>
+                <option value="4" {% if campo.valor == "4" %}selected{% endif %}>4</option>
+                <option value="5" {% if campo.valor == "5" %}selected{% endif %}>5</option>
+                <option value="6" {% if campo.valor == "6" %}selected{% endif %}>6</option>
+                <option value="7" {% if campo.valor == "7" %}selected{% endif %}>7</option>
+                <option value="8" {% if campo.valor == "8" %}selected{% endif %}>8</option>
+                <option value="9" {% if campo.valor == "9" %}selected{% endif %}>9</option>
+                <option value="10" {% if campo.valor == "10" %}selected{% endif %}>10</option>
+              </select>
+            {% else %}
+              <input type="text" name="f_{{ campo.chave }}" value="{{ campo.valor }}" class="form-control form-control-sm">
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+
+      <div class="d-flex gap-2 mb-4">
+        <button class="btn btn-primary">Salvar respostas</button>
+        <a href="{% url 'anamnesis_detail' anamnesis.pk %}" class="btn btn-outline-secondary">Cancelar</a>
+      </div>
+    </form>
+  </div>
+
+  {# ---------- Sidebar: áudio + notas rápidas ---------- #}
+  <div class="col-lg-4 order-1 order-lg-2">
+    <div class="sticky-top" style="top: 1rem;">
+
+      <div class="card mb-3">
+        <div class="card-header py-2 fw-semibold small">Áudio da entrevista (opcional)</div>
+        <div class="card-body py-2">
+          <form method="post" enctype="multipart/form-data" class="d-flex gap-2 align-items-center">
+            {% csrf_token %}
+            <input type="hidden" name="modo" value="audio">
+            <input type="file" name="audio" accept="audio/*" class="form-control form-control-sm" required>
+            <button class="btn btn-sm btn-outline-primary text-nowrap">Enviar p/ IA</button>
+          </form>
+          <small class="text-muted d-block mt-1">
+            A IA transcreve e estrutura por cima do que você já preencheu — não apaga respostas manuais.
+          </small>
+        </div>
+      </div>
+
+      {% include "prontuario/_notas_rapidas.html" with box_id="nrAnamnese" modo="server" save_url=anamnese_save_url texto_inicial=anamnesis.transcricao %}
+
+      <div class="card">
+        <div class="card-body py-2">
+          <small class="text-muted">
+            💡 Enquanto o paciente fala, digite no box acima — ele salva sozinho a cada 15s
+            e vira a transcrição que a IA usa para estruturar a anamnese.
+          </small>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

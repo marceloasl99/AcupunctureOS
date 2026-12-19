@@ -1,0 +1,199 @@
+from django.conf import settings
+from django.db import models
+from django.utils import timezone
+
+from pacientes.models import Patient
+
+
+class Anamnesis(models.Model):
+    STATUS_CHOICES = [
+        ("rascunho", "Rascunho"),
+        ("revisada", "Revisada"),
+        ("assinada", "Assinada"),
+    ]
+
+    TIPO_CHOICES = [
+        ("inicial", "Inicial"),
+        ("retorno", "Retorno / mini-anamnese"),
+    ]
+
+    patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name="anamneses")
+    appointment = models.ForeignKey(
+        "agenda.Appointment",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="anamneses",
+    )
+    tipo = models.CharField("tipo", max_length=10, choices=TIPO_CHOICES, default="inicial")
+    versao = models.PositiveIntegerField("versão", default=1)
+    payload = models.JSONField("respostas", default=dict, blank=True)
+    transcricao = models.TextField("transcrição do áudio", blank=True)
+    audio = models.FileField("áudio original", upload_to="audios/%Y/%m/", null=True, blank=True)
+    status = models.CharField("status", max_length=20, choices=STATUS_CHOICES, default="rascunho")
+    criado_em = models.DateTimeField("criado em", default=timezone.now)
+    atualizado_em = models.DateTimeField("atualizado em", auto_now=True)
+    assinado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="anamneses_assinadas",
+    )
+    assinado_em = models.DateTimeField("assinado em", null=True, blank=True)
+
+    class Meta:
+        ordering = ["-versao", "-criado_em"]
+        verbose_name = "anamnese"
+        verbose_name_plural = "anamneses"
+        unique_together = ["patient", "versao"]
+
+    def __str__(self):
+        return f"Anamnese v{self.versao} — {self.patient}"
+
+
+class SessionNote(models.Model):
+    STATUS_CHOICES = [
+        ("rascunho", "Rascunho"),
+        ("assinada", "Assinada"),
+    ]
+
+    patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name="sessoes")
+    appointment = models.ForeignKey(
+        "agenda.Appointment",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="notas",
+    )
+    data = models.DateField("data", default=timezone.localdate)
+    payload = models.JSONField("evolução", default=dict, blank=True)
+    ai_sugestao = models.JSONField("sugestão da IA", null=True, blank=True)
+    plano_base = models.ForeignKey(
+        "TreatmentPlan",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="sessoes_baseadas",
+        verbose_name="plano de referência",
+    )
+    seguiu_plano = models.BooleanField(
+        "seguiu o plano", null=True, blank=True,
+        help_text="True = executou como proposto; False = desviou/improvisou",
+    )
+    justificativa_desvio = models.TextField(
+        "justificativa do desvio", blank=True,
+        help_text="Obrigatória quando o tratamento realizado difere do plano",
+    )
+    status = models.CharField("status", max_length=20, choices=STATUS_CHOICES, default="rascunho")
+    criado_em = models.DateTimeField("criado em", default=timezone.now)
+    assinado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+    )
+    assinado_em = models.DateTimeField("assinado em", null=True, blank=True)
+
+    class Meta:
+        ordering = ["-data", "-criado_em"]
+        verbose_name = "evolução de sessão"
+        verbose_name_plural = "evoluções de sessão"
+
+    def __str__(self):
+        return f"Sessão {self.data:%d/%m/%Y} — {self.patient}"
+
+
+class TreatmentPlan(models.Model):
+    STATUS_CHOICES = [
+        ("proposto", "Proposto pela IA"),
+        ("em_revisao", "Em revisão"),
+        ("aprovado", "Aprovado"),
+        ("arquivado", "Arquivado"),
+    ]
+
+    patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name="planos")
+    versao = models.PositiveIntegerField("versão", default=1)
+    status = models.CharField("status", max_length=20, choices=STATUS_CHOICES, default="proposto")
+    hipotese = models.TextField("hipótese(s) de padrão", blank=True)
+    principio_terapeutico = models.TextField("princípio terapêutico", blank=True)
+    pontos_sugeridos = models.JSONField("pontos e técnicas", default=list, blank=True)
+    objetivos = models.JSONField("objetivos", default=list, blank=True)
+    alertas = models.JSONField("alertas/contraindicações", default=list, blank=True)
+    texto = models.TextField("plano de tratamento", blank=True)
+    ai_run = models.ForeignKey(
+        "AIRun", on_delete=models.SET_NULL, null=True, blank=True, related_name="planos"
+    )
+    criado_em = models.DateTimeField("criado em", default=timezone.now)
+    atualizado_em = models.DateTimeField("atualizado em", auto_now=True)
+    aprovado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="planos_aprovados",
+    )
+    aprovado_em = models.DateTimeField("aprovado em", null=True, blank=True)
+
+    class Meta:
+        ordering = ["-versao", "-criado_em"]
+        verbose_name = "plano de tratamento"
+        verbose_name_plural = "planos de tratamento"
+        unique_together = ["patient", "versao"]
+
+    def __str__(self):
+        return f"Plano v{self.versao} — {self.patient}"
+
+
+class AIRun(models.Model):
+    FINALIDADE_CHOICES = [
+        ("transcricao", "Transcrição de áudio"),
+        ("resumo_anamnese", "Resumo/estruturação da anamnese"),
+        ("classificacao", "Classificação de padrões"),
+        ("plano", "Proposta de plano de tratamento"),
+        ("comparacao", "Comparação entre sessões"),
+        ("ajuste_plano", "Ajuste de plano pós-sessão"),
+    ]
+    STATUS_CHOICES = [
+        ("pendente", "Pendente"),
+        ("concluido", "Concluído"),
+        ("erro", "Erro"),
+    ]
+
+    patient = models.ForeignKey(
+        Patient, on_delete=models.SET_NULL, null=True, blank=True, related_name="ai_runs"
+    )
+    finalidade = models.CharField("finalidade", max_length=30, choices=FINALIDADE_CHOICES)
+    modelo = models.CharField("modelo", max_length=100, blank=True)
+    provider = models.CharField("provedor", max_length=30, blank=True)
+    prompt_hash = models.CharField("hash do prompt", max_length=64, blank=True)
+    tokens_entrada = models.IntegerField("tokens de entrada", default=0)
+    tokens_saida = models.IntegerField("tokens de saída", default=0)
+    input_resumo = models.TextField("resumo do input (sem dados sensíveis)", blank=True)
+    output = models.JSONField("saída", default=dict, blank=True)
+    status = models.CharField("status", max_length=20, choices=STATUS_CHOICES, default="pendente")
+    erro = models.TextField("erro", blank=True)
+    criado_em = models.DateTimeField("criado em", default=timezone.now)
+    concluido_em = models.DateTimeField("concluído em", null=True, blank=True)
+    revisado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="ai_runs_revisados",
+    )
+    revisado_em = models.DateTimeField("revisado em", null=True, blank=True)
+    decisao = models.CharField(
+        "decisão do profissional",
+        max_length=20,
+        blank=True,
+        choices=[("aceito", "Aceito"), ("editado", "Editado"), ("rejeitado", "Rejeitado")],
+    )
+
+    class Meta:
+        ordering = ["-criado_em"]
+        verbose_name = "execução de IA"
+        verbose_name_plural = "execuções de IA"
+
+    def __str__(self):
+        return f"{self.get_finalidade_display()} — {self.patient or '—'} ({self.status})"

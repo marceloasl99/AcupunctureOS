@@ -1,0 +1,74 @@
+<div class="card">
+  <div class="card-header py-2 d-flex justify-content-between align-items-center">
+    <span class="text-muted small">{{ patients|length }} paciente(s)</span>
+    <span class="htmx-indicator spinner-border spinner-border-sm text-primary" role="status"></span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Paciente</th>
+          <th class="text-center">Sessões</th>
+          <th>Pacote</th>
+          <th>Próx. consulta</th>
+          <th>Pagamento</th>
+          <th>Cadastro</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in patients %}
+        <tr>
+          <td>
+            <a href="{% url 'patient_detail' p.pk %}" class="fw-semibold text-decoration-none">{{ p.nome }}</a>
+            <span class="badge bg-light text-dark border" style="font-size:.65rem">{{ p.codigo }}</span>
+            <div class="text-muted small">{{ p.telefone }}{% if p.idade %} · {{ p.idade }} anos{% endif %}{% if p.tags %} · {{ p.tags }}{% endif %}</div>
+          </td>
+          <td class="text-center">
+            <span class="badge bg-light text-dark border">{{ p.sessoes_count }}</span>
+          </td>
+          <td>
+            {% if p.pacote_total %}
+              <div class="small">
+                <strong>{{ p.pacote_usadas }}/{{ p.pacote_total }}</strong>
+                {% if p.pacote_status == "esgotado" %}
+                  <span class="badge bg-secondary">esgotado</span>
+                {% else %}
+                  <span class="text-muted">· faltam {{ p.pacote_restante }}</span>
+                {% endif %}
+              </div>
+              <div class="progress" style="height:6px; max-width:110px">
+                <div class="progress-bar {% if p.pacote_status == 'esgotado' %}bg-secondary{% else %}bg-success{% endif %}"
+                     style="width:{% widthratio p.pacote_usadas p.pacote_total 100 %}%"></div>
+              </div>
+            {% else %}
+              <span class="text-muted small">—</span>
+            {% endif %}
+          </td>
+          <td class="small">
+            {% if p.prox_consulta %}
+              {{ p.prox_consulta|date:"d/m H:i" }}
+            {% else %}
+              <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if p.previsto_total > 0 %}
+              <span class="badge bg-warning text-dark">a receber R$ {{ p.previsto_total }}</span>
+            {% elif p.pago_total > 0 %}
+              <span class="badge bg-success">em dia</span>
+              <div class="text-muted" style="font-size:.7rem">R$ {{ p.pago_total }} recebidos</div>
+            {% else %}
+              <span class="badge bg-light text-muted border">sem lançamentos</span>
+            {% endif %}
+          </td>
+          <td class="small text-muted">{{ p.criado_em|date:"d/m/Y" }}</td>
+          <td><a href="{% url 'patient_detail' p.pk %}" class="btn btn-sm btn-outline-primary">Abrir</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-muted text-center py-4">Nenhum paciente encontrado.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>

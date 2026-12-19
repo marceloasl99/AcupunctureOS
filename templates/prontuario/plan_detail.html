@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% load app_filters %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h4 class="mb-0">Plano de tratamento v{{ plano.versao }} — {{ plano.patient.nome }}</h4>
+    <small class="text-muted">{{ plano.get_status_display }} · gerado em {{ plano.criado_em|date:"d/m/Y H:i" }}</small>
+  </div>
+  <div>
+    {% if plano.status != 'aprovado' %}
+    <form method="post" action="{% url 'plan_approve' plano.pk %}" class="d-inline">{% csrf_token %}
+      <button class="btn btn-success">Revisar e aprovar</button>
+    </form>
+    {% endif %}
+    <a href="{% url 'patient_detail' plano.patient.pk %}" class="btn btn-outline-secondary">Voltar</a>
+  </div>
+</div>
+
+{% if plano.alertas %}
+<div class="alert alert-warning">
+  <strong>Alertas:</strong>
+  <ul class="mb-0">{% for a in plano.alertas %}<li>{{ a }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-md-8">
+    <div class="card p-3 mb-3">
+      <h6>Hipóteses de padrão (MTC)</h6>
+      <p style="white-space:pre-wrap">{{ plano.hipotese }}</p>
+    </div>
+    <div class="card p-3 mb-3">
+      <h6>Princípio terapêutico</h6>
+      <p>{{ plano.principio_terapeutico }}</p>
+    </div>
+    {% if plano.pontos_sugeridos %}
+    <div class="card p-3 mb-3">
+      <h6>Pontos sugeridos</h6>
+      <table class="table table-sm">
+        <thead><tr><th>Ponto</th><th>Função</th><th>Técnica</th></tr></thead>
+        <tbody>
+          {% for p in plano.pontos_sugeridos %}
+          <tr><td>{{ p.ponto }}</td><td>{{ p.funcao }}</td><td>{{ p.tecnica }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+    <div class="card p-3">
+      <h6>Plano</h6>
+      <p style="white-space:pre-wrap">{{ plano.texto }}</p>
+    </div>
+  </div>
+  <div class="col-md-4">
+    {% if plano.objetivos %}
+    <div class="card p-3 mb-3">
+      <h6>Objetivos</h6>
+      <ul>{% for o in plano.objetivos %}<li>{{ o }}</li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+    {% if plano.aprovado_por %}
+    <div class="card p-3">
+      <h6>Registro</h6>
+      <p class="small mb-1">Aprovado por {{ plano.aprovado_por }} em {{ plano.aprovado_em|date:"d/m/Y H:i" }}</p>
+      {% if plano.ai_run %}
+      <p class="small text-muted mb-0">Sugestão gerada por IA ({{ plano.ai_run.modelo }}) — decisão registrada.</p>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

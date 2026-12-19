@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+{% load app_filters %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h4 class="mb-0">Atendimento — {{ patient.nome }}</h4>
+    <small class="text-muted">
+      {% if appointment %}Agendamento {{ appointment.inicio|date:"d/m/Y H:i" }} · {{ appointment.get_status_display }}{% else %}Sem agendamento vinculado{% endif %}
+    </small>
+  </div>
+  <a href="{% url 'patient_detail' patient.pk %}" class="btn btn-outline-secondary btn-sm">← Ficha do paciente</a>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-5">
+    {% if plano %}
+    <div class="card p-3 mb-3 {% if plano.status == 'aprovado' %}border-success{% else %}border-warning{% endif %}">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="mb-0">Sugestão da IA — Plano v{{ plano.versao }}</h6>
+        <span class="badge bg-{% if plano.status == 'aprovado' %}success{% else %}warning text-dark{% endif %}">{{ plano.get_status_display }}</span>
+      </div>
+
+      {% if plano.hipotese %}<div class="mb-2"><strong>Hipóteses (MTC):</strong><br>{{ plano.hipotese }}</div>{% endif %}
+      {% if plano.principio_terapeutico %}<div class="mb-2"><strong>Princípio terapêutico:</strong> {{ plano.principio_terapeutico }}</div>{% endif %}
+
+      {% if plano.pontos_sugeridos %}
+      <div class="mb-2">
+        <strong>Pontos sugeridos:</strong>
+        <ul class="mb-1">
+          {% for p in plano.pontos_sugeridos %}
+          <li>
+            {% if p.ponto %}<strong>{{ p.ponto }}</strong>{% endif %}
+            {% if p.funcao %}— {{ p.funcao }}{% endif %}
+            {% if p.tecnica %}<span class="text-muted small">({{ p.tecnica }})</span>{% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+
+      {% if plano.objetivos %}
+      <div class="mb-2"><strong>Objetivos:</strong>
+        <ul class="mb-0">{% for o in plano.objetivos %}<li>{{ o }}</li>{% endfor %}</ul>
+      </div>
+      {% endif %}
+
+      {% if plano.alertas %}
+      <div class="alert alert-danger py-2 small mb-2">
+        <strong>Alertas:</strong>
+        <ul class="mb-0">{% for a in plano.alertas %}<li>{{ a }}</li>{% endfor %}</ul>
+      </div>
+      {% endif %}
+
+      {% if plano.texto %}<div class="small text-muted border-top pt-2">{{ plano.texto }}</div>{% endif %}
+
+      <div class="mt-2">
+        <a href="{% url 'plan_detail' plano.pk %}" class="btn btn-sm btn-outline-secondary">Ver plano completo</a>
+        {% if plano.status != 'aprovado' %}
+        <form method="post" action="{% url 'plan_approve' plano.pk %}" class="d-inline">{% csrf_token %}
+          <button class="btn btn-sm btn-outline-success">Aprovar este plano</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% else %}
+    <div class="card p-3 mb-3">
+      <p class="text-muted mb-2">Nenhum plano de tratamento ainda.</p>
+      <a href="{% url 'plan_generate' patient.pk %}" class="btn btn-sm btn-outline-primary"
+         onclick="event.preventDefault(); fetch(this.href,{method:'POST',headers:{'X-CSRFToken':'{{ csrf_token }}'}}).then(()=>location.reload())">Gerar plano com IA</a>
+      <small class="text-muted d-block mt-1">Requer anamnese preenchida.</small>
+    </div>
+    {% endif %}
+
+    <div class="card p-3">
+      <h6>Últimas evoluções</h6>
+      {% for s in patient.sessoes.all|slice:":3" %}
+      <div class="small border-bottom py-1">
+        <strong>{{ s.data|date:"d/m/Y" }}</strong>
+        {% if s.payload.pontos %}· pontos: {{ s.payload.pontos|join:", " }}{% endif %}
+        {% if s.seguiu_plano == False %}<span class="badge bg-warning text-dark">desviou</span>{% endif %}
+      </div>
+      {% empty %}
+      <p class="text-muted small mb-0">Nenhuma sessão registrada.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="col-md-7">
+    {% include "prontuario/_notas_rapidas.html" with box_id="nrAtendimento" modo="local" local_key=draft_key append_selector="#subjetivo" collapsed="1" titulo="Notas rápidas — fala do paciente nesta sessão" %}
+
+    <div class="alert alert-warning py-2 small d-none" id="avisoRascunho">
+      Rascunho restaurado automaticamente.
+      <button type="button" class="btn btn-sm btn-outline-danger py-0 ms-2" id="btnDescartarRascunho">Descartar</button>
+    </div>
+
+    <div class="card p-3">
+      <h6 class="mb-3">Registrar atendimento</h6>
+      <form method="post">
+        {% csrf_token %}
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Como o tratamento foi conduzido? *</label>
+          {% for chave, label in decisoes.items %}
+          <div class="form-check">
+            <input class="form-check-input" type="radio" name="decisao" id="dec_{{ chave }}"
+                   value="{{ chave }}" {% if forloop.first %}checked{% endif %}>
+            <label class="form-check-label" for="dec_{{ chave }}">{{ label }}</label>
+          </div>
+          {% endfor %}
+          <div class="form-text">Se desviar ou improvisar, a justificativa é obrigatória.</div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Justificativa do desvio (se não seguiu exatamente o plano)</label>
+          <textarea name="justificativa_desvio" rows="2" class="form-control"
+                    placeholder="Ex.: paciente relatou piora no sono; optei por trocar LV3 por PC6 e adicionar moxa"></textarea>
+        </div>
+
+        <hr>
+        <h6 class="mb-3">Evolução da sessão</h6>
+
+        <div class="row g-2">
+          <div class="col-md-6 mb-2">
+            <label class="form-label small">Subjetivo (relato do paciente)</label>
+            <textarea name="subjetivo" id="subjetivo" rows="2" class="form-control form-control-sm"></textarea>
+          </div>
+          <div class="col-md-6 mb-2">
+            <label class="form-label small">Objetivo (observações)</label>
+            <textarea name="objetivo" rows="2" class="form-control form-control-sm"></textarea>
+          </div>
+          <div class="col-md-6 mb-2">
+            <label class="form-label small">Avaliação</label>
+            <textarea name="avaliacao" rows="2" class="form-control form-control-sm"></textarea>
+          </div>
+          <div class="col-md-6 mb-2">
+            <label class="form-label small">Plano/orientações para o paciente</label>
+            <textarea name="plano_sessao" rows="2" class="form-control form-control-sm"></textarea>
+          </div>
+        </div>
+
+        <div class="row g-2">
+          <div class="col-md-6 mb-2">
+            <label class="form-label small">Pontos aplicados</label>
+            <input type="text" name="pontos" class="form-control form-control-sm"
+                   value="{{ pontos_sugeridos|join:', ' }}"
+                   placeholder="Ex: IG4, E36, BP6">
+            <div class="form-text">Vem preenchido com a sugestão — edite com o que foi realmente feito.</div>
+          </div>
+          <div class="col-md-6 mb-2">
+            <label class="form-label small">Técnicas utilizadas</label>
+            <input type="text" name="tecnicas" class="form-control form-control-sm"
+                   placeholder="Ex: moxa, ventosa, auriculoterapia">
+          </div>
+        </div>
+
+        <button class="btn btn-primary mt-2">Salvar atendimento</button>
+        <a href="{% url 'patient_detail' patient.pk %}" class="btn btn-outline-secondary mt-2">Cancelar</a>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  var form = document.querySelector('form[method="post"]');
+  if (!form) return;
+  var KEY = 'draft_atend_{{ patient.pk }}_{{ appointment.pk|default:"sem" }}';
+  var campos = form.querySelectorAll('textarea[name], input[name]:not([type=hidden]), select[name], input[type=radio][name]');
+  var aviso = document.getElementById('avisoRascunho');
+
+  function coletar() {
+    var d = {};
+    form.querySelectorAll('textarea[name], input[name]:not([type=hidden]), select[name]').forEach(function (el) {
+      d[el.name] = el.value;
+    });
+    var dec = form.querySelector('input[name=decisao]:checked');
+    d['decisao'] = dec ? dec.value : '';
+    return d;
+  }
+
+  function restaurar() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return;
+      var d = JSON.parse(raw);
+      var algumVazio = true;
+      Object.keys(d).forEach(function (k) {
+        if (k === 'decisao') return;
+        var el = form.querySelector('[name="' + k + '"]');
+        if (el && d[k]) { el.value = d[k]; algumVazio = false; }
+      });
+      if (d.decisao) {
+        var r = form.querySelector('input[name=decisao][value="' + d.decisao + '"]');
+        if (r) r.checked = true;
+      }
+      if (!algumVazio || d.decisao) {
+        aviso.classList.remove('d-none');
+      }
+    } catch (e) {}
+  }
+
+  function limpar() { try { localStorage.removeItem(KEY); } catch (e) {} }
+
+  restaurar();
+
+  document.getElementById('btnDescartarRascunho').addEventListener('click', function () {
+    limpar();
+    form.reset();
+    aviso.classList.add('d-none');
+  });
+
+  // autosave do formulário inteiro a cada 15s
+  setInterval(function () {
+    var d = coletar();
+    var vazio = Object.keys(d).every(function (k) { return !d[k]; });
+    try {
+      if (vazio) localStorage.removeItem(KEY);
+      else localStorage.setItem(KEY, JSON.stringify(d));
+    } catch (e) {}
+  }, 15000);
+
+  form.addEventListener('submit', function () {
+    var dec = form.querySelector('input[name=decisao]:checked');
+    var just = form.querySelector('textarea[name=justificativa_desvio]');
+    // se o servidor vai rejeitar (desvio sem justificativa), mantém o rascunho
+    if (dec && dec.value !== 'seguir' && just && !just.value.trim()) return;
+    limpar();
+  });
+  window.addEventListener('pagehide', function () {
+    var d = coletar();
+    try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {}
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% comment %}Card de resumo do paciente — usado no form de agendamento (server-side).
+   `r` = dict de agenda.views._resumo_paciente {% endcomment %}
+<div class="d-flex justify-content-between align-items-start">
+  <div>
+    <div class="fw-bold">{{ r.nome }}</div>
+    <div class="text-muted small">{{ r.codigo }}{% if r.idade %} · {{ r.idade }} anos{% endif %}</div>
+  </div>
+  <a class="btn btn-sm btn-outline-primary" href="{% url 'patient_detail' r.pk %}">Ficha</a>
+</div>
+<hr class="my-2">
+<div class="small mb-1"><strong>{{ r.sessoes }}</strong> sessão(ões) registradas</div>
+<div class="small mb-1">Telefone: {{ r.telefone|default:"—" }}</div>
+{% if r.pacote %}
+<div class="small mt-2">
+  <strong>Pacote:</strong> {{ r.pacote.usadas }}/{{ r.pacote.total }} usadas
+  · faltam {{ r.pacote.restante }}
+  <span class="badge bg-secondary">{{ r.pacote.status }}</span>
+</div>
+<div class="progress mt-1" style="height:6px">
+  <div class="progress-bar bg-success" style="width:{% widthratio r.pacote.usadas r.pacote.total 100 %}%"></div>
+</div>
+{% else %}
+<div class="small mt-2 text-muted">Sem pacote ativo</div>
+{% endif %}
+<div class="small mt-2">
+  <span class="badge {% if r.pagamento.status == 'pendente' %}bg-warning text-dark{% elif r.pagamento.status == 'quitado' %}bg-success{% else %}bg-light text-muted border{% endif %}">{{ r.pagamento.texto }}</span>
+</div>
+{% if r.prox_consulta %}
+<div class="small mt-2 text-muted">Próx. consulta: {{ r.prox_consulta_label }}</div>
+{% endif %}

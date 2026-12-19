@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% load app_filters %}
+{% block content %}
+<style>
+  .cal-tabs .nav-link { color:#495057; }
+  .cal-tabs .nav-link.active { font-weight:600; }
+  .cal-col { border-left: 1px solid #e5e7eb; }
+  .cal-col:first-of-type { border-left: 0; }
+  .cal-lines {
+    background-image: repeating-linear-gradient(to bottom,
+      transparent 0, transparent {{ grid_px_hora|add:"-1" }}px,
+      #eef0f3 {{ grid_px_hora|add:"-1" }}px, #eef0f3 {{ grid_px_hora }}px);
+  }
+  .cal-bloco {
+    position:absolute; left:3px; right:3px;
+    border-radius:6px; padding:2px 6px;
+    font-size:.78rem; line-height:1.25;
+    color:#fff; overflow:hidden; cursor:pointer;
+    box-shadow:0 1px 2px rgba(0,0,0,.15);
+    text-decoration:none; display:block;
+  }
+  .cal-bloco:hover { filter:brightness(.92); color:#fff; }
+  .cal-bloco.cancelado { opacity:.55; text-decoration:line-through; }
+  .cal-bloco .hora { font-weight:700; }
+  .cal-bloco .sub { opacity:.9; font-size:.72rem; }
+  .status-sel {
+    position:absolute; bottom:2px; right:4px;
+    font-size:.65rem; padding:0 2px; height:16px; width:auto;
+    opacity:0; transition:opacity .15s;
+    background:rgba(255,255,255,.85); border:none; border-radius:3px;
+  }
+  .cal-bloco:hover .status-sel { opacity:1; }
+  .dia-head { min-width:0; }
+  .hora-gutter { width:56px; flex:0 0 56px; }
+  .hora-label { height:{{ grid_px_hora }}px; font-size:.7rem; color:#6b7280; text-align:right; padding-right:6px; transform:translateY(-7px); }
+  .mes-chip { display:block; font-size:.72rem; border-radius:4px; padding:0 4px; margin-bottom:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#fff; }
+  .mes-chip.cancelado { opacity:.5; text-decoration:line-through; }
+  td.dia-fds { background:#f9fafb; }
+</style>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <div>
+    <h4 class="mb-0 text-capitalize">{{ titulo }}</h4>
+    <small class="text-muted">{{ ref_curto }}</small>
+  </div>
+  <div class="d-flex gap-2 align-items-center flex-wrap">
+    <ul class="nav nav-pills cal-tabs">
+      <li class="nav-item"><a class="nav-link {% if view == 'dia' %}active{% endif %}" href="?view=dia&data={{ ref_iso }}">Dia</a></li>
+      <li class="nav-item"><a class="nav-link {% if view == 'semana' %}active{% endif %}" href="?view=semana&data={{ ref_iso }}">Semana</a></li>
+      <li class="nav-item"><a class="nav-link {% if view == 'mes' %}active{% endif %}" href="?view=mes&data={{ ref_iso }}">Mês</a></li>
+    </ul>
+    <a href="{{ anterior }}" class="btn btn-outline-secondary btn-sm">‹ Anterior</a>
+    <a href="{{ hoje_link }}" class="btn btn-outline-primary btn-sm">Hoje</a>
+    <a href="{{ proximo }}" class="btn btn-outline-secondary btn-sm">Próximo ›</a>
+    <a href="{{ novo_link }}" class="btn btn-primary btn-sm">+ Agendar</a>
+  </div>
+</div>
+
+{% if view != "mes" %}
+{# ============ VISÃO DIA / SEMANA — grid de horas ============ #}
+<div class="card overflow-hidden">
+  <div class="d-flex">
+    {# gutter de horas #}
+    <div class="hora-gutter">
+      <div style="height:44px"></div>
+      {% for h in horas %}
+      <div class="hora-label">{{ h }}h</div>
+      {% endfor %}
+    </div>
+    {# colunas dos dias #}
+    <div class="flex-grow-1 d-flex">
+      {% for dia in dias %}
+      <div class="flex-grow-1 cal-col {% if view == 'dia' %}cal-col-single{% endif %}">
+        <div class="dia-head text-center py-1 border-bottom"
+             {% if dia.eh_hoje or dia.data == hoje %}style="background:#eff6ff"{% endif %}>
+          <div class="small text-muted text-uppercase">{{ dia.data|date:"D" }}</div>
+          <div class="fw-bold {% if dia.eh_hoje or dia.data == hoje %}text-primary{% endif %}">{{ dia.data.day }}</div>
+        </div>
+        <div class="cal-lines position-relative" style="height:{{ grid_altura }}px">
+          {% for b in dia.blocos %}
+          <a href="{% url 'appointment_edit' b.a.pk %}" class="cal-bloco {% if b.a.status == 'cancelado' %}cancelado{% endif %}"
+             style="top:{{ b.top }}px; height:{{ b.height }}px; background:{{ b.cor }}"
+             title="{{ b.a.paciente_nome }} — {{ b.a.get_status_display }}{% if b.a.local %} · {{ b.a.get_local_display }}{% endif %}">
+            <span class="hora">{{ b.hora }}</span>
+            <span class="d-block text-truncate fw-semibold">{{ b.a.paciente_nome }}</span>
+            {% if b.height > 44 %}
+            <span class="sub d-block text-truncate">
+              {{ b.a.get_local_display }}{% if b.duracao > 0.2 %} · {{ b.duracao|floatformat:1 }}h{% endif %}
+              {% if b.a.pacote %}· pacote{% endif %}{% if b.a.valor %}· R$ {{ b.a.valor }}{% endif %}
+            </span>
+            {% endif %}
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="d-flex flex-wrap gap-3 mt-2 small text-muted">
+  {% for chave, label in status_choices %}
+  <span><span class="d-inline-block rounded" style="width:12px;height:12px;background:{{ status_cores|get_item:chave|default:'#999' }}"></span> {{ label }}</span>
+  {% endfor %}
+</div>
+
+{% else %}
+{# ============ VISÃO MÊS ============ #}
+<div class="card p-0 overflow-hidden">
+  <table class="table table-bordered mb-0" style="table-layout:fixed">
+    <thead class="table-light">
+      <tr>
+        <th>Seg</th><th>Ter</th><th>Qua</th><th>Qui</th><th>Sex</th><th>Sáb</th><th>Dom</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for semana in semanas %}
+      <tr>
+        {% for dia in semana %}
+        <td class="align-top p-1 {% if dia.fora %}bg-light text-muted{% elif dia.fds %}dia-fds{% endif %}"
+            {% if dia.data == hoje %}style="background:#eff6ff"{% endif %}
+            style="height:110px; vertical-align:top">
+          <div class="d-flex justify-content-between">
+            <span class="fw-bold small {% if dia.data == hoje %}text-primary"{% endif %}>{{ dia.data.day }}</span>
+            {% if dia.data == hoje %}<span class="badge bg-primary" style="font-size:.6rem">hoje</span>{% endif %}
+          </div>
+          {% for a in dia.appointments %}
+            {% if forloop.counter <= 3 %}
+            <a href="{% url 'appointment_edit' a.pk %}" class="mes-chip {% if a.status == 'cancelado' %}cancelado{% endif %}"
+               style="background:{{ status_cores|get_item:a.status|default:'#999' }}"
+               title="{{ a.inicio|time:'H:i' }} {{ a.paciente_nome }} — {{ a.get_status_display }}">
+              {{ a.inicio|time:"H:i" }} {{ a.paciente_nome }}
+            </a>
+            {% endif %}
+          {% endfor %}
+          {% if dia.appointments|length > 3 %}
+          <div class="text-muted" style="font-size:.7rem">+{{ dia.appointments|length|minus:3 }} mais</div>
+          {% endif %}
+        </td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}
