@@ -4,6 +4,18 @@ Sistema web interno para o acupunturista gerenciar **pacientes, agenda, anamnese
 
 **Escopo atual:** uso exclusivo do profissional. Não há site público, portal do paciente nem integração com WhatsApp — a comunicação com pacientes é manual/externa ao sistema.
 
+## Principais funcionalidades
+
+- **Agenda visual** (estilo Google Calendar) com visões dia/semana/mês, expediente configurável e formulário com resumo do paciente
+- **Pacientes** com ID único (`PAC-0001`), busca ao vivo sem acentos, pacotes de sessões com baixa automática e situação de pagamento
+- **Anamnese** com roteiro guiado passo a passo + transcrição de áudio por IA (Whisper)
+- **Notas rápidas** com autosave a cada 15s durante a consulta
+- **Atendimento** com sugestão de plano da IA e decisão do profissional (seguir/desviar com justificativa obrigatória)
+- **Planos de tratamento** versionados com assinatura humana e ajuste automático pós-sessão
+- **Financeiro** completo: entradas/saídas, taxas, impostos provisionados, dashboard mensal e baixa de sessões
+- **IA multi-provider** (Claude, Groq, OpenRouter, OpenAI, Ollama) com seleção de modelo, teste e logs de consumo
+- **LGPD**: consentimento do paciente, dados sensíveis pseudonimizados antes da IA, auditoria de cada chamada
+
 ---
 
 ## 1. Stack
@@ -44,13 +56,19 @@ Volumes Docker: `pgdata` (banco), `media` (áudios/anexos).
 
 | App | Conteúdo |
 |---|---|
-| `core` | Dashboard, `Setting` (chaves de API/config), comandos de seed |
-| `pacientes` | `Patient` (cadastro completo + endereço + tags, ID legível `PAC-0001` via `codigo`) e `Consent` (LGPD). Listagem com busca, ordenação (nome, cadastro, próxima consulta, nº de sessões, uso de pacote) e filtros de pagamento (em dia / a receber / sem lançamentos) e pacote (ativo/esgotado/sem); colunas mostram sessões realizadas, progresso do pacote (ex.: 2/10 — faltam 8, com barra) e próxima consulta |
-| `agenda` | `Appointment` (status, origem, local) e `SessionPackage` (pacotes de sessões). Agenda visual estilo Google Calendar em `/agenda/` com visões **Dia / Semana / Mês** (mês mostra todos os dias, "+N mais" em dias cheios), navegação ‹ › + Hoje, blocos coloridos por status (janela 7h–22h) e "+ Agendar" que já abre o form no dia/semana visível; form de agendamento com resumo lateral do paciente (pacote, pagamento, próxima consulta via API), duração calculada e pré-seleção por `?patient=`/`?data=` |
+| `core` | Dashboard, `Setting` (chaves de API/config), tela de **Ajustes** em abas (Provedor de IA / Transcrição / WhatsApp / Preferências / Consumo e logs), widgets da barra lateral via `context_processors.sidebar_stats` |
+| `pacientes` | `Patient` (cadastro completo + endereço + tags, ID legível `PAC-0001` via `codigo`, exibido em lista/ficha/selects) e `Consent` (LGPD). Listagem com **busca ao vivo (HTMX, debounce) ignorando acentos e pontuação**, filtros de pagamento (em dia / a receber / sem lançamentos) e pacote (ativo/esgotado/sem), ordenação (nome, cadastro, próxima consulta, nº de sessões, uso de pacote); colunas mostram sessões realizadas, progresso do pacote (ex.: 2/10 — faltam 8, com barra) e próxima consulta. Ficha do paciente com barra de botões WhatsApp e resumo financeiro |
+| `agenda` | `Appointment` (status, origem, local) e `SessionPackage` (pacotes de sessões). Agenda visual estilo Google Calendar em `/agenda/` com visões **Dia / Semana / Mês** (mês mostra todos os dias da grade, "+N mais" em dias cheios, fins de semana sombreados), navegação ‹ › + Hoje, blocos proporcionais à duração real coloridos por status e "+ Agendar" que já abre o form no dia/semana visível. **Configurações da agenda** em Ajustes → Preferências: `AGENDA_HORA_INI`/`AGENDA_HORA_FIM` (janela do grid, padrão 7h–22h — corta horários fora do expediente) e `AGENDA_MOSTRAR_FDS` (0 = semana só Seg–Sex). Form de agendamento em 2 colunas com cards numerados, badge de duração calculada, resumo lateral do paciente ao vivo (pacote, pagamento, próxima consulta via `GET /agenda/api/paciente/<id>/resumo/`) e pré-seleção por `?patient=`/`?data=` |
 | `prontuario` | `Anamnesis` (inicial/retorno + roteiro guiado), `SessionNote` (com decisão sobre o plano), `TreatmentPlan`, `AIRun` — fluxo de **assinatura humana** |
-| `comunicacao` | `Message` — fila de mensagens com geração de link `wa.me` (uso manual) |
+| `comunicacao` | `Message` — fila de mensagens com geração de link `wa.me` (uso manual) e templates editáveis (`comunicacao/msgs.py`) |
 | `financeiro` | `Transaction` (entradas/saídas com taxas e impostos), dashboard e extrato |
 | `ia` | Providers LLM/transcrição, prompts, serviços de IA |
+
+### Dashboard (`/`)
+
+- Cards de totais: consultas na semana, hoje, pacientes, mensagens pendentes.
+- **Hoje** e **Resto da semana** em formato de tabela (hora, paciente com badge de pacote, local, status colorido, pagamento, ações — botão Atender).
+- **Barra lateral** com widgets sempre visíveis: consultas de hoje, total a receber, pacotes acabando (≤2 sessões) e resumo (pacientes/msgs pendentes) — via `core/context_processors.py`.
 
 ### Fluxo de IA (`ia/services.py`)
 
@@ -110,7 +128,17 @@ Providers configuráveis via `Setting` (tela de Ajustes) ou variáveis de ambien
 - `comunicacao/msgs.py` renderiza os templates; a tela de nova mensagem aceita `?tipo=X&patient=Y&appointment=Z` para pré-preencher.
 - Ficha do paciente tem botões de atalho para cada modelo.
 
-## 4. Ambiente do servidor
+## 4. Acesso e autenticação
+
+- **URL:** `http://<ip-wireguard>:8000` — acesso somente pela VPN WireGuard; sem porta pública.
+- **Login:** `/accounts/login/` — usuário/senha Django obrigatório em todas as views (`@login_required` em 100% das rotas).
+- **Conta do proprietário:** usuário `admin` (superuser). Trocar senha em `/admin/` ou via SSH:
+  `cd /opt/acuos && docker compose exec web python manage.py changepassword admin`
+- **Política de senha:** mín. 10 caracteres, sem senhas comuns (validadores ativos).
+- **Sessão:** expira em 10h, renovada a cada request.
+- Tela de login exibe instruções de recuperação de senha em fonte pequena e rodapé "AcupunctureOS v1.01 — Todos os direitos reservados".
+
+## 5. Ambiente do servidor
 
 | Recurso | Valor |
 |---|---|
@@ -120,7 +148,7 @@ Providers configuráveis via `Setting` (tela de Ajustes) ou variáveis de ambien
 
 **Capacidade:** suficiente para uso solo (~60–160 sessões/mês). O gargalo é o **disco de 20 GB** — imagens Docker ocupam ~2 GB e mídia/backup crescem. Se migrar para produção, preferir VPS de 8 GB / 80–100 GB.
 
-## 5. Custos mensais estimados
+## 6. Custos mensais estimados
 
 | Item | Custo |
 |---|---|
@@ -139,7 +167,7 @@ Providers configuráveis via `Setting` (tela de Ajustes) ou variáveis de ambien
 - Contexto já é enviado de forma enxuta (só anamnese + últimas 3 versões).
 - Configurar teto de gasto na conta do provedor de IA.
 
-## 6. Operação
+## 7. Operação
 
 ### Subir / atualizar
 
@@ -167,7 +195,7 @@ docker compose exec db pg_dump -U acuos acuos | gzip | age -r <chave> > backup-$
 
 **RPO alvo:** diário; **RTO alvo:** < 1h.** Testar restore antes de confiar.
 
-## 7. Variáveis de ambiente (`.env`)
+## 8. Variáveis de ambiente (`.env`)
 
 | Variável | Uso |
 |---|---|
@@ -184,7 +212,7 @@ docker compose exec db pg_dump -U acuos acuos | gzip | age -r <chave> > backup-$
 
 Chaves de API também podem ser gerenciadas pela tela de **Ajustes** (`core.Setting`) sem alterar `.env`.
 
-## 8. Roadmap / pendências
+## 9. Roadmap / pendências
 
 | Prioridade | Item | Status |
 |---|---|---|
@@ -197,7 +225,7 @@ Chaves de API também podem ser gerenciadas pela tela de **Ajustes** (`core.Sett
 | 🟢 Baixa | Relatórios anuais / exportação contábil | Pendente |
 | ⚪ Futuro | Site público / WhatsApp Cloud API — **fora de escopo atual** | Não planejado |
 
-## 9. Segurança e LGPD
+## 10. Segurança e LGPD
 
 Documentação completa em **[docs/LGPD.md](docs/LGPD.md)** — inventário de dados,
 bases legais, direitos do titular, retenção, pseudonimização para IA e resposta
@@ -219,7 +247,7 @@ a incidentes.
 - Todo plano/sugestão exige aprovação humana (`status: proposto → aprovado`).
 - Retenção de prontuário: mínimo 20 anos (ver docs/LGPD.md §6).
 
-## 10. Decisões registradas
+## 11. Decisões registradas
 
 - **Sem site público e sem WhatsApp** — escopo confirmado: ferramenta interna do profissional.
 - **IA como copiloto, não decisor** — diagnóstico/conduta sempre revisados e assinados pelo profissional.
