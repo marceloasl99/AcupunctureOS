@@ -33,8 +33,14 @@
   .dia-head { min-width:0; }
   .hora-gutter { width:56px; flex:0 0 56px; }
   .hora-label { height:{{ grid_px_hora }}px; font-size:.7rem; color:#6b7280; text-align:right; padding-right:6px; transform:translateY(-7px); }
-  .mes-chip { display:block; font-size:.72rem; border-radius:4px; padding:0 4px; margin-bottom:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#fff; }
+  .mes-chip { display:block; font-size:.82rem; border-radius:4px; padding:1px 5px; margin-bottom:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#fff; }
   .mes-chip.cancelado { opacity:.5; text-decoration:line-through; }
+  .mes-wrap { height:calc(100vh - 185px); display:flex; flex-direction:column; }
+  .mes-wrap .card { flex:1; min-height:0; display:flex; flex-direction:column; }
+  .mes-table { height:100%; table-layout:fixed; }
+  .mes-table thead th { font-size:.85rem; }
+  .mes-table tbody tr { height:calc(100%/6); }
+  .mes-table td { font-size:.9rem; }
   td.dia-fds { background:#f9fafb; }
   td.dia-passado { background:#f3f4f6; }
   td.dia-passado .mes-chip { opacity:.55; }
@@ -108,8 +114,9 @@
 
 {% else %}
 {# ============ VISÃO MÊS ============ #}
+<div class="mes-wrap">
 <div class="card p-0 overflow-hidden">
-  <table class="table table-bordered mb-0" style="table-layout:fixed">
+  <table class="table table-bordered mb-0 mes-table">
     <thead class="table-light">
       <tr>
         <th>Seg</th><th>Ter</th><th>Qua</th><th>Qui</th><th>Sex</th><th>Sáb</th><th>Dom</th>
@@ -120,30 +127,25 @@
       <tr>
         {% for dia in semana %}
         <td class="align-top p-1 {% if dia.fora %}bg-light text-muted{% elif dia.passado %}dia-passado{% elif dia.fds %}dia-fds{% endif %}"
-            {% if dia.data == hoje %}style="background:#eff6ff"{% endif %}
-            style="height:110px; vertical-align:top">
+            {% if dia.data == hoje %}style="background:#eff6ff"{% endif %}>
           <div class="d-flex justify-content-between">
-            <span class="fw-bold small {% if dia.data == hoje %}text-primary"{% elif dia.passado %}text-secondary"{% endif %}>{{ dia.data.day }}</span>
-            {% if dia.data == hoje %}<span class="badge bg-primary" style="font-size:.6rem">hoje</span>{% endif %}
+            <span class="fw-bold {% if dia.data == hoje %}text-primary fs-5{% elif dia.passado %}text-secondary{% endif %}">{{ dia.data.day }}</span>
+            {% if dia.data == hoje %}<span class="badge bg-primary" style="font-size:.65rem">hoje</span>{% endif %}
           </div>
           {% for a in dia.appointments %}
-            {% if forloop.counter <= 3 %}
             <a href="{% url 'appointment_edit' a.pk %}" class="mes-chip {% if a.status == 'cancelado' %}cancelado{% endif %}"
                style="background:{{ status_cores|get_item:a.status|default:'#999' }}"
                title="{{ a.inicio|time:'H:i' }} {{ a.paciente_nome }} — {{ a.get_status_display }}">
               {{ a.inicio|time:"H:i" }} {{ a.paciente_nome }}
             </a>
-            {% endif %}
           {% endfor %}
-          {% if dia.appointments|length > 3 %}
-          <div class="text-muted" style="font-size:.7rem">+{{ dia.appointments|length|minus:3 }} mais</div>
-          {% endif %}
         </td>
         {% endfor %}
       </tr>
       {% endfor %}
     </tbody>
   </table>
+</div>
 </div>
 {% endif %}
 {% endblock %}
