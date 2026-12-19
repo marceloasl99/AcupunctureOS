@@ -247,6 +247,7 @@ def agenda(request):
                         "data": dia,
                         "appointments": por_dia.get(dia, []),
                         "fora": dia.month != primeiro.month,
+                        "passado": dia < hoje,
                         "fds": dia.weekday() >= 5,
                     }
                 )

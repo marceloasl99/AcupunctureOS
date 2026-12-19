@@ -36,6 +36,8 @@
   .mes-chip { display:block; font-size:.72rem; border-radius:4px; padding:0 4px; margin-bottom:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#fff; }
   .mes-chip.cancelado { opacity:.5; text-decoration:line-through; }
   td.dia-fds { background:#f9fafb; }
+  td.dia-passado { background:#f3f4f6; }
+  td.dia-passado .mes-chip { opacity:.55; }
 </style>
 
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
@@ -117,11 +119,11 @@
       {% for semana in semanas %}
       <tr>
         {% for dia in semana %}
-        <td class="align-top p-1 {% if dia.fora %}bg-light text-muted{% elif dia.fds %}dia-fds{% endif %}"
+        <td class="align-top p-1 {% if dia.fora %}bg-light text-muted{% elif dia.passado %}dia-passado{% elif dia.fds %}dia-fds{% endif %}"
             {% if dia.data == hoje %}style="background:#eff6ff"{% endif %}
             style="height:110px; vertical-align:top">
           <div class="d-flex justify-content-between">
-            <span class="fw-bold small {% if dia.data == hoje %}text-primary"{% endif %}>{{ dia.data.day }}</span>
+            <span class="fw-bold small {% if dia.data == hoje %}text-primary"{% elif dia.passado %}text-secondary"{% endif %}>{{ dia.data.day }}</span>
             {% if dia.data == hoje %}<span class="badge bg-primary" style="font-size:.6rem">hoje</span>{% endif %}
           </div>
           {% for a in dia.appointments %}
