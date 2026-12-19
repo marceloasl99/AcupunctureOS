@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h4 class="mb-0">Estoque de materiais</h4>
+    <small class="text-muted">Previsão de reposição baseada no consumo médio semanal e no prazo de entrega.</small>
+  </div>
+  <div>
+    <a href="{% url 'movimentacao_create' %}" class="btn btn-outline-primary btn-sm">+ Movimentação</a>
+    <a href="{% url 'material_create' %}" class="btn btn-primary btn-sm">+ Material</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light"><tr>
+        <th>Material</th><th class="text-center">Estoque</th><th>Consumo/sem</th>
+        <th>Dura até</th><th>Último dia p/ pedir</th><th>Fornecedor</th><th>Status</th><th></th>
+      </tr></thead>
+      <tbody>
+      {% for m in materiais %}
+        <tr>
+          <td>
+            <strong>{{ m.nome }}</strong>
+            {% if m.custo_unitario %}<div class="text-muted small">R$ {{ m.custo_unitario }}/{{ m.get_unidade_display }}</div>{% endif %}
+            {% if m.estoque_minimo %}<div class="text-muted small">mín: {{ m.estoque_minimo }} {{ m.get_unidade_display }}</div>{% endif %}
+          </td>
+          <td class="text-center"><span class="badge bg-light text-dark border fs-6">{{ m.estoque_atual }} {{ m.get_unidade_display }}</span></td>
+          <td class="small">{{ m.consumo_semanal|default:"—" }} {{ m.get_unidade_display }}</td>
+          <td class="small text-nowrap">
+            {% if m.dias_ate_zerar is not None %}
+              {% if m.dias_ate_zerar <= 0 %}<span class="text-danger fw-semibold">acabou</span>
+              {% elif m.dias_ate_zerar <= m.prazo_entrega_dias %}<span class="text-danger fw-semibold">{{ m.dias_ate_zerar }}d</span>
+              {% else %}{{ m.dias_ate_zerar }}d{% endif %}
+              <div class="text-muted" style="font-size:.7rem">{{ m.data_zerar|date:"d/m" }}</div>
+            {% else %}<span class="text-muted">—</span>{% endif %}
+          </td>
+          <td class="small text-nowrap">
+            {% if m.data_reposicao %}
+              <span class="{% if m.data_reposicao <= hoje %}text-danger fw-semibold{% else %}{% endif %}">{{ m.data_reposicao|date:"d/m/Y" }}</span>
+              <div class="text-muted" style="font-size:.7rem">entrega ~{{ m.prazo_entrega_dias }}d</div>
+            {% else %}<span class="text-muted">—</span>{% endif %}
+          </td>
+          <td class="small">{{ m.fornecedor|default:"—" }}</td>
+          <td>
+            {% if m.status == "zerado" %}<span class="badge bg-danger">zerado</span>
+            {% elif m.status == "comprar_ja" %}<span class="badge bg-danger">comprar já</span>
+            {% elif m.status == "atencao" %}<span class="badge bg-warning text-dark">atenção</span>
+            {% elif m.status == "sem_consumo" %}<span class="badge bg-light text-muted border">sem consumo</span>
+            {% else %}<span class="badge bg-success">ok</span>{% endif %}
+          </td>
+          <td class="text-end text-nowrap">
+            <a href="{% url 'movimentacao_create' %}?material={{ m.pk }}" class="btn btn-sm btn-outline-secondary" title="Entrada/saída">±</a>
+            <a href="{% url 'material_edit' m.pk %}" class="btn btn-sm btn-outline-primary">editar</a>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8" class="text-center text-muted py-4">
+          Nenhum material cadastrado. Cadastre agulhas, moxa, copos etc. para ter previsão de reposição.
+        </td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

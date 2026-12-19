@@ -40,6 +40,7 @@
         <li><a class="nav-link" href="{% url 'message_list' %}">Mensagens</a></li>
         <li><a class="nav-link" href="{% url 'financeiro_dashboard' %}">Financeiro</a></li>
         <li><a class="nav-link" href="{% url 'fiscal_dashboard' %}">Fiscal</a></li>
+        <li><a class="nav-link" href="{% url 'estoque_list' %}">Estoque</a></li>
         <li><a class="nav-link" href="{% url 'ajustes' %}">Ajustes</a></li>
         <li><hr class="border-secondary"></li>
         <li><a class="nav-link" href="/admin/">Admin Django</a></li>
@@ -58,6 +59,19 @@
           <div class="side-big">R$ {{ side_a_receber|default:0|floatformat:0 }}</div>
           <a class="side-link" href="{% url 'financeiro_dashboard' %}">financeiro →</a>
         </div>
+
+        {% if side_estoque %}
+        <div class="side-card">
+          <div class="side-card-title">Estoque p/ repor</div>
+          {% for m in side_estoque %}
+          <div class="side-line">
+            <a href="{% url 'estoque_list' %}" class="side-link">{{ m.nome|truncatechars:20 }}</a>
+            <span class="side-small">{% if m.dias_ate_zerar is not None %}{{ m.dias_ate_zerar }}d{% else %}zerado{% endif %}</span>
+          </div>
+          {% endfor %}
+          <a class="side-link" href="{% url 'estoque_list' %}">ver estoque →</a>
+        </div>
+        {% endif %}
 
         {% if side_retorno %}
         <div class="side-card">

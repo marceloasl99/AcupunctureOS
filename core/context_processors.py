@@ -70,7 +70,16 @@ def sidebar_stats(request):
         reativar.sort(key=lambda x: -x["dias"])
         reativar = reativar[:5]
 
+        # estoque: materiais que precisam de reposição
+        from estoque.models import Material
+
+        estoque_repor = [
+            m for m in Material.objects.filter(ativo=True)
+            if m.status in ("comprar_ja", "atencao", "zerado")
+        ][:4]
+
         return {
+            "side_estoque": estoque_repor,
             "side_retorno": reativar,
             "side_consultas_hoje": consultas_hoje,
             "side_a_receber": a_receber,

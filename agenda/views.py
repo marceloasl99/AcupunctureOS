@@ -23,6 +23,16 @@ class PackageForm(forms.ModelForm):
 
 
 class AppointmentForm(forms.ModelForm):
+    repetir_semanas = forms.IntegerField(
+        label="Repetir semanalmente",
+        required=False,
+        min_value=0,
+        max_value=52,
+        initial=0,
+        help_text="0 = consulta única. Ex.: 10 = série de 10 sessões semanais no mesmo horário.",
+        widget=forms.NumberInput(attrs={"min": 0, "max": 52, "style": "width:90px"}),
+    )
+
     class Meta:
         model = Appointment
         fields = [
@@ -44,6 +54,9 @@ class AppointmentForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        if self.instance.pk:
+            # recorrência só na criação; edição é unitária
+            self.fields.pop("repetir_semanas", None)
         self.fields["patient"].queryset = Patient.objects.filter(ativo=True)
         self.fields["patient"].required = False
         self.fields["pacote"].queryset = SessionPackage.objects.filter(
@@ -313,6 +326,39 @@ def patient_summary_api(request, pk):
     return JsonResponse(_resumo_paciente(patient))
 
 
+def _criar_serie(form, semanas):
+    """Cria N agendamentos semanais a partir do form (mesmo dia/horário).
+
+    Ocorrências com conflito de horário são puladas e retornadas.
+    """
+    base = form.cleaned_data
+    inicio0, fim0 = base["inicio"], base["fim"]
+    duracao = fim0 - inicio0
+    campos = {
+        k: base[k]
+        for k in (
+            "patient", "nome_paciente_livre", "local", "status",
+            "valor", "pacote", "observacoes",
+        )
+    }
+    criados, pulados = [], []
+    for i in range(semanas):
+        ini = inicio0 + datetime.timedelta(weeks=i)
+        fim = ini + duracao
+        conflito = Appointment.objects.filter(
+            periodo__overlap=(ini, fim),
+            status__in=Appointment.STATUS_ATIVOS,
+        ).exists()
+        if conflito:
+            pulados.append(ini.date())
+            continue
+        Appointment.objects.create(
+            inicio=ini, fim=fim, origem="serie_semanal", **campos
+        )
+        criados.append(ini)
+    return criados, pulados
+
+
 @login_required
 def appointment_create(request):
     initial = {}
@@ -335,6 +381,23 @@ def appointment_create(request):
         initial["patient"] = request.GET["patient"]
     form = AppointmentForm(request.POST or None, initial=initial)
     if request.method == "POST" and form.is_valid():
+        semanas = int(form.cleaned_data.get("repetir_semanas") or 0)
+        if semanas > 1:
+            criados, pulados = _criar_serie(form, semanas)
+            if criados:
+                messages.success(
+                    request,
+                    f"Série criada: {len(criados)} agendamento(s) semanal(is) "
+                    f"a partir de {criados[0]:%d/%m/%Y %H:%M}.",
+                )
+            if pulados:
+                datas = ", ".join(d.strftime("%d/%m") for d in pulados)
+                messages.warning(
+                    request,
+                    f"{len(pulados)} ocorrência(s) pulada(s) por conflito de "
+                    f"horário: {datas}.",
+                )
+            return redirect("agenda")
         appt = form.save()
         messages.success(
             request, f"Agendamento criado: {appt.paciente_nome} em {appt.inicio:%d/%m %H:%M}."

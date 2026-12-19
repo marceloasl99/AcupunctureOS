@@ -46,6 +46,13 @@
             <label class="form-label small fw-semibold">Status</label>
             {{ form.status }}
           </div>
+          {% if form.repetir_semanas %}
+          <div class="col-md-6 mb-2">
+            <label class="form-label small fw-semibold">{{ form.repetir_semanas.label }}</label>
+            {{ form.repetir_semanas }}
+            <div class="form-text">{{ form.repetir_semanas.help_text }}</div>
+          </div>
+          {% endif %}
         </div>
         <div class="d-flex align-items-center gap-2 mt-1">
           <span class="badge bg-light text-dark border" id="duracaoBadge">—</span>
