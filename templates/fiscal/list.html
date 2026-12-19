@@ -32,12 +32,16 @@
           {% for d in docs %}
             <tr>
               <td class="text-nowrap"><strong>{{ d.numero }}</strong><br>
-                <small class="text-muted">{{ d.get_tipo_display }} · {{ d.criado_em|date:"d/m/Y" }}</small></td>
+                <small class="text-muted">{{ d.get_tipo_display }} · {{ d.criado_em|date:"d/m/Y" }}</small>
+                {% if d.numero_oficial %}<br><small class="text-muted">NFS-e nº {{ d.numero_oficial }}</small>{% endif %}
+                {% if d.chave_acesso %}<br><small class="text-muted font-monospace" style="font-size:.7rem">{{ d.chave_acesso }}</small>{% endif %}</td>
               <td><a href="{% url 'patient_detail' d.patient.pk %}">{{ d.patient.nome }}</a><br>
                 <small class="text-muted">{{ d.discriminacao|truncatechars:40 }}</small></td>
               <td class="text-nowrap">R$ {{ d.valor_servico }}</td>
               <td class="text-nowrap small">R$ {{ d.valor_iss }}</td>
-              <td><span class="badge bg-{% if d.status == 'emitido' %}success{% elif d.status == 'cancelado' %}secondary{% elif d.status == 'erro' %}danger{% else %}warning text-dark{% endif %}">{{ d.get_status_display }}</span></td>
+              <td><span class="badge bg-{% if d.status == 'emitido' %}success{% elif d.status == 'cancelado' %}secondary{% elif d.status == 'cancelamento_solicitado' %}warning text-dark{% elif d.status == 'erro' %}danger{% else %}warning text-dark{% endif %}">{{ d.get_status_display }}</span>
+                {% if d.cancelado_em %}<br><small class="text-muted">{{ d.cancelado_em|date:"d/m/Y" }}</small>{% endif %}
+                {% if d.motivo_cancelamento %}<br><small class="text-muted" title="{{ d.motivo_cancelamento }}">motivo: {{ d.motivo_cancelamento|truncatechars:25 }}</small>{% endif %}</td>
               <td class="small">
                 {% if d.email_enviado_em %}<span class="text-success">✓ {{ d.email_enviado_em|date:"d/m H:i" }}</span>
                 {% elif d.email_destino %}<span class="text-muted">{{ d.email_destino }}</span>
@@ -46,19 +50,28 @@
               <td class="text-end text-nowrap">
                 {% if d.pdf %}<a href="{% url 'doc_download' d.pk %}" class="btn btn-sm btn-outline-primary">PDF</a>{% endif %}
                 {% if d.tipo == 'nfse' and not d.pdf %}<a href="{% url 'doc_download' d.pk %}" class="btn btn-sm btn-outline-secondary">JSON</a>{% endif %}
+                {% if d.tipo == 'nfse' and d.status == 'emitido' %}
+                  <a href="https://www.nfse.gov.br" target="_blank" rel="noopener"
+                     class="btn btn-sm btn-outline-info" title="Consultar/cancelar no Emissor Nacional">Portal</a>
+                {% endif %}
                 {% if d.tipo == 'nfse' and d.status == 'rascunho' %}
-                  <form method="post" action="{% url 'doc_marcar_emitida' d.pk %}" class="d-inline">{% csrf_token %}
-                    <button class="btn btn-sm btn-outline-success" title="Marque após emitir no portal">Emitida?</button>
+                  <button class="btn btn-sm btn-outline-success" data-bs-toggle="collapse" data-bs-target="#em_{{ d.pk }}">Emitida?</button>
+                {% endif %}
+                {% if d.status == 'cancelamento_solicitado' %}
+                  <form method="post" action="{% url 'doc_confirmar_cancelamento' d.pk %}" class="d-inline"
+                        onsubmit="return confirm('Confirmar que o cancelamento foi feito no portal?')">{% csrf_token %}
+                    <button class="btn btn-sm btn-warning">Confirmar cancelamento</button>
+                  </form>
+                {% elif d.status != 'cancelado' and d.status != 'rascunho' %}
+                  <button class="btn btn-sm btn-outline-danger" data-bs-toggle="collapse" data-bs-target="#cx_{{ d.pk }}">Cancelar</button>
+                {% elif d.status == 'rascunho' %}
+                  <form method="post" action="{% url 'doc_cancelar' d.pk %}" class="d-inline"
+                        onsubmit="return confirm('Descartar rascunho {{ d.numero }}?')">{% csrf_token %}
+                    <button class="btn btn-sm btn-outline-danger" title="Descartar rascunho">✕</button>
                   </form>
                 {% endif %}
-                <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#em_{{ d.pk }}">✉</button>
-                {% if d.status != 'cancelado' %}
-                <form method="post" action="{% url 'doc_cancelar' d.pk %}" class="d-inline"
-                      onsubmit="return confirm('Cancelar documento {{ d.numero }}?')">{% csrf_token %}
-                  <button class="btn btn-sm btn-outline-danger">✕</button>
-                </form>
-                {% endif %}
-                <div class="collapse mt-1" id="em_{{ d.pk }}">
+                <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#eml_{{ d.pk }}">✉</button>
+                <div class="collapse mt-1" id="eml_{{ d.pk }}">
                   <form method="post" action="{% url 'doc_email' d.pk %}" class="d-flex gap-1">
                     {% csrf_token %}
                     <input type="email" name="email" class="form-control form-control-sm"
@@ -66,6 +79,34 @@
                     <button class="btn btn-sm btn-primary">Enviar</button>
                   </form>
                 </div>
+                {% if d.tipo == 'nfse' and d.status == 'rascunho' %}
+                <div class="collapse mt-1" id="em_{{ d.pk }}">
+                  <form method="post" action="{% url 'doc_marcar_emitida' d.pk %}" class="border rounded p-2 bg-light text-start">
+                    {% csrf_token %}
+                    <div class="small fw-bold mb-1">Registrar emissão (dados do Emissor Nacional)</div>
+                    <div class="row g-1">
+                      <div class="col-6"><input name="numero_oficial" class="form-control form-control-sm" placeholder="Nº da NFS-e"></div>
+                      <div class="col-6"><input type="date" name="data_emissao" class="form-control form-control-sm" title="Data de emissão"></div>
+                      <div class="col-6"><input name="chave_acesso" class="form-control form-control-sm" placeholder="Chave de acesso"></div>
+                      <div class="col-6"><input name="codigo_verificacao" class="form-control form-control-sm" placeholder="Código verificação"></div>
+                    </div>
+                    <button class="btn btn-sm btn-success mt-1">Confirmar emitida</button>
+                    <div class="small text-muted mt-1">Baixe o JSON acima, emita no <a href="https://www.nfse.gov.br" target="_blank" rel="noopener">Emissor Nacional</a> e preencha os dados aqui.</div>
+                  </form>
+                </div>
+                {% endif %}
+                {% if d.status != 'cancelado' and d.status != 'cancelamento_solicitado' and d.status != 'rascunho' %}
+                <div class="collapse mt-1" id="cx_{{ d.pk }}">
+                  <form method="post" action="{% url 'doc_cancelar' d.pk %}" class="border rounded p-2 bg-light text-start"
+                        onsubmit="return confirm('Cancelar {{ d.numero }}? {% if d.tipo == 'nfse' %}Para NFS-e, depois cancele também no Emissor Nacional.{% endif %}')">
+                    {% csrf_token %}
+                    <div class="small fw-bold mb-1">{% if d.tipo == 'nfse' %}Solicitar cancelamento{% else %}Cancelar documento{% endif %}</div>
+                    <input name="motivo" class="form-control form-control-sm mb-1" placeholder="Motivo (opcional)">
+                    <button class="btn btn-sm btn-danger">{% if d.tipo == 'nfse' %}Solicitar cancelamento{% else %}Confirmar cancelamento{% endif %}</button>
+                    {% if d.tipo == 'nfse' %}<div class="small text-muted mt-1">Você cancelará a nota no portal gov.br/nfse e depois confirmará aqui.</div>{% endif %}
+                  </form>
+                </div>
+                {% endif %}
               </td>
             </tr>
           {% empty %}

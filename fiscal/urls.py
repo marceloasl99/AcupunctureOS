@@ -10,4 +10,6 @@ urlpatterns = [
     path("<int:pk>/email/", views.doc_email, name="doc_email"),
     path("<int:pk>/emitida/", views.doc_marcar_emitida, name="doc_marcar_emitida"),
     path("<int:pk>/cancelar/", views.doc_cancelar, name="doc_cancelar"),
+    path("<int:pk>/confirmar-cancelamento/", views.doc_confirmar_cancelamento,
+         name="doc_confirmar_cancelamento"),
 ]

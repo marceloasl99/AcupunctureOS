@@ -15,6 +15,7 @@ class DocumentoFiscal(models.Model):
     STATUS_CHOICES = [
         ("rascunho", "Rascunho"),
         ("emitido", "Emitido"),
+        ("cancelamento_solicitado", "Cancelamento solicitado"),
         ("cancelado", "Cancelado"),
         ("erro", "Erro"),
     ]
@@ -43,8 +44,14 @@ class DocumentoFiscal(models.Model):
         "ISS (R$)", max_digits=10, decimal_places=2, default=0
     )
     status = models.CharField(
-        "status", max_length=10, choices=STATUS_CHOICES, default="rascunho"
+        "status", max_length=25, choices=STATUS_CHOICES, default="rascunho"
     )
+    # dados da nota oficial (preenchidos ao emitir no portal/API)
+    numero_oficial = models.CharField("nº NFS-e oficial", max_length=30, blank=True)
+    chave_acesso = models.CharField("chave de acesso", max_length=60, blank=True)
+    codigo_verificacao = models.CharField("código verificação", max_length=30, blank=True)
+    data_emissao_nfse = models.DateField("data emissão NFS-e", null=True, blank=True)
+    motivo_cancelamento = models.CharField("motivo cancelamento", max_length=300, blank=True)
     pdf = models.FileField("PDF", upload_to="fiscal/%Y/%m/", null=True, blank=True)
     payload = models.JSONField("dados fiscais (NFS-e)", default=dict, blank=True)
     email_destino = models.EmailField("e-mail de envio", blank=True)

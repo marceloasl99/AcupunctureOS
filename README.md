@@ -13,7 +13,7 @@ Sistema web interno para o acupunturista gerenciar **pacientes, agenda, anamnese
 - **Atendimento** com sugestão de plano da IA e decisão do profissional (seguir/desviar com justificativa obrigatória)
 - **Planos de tratamento** versionados com assinatura humana e ajuste automático pós-sessão
 - **Financeiro** completo: entradas/saídas, taxas, impostos provisionados, dashboard mensal e baixa de sessões
-- **Fiscal**: recibo em PDF automático a partir de pagamentos (ou avulso), NFS-e com dados prontos p/ portal/API da prefeitura, envio por e-mail
+- **Fiscal**: recibo em PDF automático a partir de pagamentos (ou avulso), NFS-e com dados prontos p/ Emissor Nacional (gov.br/nfse), registro de nº/chave oficial, cancelamento guiado em 2 etapas, envio por e-mail
 
 ### E-mail (SMTP local)
 

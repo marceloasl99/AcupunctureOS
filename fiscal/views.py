@@ -216,23 +216,75 @@ def doc_email(request, pk):
 
 @login_required
 def doc_marcar_emitida(request, pk):
+    """Registra a emissão da NFS-e feita no Emissor Nacional/portal.
+
+    Recebe numero_oficial, chave_acesso, codigo_verificacao e
+    data_emissao do formulário — são os dados que aparecem na nota.
+    """
     doc = get_object_or_404(DocumentoFiscal, pk=pk)
-    if doc.tipo == "nfse" and doc.status == "rascunho":
-        doc.status = "emitido"
-        doc.emitido_em = timezone.now()
-        doc.save(update_fields=["status", "emitido_em"])
-        messages.success(request, f"NFS-e {doc.numero} marcada como emitida.")
+    if request.method != "POST" or doc.tipo != "nfse" or doc.status != "rascunho":
+        return redirect("fiscal_dashboard")
+    doc.status = "emitido"
+    doc.emitido_em = timezone.now()
+    doc.numero_oficial = request.POST.get("numero_oficial", "").strip()[:30]
+    doc.chave_acesso = request.POST.get("chave_acesso", "").strip()[:60]
+    doc.codigo_verificacao = request.POST.get("codigo_verificacao", "").strip()[:30]
+    data_emissao = request.POST.get("data_emissao", "").strip()
+    if data_emissao:
+        from datetime import date
+
+        try:
+            doc.data_emissao_nfse = date.fromisoformat(data_emissao)
+        except ValueError:
+            pass
+    doc.save()
+    messages.success(
+        request,
+        f"NFS-e {doc.numero} registrada como emitida"
+        + (f" (nº {doc.numero_oficial})." if doc.numero_oficial else "."),
+    )
     return redirect("fiscal_dashboard")
 
 
 @login_required
 def doc_cancelar(request, pk):
+    """Cancelamento.
+
+    - Recibo ou rascunho: cancela direto no sistema.
+    - NFS-e emitida: marca 'cancelamento_solicitado' — o cancelamento
+      real é feito no Emissor Nacional (gov.br/nfse) e depois confirmado aqui.
+    """
     doc = get_object_or_404(DocumentoFiscal, pk=pk)
-    if request.method == "POST" and doc.status != "cancelado":
+    if request.method != "POST" or doc.status in ("cancelado", "cancelamento_solicitado"):
+        return redirect("fiscal_dashboard")
+    if doc.tipo == "nfse" and doc.status == "emitido":
+        doc.status = "cancelamento_solicitado"
+        doc.motivo_cancelamento = request.POST.get("motivo", "").strip()[:300]
+        doc.save(update_fields=["status", "motivo_cancelamento"])
+        messages.warning(
+            request,
+            f"Cancelamento de {doc.numero} solicitado no sistema. Agora cancele "
+            "a nota no Emissor Nacional (gov.br/nfse → Consultar/Cancelar) e "
+            "depois clique em 'Confirmar cancelamento'.",
+        )
+    else:
+        doc.status = "cancelado"
+        doc.cancelado_em = timezone.now()
+        doc.motivo_cancelamento = request.POST.get("motivo", "").strip()[:300]
+        doc.save(update_fields=["status", "cancelado_em", "motivo_cancelamento"])
+        messages.success(request, f"Documento {doc.numero} cancelado.")
+    return redirect("fiscal_dashboard")
+
+
+@login_required
+def doc_confirmar_cancelamento(request, pk):
+    """Confirma que o cancelamento foi feito no portal da prefeitura."""
+    doc = get_object_or_404(DocumentoFiscal, pk=pk)
+    if request.method == "POST" and doc.status == "cancelamento_solicitado":
         doc.status = "cancelado"
         doc.cancelado_em = timezone.now()
         doc.save(update_fields=["status", "cancelado_em"])
-        messages.success(request, f"Documento {doc.numero} cancelado.")
+        messages.success(request, f"Cancelamento de {doc.numero} confirmado.")
     return redirect("fiscal_dashboard")
 
 
