@@ -49,9 +49,32 @@ def dashboard(request):
     atendimento_tasks.encerrar_inativos()
     atendimento_aberto = atendimento_tasks.atendimento_aberto_de()
 
+    # lembretes: consultas de amanhã com link wa.me pronto (MSG_LEMBRETE)
+    from comunicacao import msgs
+
+    amanha = hoje + datetime.timedelta(days=1)
+    consultas_amanha = (
+        Appointment.objects.filter(
+            inicio__date=amanha, status__in=Appointment.STATUS_ATIVOS
+        )
+        .select_related("patient")
+        .order_by("inicio")
+    )
+    lembretes = []
+    for a in consultas_amanha:
+        if not a.patient:
+            continue
+        lembretes.append({
+            "a": a,
+            "link": msgs.wa_link(
+                a.patient, msgs.render("MSG_LEMBRETE", patient=a.patient, appointment=a)
+            ),
+        })
+
     context = {
         "hoje_data": hoje,
         "atendimento_aberto": atendimento_aberto,
+        "lembretes_amanha": lembretes,
         "consultas_hoje": consultas_hoje,
         "resto_semana": resto_semana,
         "total_pacientes": Patient.objects.count(),

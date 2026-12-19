@@ -21,6 +21,7 @@
         <tr>
           <td>
             <a href="{% url 'patient_detail' p.pk %}" class="fw-semibold text-decoration-none">{{ p.nome }}</a>
+            {% if p.alertas_seguranca %}<span class="text-danger" title="{% for a in p.alertas_seguranca %}{{ a }}&#10;{% endfor %}">⚠</span>{% endif %}
             <span class="badge bg-light text-dark border" style="font-size:.65rem">{{ p.codigo }}</span>
             <div class="text-muted small">{{ p.telefone }}{% if p.idade %} · {{ p.idade }} anos{% endif %}{% if p.tags %} · {{ p.tags }}{% endif %}</div>
           </td>

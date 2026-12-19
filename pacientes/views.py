@@ -200,8 +200,10 @@ def patient_edit(request, pk):
 @login_required
 def patient_detail(request, pk):
     patient = get_object_or_404(Patient, pk=pk)
+    eva_pontos = list(patient.sessoes.exclude(eva_dor__isnull=True).order_by("data"))
     context = {
         "patient": patient,
+        "eva_pontos": eva_pontos,
         "anamneses": patient.anamneses.all()[:10],
         "sessoes": patient.sessoes.all()[:20],
         "planos": patient.planos.all()[:5],

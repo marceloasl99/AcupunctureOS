@@ -14,6 +14,16 @@
     <a href="{% url 'session_create' patient.pk %}" class="btn btn-outline-primary btn-sm">+ Evolução</a>
   </div>
 </div>
+
+{% if patient.alertas_seguranca %}
+<div class="alert alert-danger py-2">
+  <strong>⚠ Alertas de segurança:</strong>
+  <ul class="mb-0">
+    {% for a in patient.alertas_seguranca %}<li>{{ a }}</li>{% endfor %}
+  </ul>
+</div>
+{% endif %}
+
 <div class="d-flex gap-2 mb-3 flex-wrap align-items-center">
   <span class="text-muted small">WhatsApp (modelo configurado em Ajustes):</span>
   <a class="btn btn-sm btn-outline-success" href="{% url 'message_create' %}?tipo=confirmacao&patient={{ patient.pk }}">Confirmação</a>
@@ -54,6 +64,22 @@
       {% endfor %}
     </div>
 
+    {% if eva_pontos %}
+    <div class="card p-3 mb-3">
+      <h6>Evolução da dor <small class="text-muted fw-normal">(EVA 0–10 por sessão)</small></h6>
+      {% for s in eva_pontos %}
+      <div class="d-flex align-items-center gap-2 mb-1" style="font-size:.8rem">
+        <span class="text-muted" style="width:60px">{{ s.data|date:"d/m" }}</span>
+        <div class="progress flex-grow-1" style="height:10px">
+          <div class="progress-bar {% if s.eva_dor >= 7 %}bg-danger{% elif s.eva_dor >= 4 %}bg-warning{% else %}bg-success{% endif %}"
+               style="width:{{ s.eva_dor }}0%"></div>
+        </div>
+        <span class="fw-semibold" style="width:20px">{{ s.eva_dor }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
     <div class="card p-3">
       <h6>Evoluções por sessão</h6>
       {% for s in sessoes %}
@@ -61,6 +87,7 @@
         <div class="d-flex justify-content-between">
           <strong>{{ s.data|date:"d/m/Y" }}</strong>
           <div>
+            {% if s.eva_dor is not None %}<span class="badge bg-danger" title="EVA dor">EVA {{ s.eva_dor }}</span>{% endif %}
             <span class="badge bg-secondary">{{ s.get_status_display }}</span>
             <a href="{% url 'session_edit' s.pk %}" class="btn btn-sm btn-outline-secondary">editar</a>
           </div>

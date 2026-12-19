@@ -31,6 +31,25 @@ class Patient(models.Model):
     cidade = models.CharField("cidade", max_length=100, blank=True)
     uf = models.CharField("UF", max_length=2, blank=True)
 
+    GESTANTE_CHOICES = [
+        ("", "Não informado"),
+        ("nao", "Não"),
+        ("sim", "Sim"),
+        ("nao_sei", "Não sabe"),
+    ]
+
+    # Checklist de segurança para acupuntura
+    gestante = models.CharField(
+        "gestante", max_length=10, choices=GESTANTE_CHOICES, blank=True
+    )
+    usa_anticoagulante = models.BooleanField("usa anticoagulante", default=False)
+    tem_marcapasso = models.BooleanField("marcapasso", default=False)
+    alertas_saude = models.TextField(
+        "outros alertas de saúde",
+        blank=True,
+        help_text="Ex.: alergia a materiais, infecção de pele, cirurgias recentes",
+    )
+
     observacoes = models.TextField("observações", blank=True)
     tags = models.CharField("tags", max_length=300, blank=True, help_text="Separadas por vírgula")
     ativo = models.BooleanField("ativo", default=True)
@@ -69,6 +88,22 @@ class Patient(models.Model):
             f"CEP {self.cep}" if self.cep else "",
         ]
         return ", ".join(p for p in partes if p)
+
+    @property
+    def alertas_seguranca(self):
+        """Lista de alertas de segurança para exibir antes/durante o atendimento."""
+        alertas = []
+        if self.gestante == "sim":
+            alertas.append("Gestante — avaliar pontos proibidos na gestação")
+        elif self.gestante == "nao_sei":
+            alertas.append("Gestação não confirmada — perguntar antes de aplicar")
+        if self.usa_anticoagulante:
+            alertas.append("Uso de anticoagulante — evitar pontos que sangram muito")
+        if self.tem_marcapasso:
+            alertas.append("Marcapasso — contraindica eletroacupuntura")
+        if self.alertas_saude.strip():
+            alertas.append(self.alertas_saude.strip())
+        return alertas
 
     @property
     def telefone_e164(self):

@@ -59,6 +59,19 @@
           <a class="side-link" href="{% url 'financeiro_dashboard' %}">financeiro →</a>
         </div>
 
+        {% if side_retorno %}
+        <div class="side-card">
+          <div class="side-card-title">Para reativar</div>
+          {% for r in side_retorno %}
+          <div class="side-line">
+            <a href="{% url 'patient_detail' r.patient.pk %}" class="side-link">{{ r.patient.nome|truncatechars:20 }}</a>
+            <span class="side-small">{{ r.dias }}d</span>
+            <a href="{{ r.link }}" target="_blank" rel="noopener" class="side-small text-success" title="Chamar no WhatsApp">💬</a>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
         {% if side_pacotes %}
         <div class="side-card">
           <div class="side-card-title">Pacotes acabando</div>

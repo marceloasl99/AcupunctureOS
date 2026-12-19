@@ -54,7 +54,7 @@ class SessionNoteForm(forms.ModelForm):
 
     class Meta:
         model = SessionNote
-        fields = ["data", "appointment"]
+        fields = ["data", "eva_dor", "appointment"]
         widgets = {"data": forms.DateInput(attrs={"type": "date"})}
 
     def __init__(self, *args, patient=None, **kwargs):

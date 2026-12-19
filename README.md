@@ -106,7 +106,8 @@ A tela inicial responde "o que preciso fazer agora?":
 - **Resto da semana** — tabela agrupada por dia (um rótulo por dia abrindo todas as consultas), com os mesmos dados.
 - **Iniciar atendimento** — botão que abre o seletor de paciente (próximos da agenda, qualquer paciente ou cadastrar novo) e já abre a sessão de atendimento.
 - **Banner de atendimento aberto** — se houver sessão em aberto, aparece um aviso no topo com opção de encerrar.
-- **Barra lateral** (sempre visível em todas as telas) — widgets com consultas de hoje, total a receber, pacotes acabando (≤2 sessões restantes) e resumo geral.
+- **Barra lateral** (sempre visível em todas as telas) — widgets com consultas de hoje, total a receber, **pacientes para reativar** (sem sessão há `RETORNO_DIAS`, padrão 30 — com link wa.me do modelo MSG_RETORNO), pacotes acabando (≤2 sessões) e resumo geral.
+- **Lembretes para amanhã** — tabela com as consultas do dia seguinte e botão que abre o WhatsApp com a mensagem de lembrete já preenchida.
 
 ### 4.2 Agenda (`/agenda/`)
 

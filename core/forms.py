@@ -39,6 +39,7 @@ KNOWN_SETTINGS = [
     ("AGENDA_HORA_INI", "Agenda: hora inicial do grid", False, "preferencias"),
     ("AGENDA_HORA_FIM", "Agenda: hora final do grid", False, "preferencias"),
     ("AGENDA_MOSTRAR_FDS", "Agenda: mostrar sábado/domingo (1=sim, 0=não)", False, "preferencias"),
+    ("RETORNO_DIAS", "Reativação: dias sem sessão p/ sugerir retorno", False, "preferencias"),
     ("FINANCEIRO_IMPOSTO_PCT", "Imposto provisionado s/ entradas (%)", False, "preferencias"),
 ]
 

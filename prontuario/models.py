@@ -67,6 +67,10 @@ class SessionNote(models.Model):
         related_name="notas",
     )
     data = models.DateField("data", default=timezone.localdate)
+    eva_dor = models.PositiveSmallIntegerField(
+        "EVA — dor atual (0-10)", null=True, blank=True,
+        help_text="Escala visual analógica da dor relatada pelo paciente",
+    )
     payload = models.JSONField("evolução", default=dict, blank=True)
     ai_sugestao = models.JSONField("sugestão da IA", null=True, blank=True)
     plano_base = models.ForeignKey(

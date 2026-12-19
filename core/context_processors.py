@@ -1,4 +1,4 @@
-from django.db.models import Sum
+from django.db.models import Max, Sum
 from django.utils import timezone
 
 
@@ -33,7 +33,45 @@ def sidebar_stats(request):
             if 0 < p.sessoes_restantes <= 2
         ][:4]
 
+        # régua de retorno: pacientes sem consulta futura e sem sessão
+        # nos últimos RETORNO_DIAS dias (ou nunca atendidos há X dias)
+        from datetime import timedelta
+
+        from agenda.models import Appointment
+        from comunicacao import msgs
+        from core.models import Setting
+        from prontuario.models import SessionNote
+
+        retorno_dias = int(Setting.get("RETORNO_DIAS", "30") or 30)
+        limite = hoje - timedelta(days=retorno_dias)
+        com_consulta_futura = Appointment.objects.filter(
+            status__in=Appointment.STATUS_ATIVOS, inicio__gte=timezone.now()
+        ).exclude(patient__isnull=True).values_list("patient_id", flat=True)
+        ultimas = {
+            r["patient_id"]: r["u"]
+            for r in SessionNote.objects.values("patient_id").annotate(u=Max("data"))
+        }
+        candidatos = (
+            Patient.objects.filter(ativo=True)
+            .exclude(pk__in=com_consulta_futura)
+            .order_by("nome")
+        )
+        reativar = []
+        for p in candidatos:
+            ref = ultimas.get(p.pk)
+            if ref is None:
+                ref = p.criado_em.date()
+            if ref < limite:
+                reativar.append({
+                    "patient": p,
+                    "dias": (hoje - ref).days,
+                    "link": msgs.wa_link(p, msgs.render("MSG_RETORNO", patient=p)),
+                })
+        reativar.sort(key=lambda x: -x["dias"])
+        reativar = reativar[:5]
+
         return {
+            "side_retorno": reativar,
             "side_consultas_hoje": consultas_hoje,
             "side_a_receber": a_receber,
             "side_pacotes": pacotes_acabando,

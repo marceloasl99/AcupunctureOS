@@ -34,6 +34,15 @@
 </div>
 {% endif %}
 
+{% if patient.alertas_seguranca %}
+<div class="alert alert-danger py-2">
+  <strong>⚠ Alertas de segurança de {{ patient.nome }}:</strong>
+  <ul class="mb-0">
+    {% for a in patient.alertas_seguranca %}<li>{{ a }}</li>{% endfor %}
+  </ul>
+</div>
+{% endif %}
+
 <div class="row g-3">
   <div class="col-md-5">
     {% if plano %}
@@ -162,17 +171,23 @@
         </div>
 
         <div class="row g-2">
-          <div class="col-md-6 mb-2">
+          <div class="col-md-4 mb-2">
             <label class="form-label small">Pontos aplicados</label>
             <input type="text" name="pontos" class="form-control form-control-sm"
                    value="{{ pontos_sugeridos|join:', ' }}"
                    placeholder="Ex: IG4, E36, BP6">
             <div class="form-text">Vem preenchido com a sugestão — edite com o que foi realmente feito.</div>
           </div>
-          <div class="col-md-6 mb-2">
+          <div class="col-md-4 mb-2">
             <label class="form-label small">Técnicas utilizadas</label>
             <input type="text" name="tecnicas" class="form-control form-control-sm"
                    placeholder="Ex: moxa, ventosa, auriculoterapia">
+          </div>
+          <div class="col-md-4 mb-2">
+            <label class="form-label small">EVA — dor agora (0–10)</label>
+            <input type="number" name="eva_dor" class="form-control form-control-sm"
+                   min="0" max="10" placeholder="Ex: 6">
+            <div class="form-text">Escala de dor relatada pelo paciente. Vazio = não informado.</div>
           </div>
         </div>
 

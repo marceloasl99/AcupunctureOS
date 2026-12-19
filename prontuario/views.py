@@ -443,6 +443,13 @@ def atendimento(request, patient_pk):
                 for p in request.POST.get("tecnicas", "").split(",")
                 if p.strip()
             ]
+            eva_raw = request.POST.get("eva_dor", "").strip()
+            eva = None
+            if eva_raw:
+                try:
+                    eva = max(0, min(10, int(eva_raw)))
+                except ValueError:
+                    eva = None
             payload = {
                 "subjetivo": request.POST.get("subjetivo", "").strip(),
                 "objetivo": request.POST.get("objetivo", "").strip(),
@@ -457,6 +464,7 @@ def atendimento(request, patient_pk):
                 appointment=appt,
                 data=(appt.inicio.date() if appt else timezone.localdate()),
                 payload=payload,
+                eva_dor=eva,
                 plano_base=plano_base,
                 seguiu_plano=(decisao == "seguir"),
                 justificativa_desvio=justificativa,

@@ -46,11 +46,6 @@ class Message(models.Model):
 
     @property
     def wa_link(self):
-        numero = "".join(c for c in self.patient.telefone if c.isdigit())
-        if numero.startswith("0"):
-            numero = numero[1:]
-        if not numero.startswith("55"):
-            numero = f"55{numero}"
-        from urllib.parse import quote
+        from . import msgs
 
-        return f"https://wa.me/{numero}?text={quote(self.corpo)}"
+        return msgs.wa_link(self.patient, self.corpo)

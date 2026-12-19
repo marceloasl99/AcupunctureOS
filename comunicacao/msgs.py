@@ -50,6 +50,18 @@ def render(chave: str, patient=None, appointment=None, link: str = "") -> str:
     return texto
 
 
+def wa_link(patient, texto: str = "") -> str:
+    """Gera link wa.me com mensagem pré-preenchida para o paciente."""
+    from urllib.parse import quote
+
+    numero = "".join(c for c in patient.telefone if c.isdigit())
+    if numero.startswith("0"):
+        numero = numero[1:]
+    if not numero.startswith("55"):
+        numero = f"55{numero}"
+    return f"https://wa.me/{numero}?text={quote(texto)}"
+
+
 def template_para_tipo(tipo: str) -> str:
     """Retorna a chave de Setting correspondente ao tipo de mensagem."""
     for t, _, chave in TIPOS:

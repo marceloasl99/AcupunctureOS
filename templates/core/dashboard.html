@@ -109,6 +109,36 @@
   </div>
 </div>
 
+{% if lembretes_amanha %}
+<hr class="my-4">
+<h5 class="mb-2">Lembretes para amanhã <small class="text-muted fw-normal">({{ lembretes_amanha|length }} consulta(s))</small></h5>
+<div class="card mb-4">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead class="table-light"><tr>
+        <th style="width:110px">Hora</th><th>Paciente</th><th>Local</th><th>Status</th><th class="text-end">Lembrete</th>
+      </tr></thead>
+      <tbody>
+      {% for item in lembretes_amanha %}
+        {% with a=item.a %}
+        <tr>
+          <td class="fw-semibold text-nowrap">{{ a.inicio|time:"H:i" }}–{{ a.fim|time:"H:i" }}</td>
+          <td>{% if a.patient %}<a href="{% url 'patient_detail' a.patient.pk %}">{{ a.paciente_nome }}</a>{% else %}{{ a.paciente_nome }}{% endif %}</td>
+          <td class="text-muted small">{{ a.get_local_display }}</td>
+          <td><span class="badge bg-{% if a.status == 'confirmado' %}success{% elif a.status == 'em_atendimento' %}primary{% elif a.status == 'faltou' %}warning text-dark{% elif a.status == 'cancelado' or a.status == 'remarcado' %}secondary{% else %}info text-dark{% endif %}">{{ a.get_status_display }}</span></td>
+          <td class="text-end">
+            <a href="{{ item.link }}" target="_blank" rel="noopener"
+               class="btn btn-sm btn-outline-success" title="Abrir WhatsApp com lembrete pronto">💬 Lembrar</a>
+          </td>
+        </tr>
+        {% endwith %}
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
 <div class="row g-3 mt-3">
   <div class="col-md-6">
     <div class="card p-3">
