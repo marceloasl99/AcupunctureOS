@@ -104,7 +104,7 @@ SESSION_COOKIE_AGE = 60 * 60 * 10
 SESSION_SAVE_EVERY_REQUEST = True
 
 Q_CLUSTER = {
-    "name": "lanhoso",
+    "name": "acuos",
     "workers": 2,
     "timeout": 300,
     "retry": 7200,

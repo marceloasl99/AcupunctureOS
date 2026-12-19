@@ -1,6 +1,6 @@
 # AcupunctureOS — Documentação LGPD e Segurança
 
-Documento de conformidade do **AcupunctureOS** (código interno: `lanhoso`) com a
+Documento de conformidade do **AcupunctureOS** (código interno: `acuos`) com a
 Lei Geral de Proteção de Dados (Lei nº 13.709/2018) e registro das medidas de
 segurança adotadas.
 

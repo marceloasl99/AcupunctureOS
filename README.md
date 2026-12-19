@@ -144,7 +144,7 @@ Providers configuráveis via `Setting` (tela de Ajustes) ou variáveis de ambien
 ### Subir / atualizar
 
 ```bash
-cd /opt/lanhoso
+cd /opt/acuos
 docker compose up -d --build
 ```
 
@@ -161,7 +161,7 @@ docker stats                        # consumo de recursos
 
 ```bash
 # Exemplo: dump diário criptografado → Backblaze B2
-docker compose exec db pg_dump -U lanhoso lanhoso | gzip | age -r <chave> > backup-$(date +%F).sql.gz.age
+docker compose exec db pg_dump -U acuos acuos | gzip | age -r <chave> > backup-$(date +%F).sql.gz.age
 # + enviar ao B2 e testar restore periodicamente
 ```
 
