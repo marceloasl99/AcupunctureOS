@@ -1,55 +1,70 @@
-# AcupunctureOS
+<div align="center">
 
-**Sistema de gestão completo para consultório de acupuntura** — agenda, pacientes, prontuário, anamnese com IA, planos de tratamento, financeiro, fiscal e comunicação, tudo em um só lugar.
+# 🪡 AcupunctureOS
 
-> Versão atual: **v1.01** — uso exclusivo do profissional, hospedado em VPS própria com acesso restrito por VPN WireGuard. Não é um SaaS: os dados ficam no seu servidor.
+**Sistema de gestão completo para consultório de acupuntura**
 
----
+Agenda · Pacientes · Prontuário com IA · Planos de tratamento · Financeiro · Fiscal · Estoque · Custos
 
-## Sumário
+![Django](https://img.shields.io/badge/Django-5.x-092E20?logo=django&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+![License](https://img.shields.io/badge/Licen%C3%A7a-Propriet%C3%A1ria-red)
 
-1. [O que o sistema faz](#1-o-que-o-sistema-faz)
-2. [Stack e arquitetura](#2-stack-e-arquitetura)
-3. [Como acessar](#3-como-acessar)
-4. [Tour pelas telas](#4-tour-pelas-telas)
-5. [Como a IA trabalha](#5-como-a-ia-trabalha)
-6. [Fiscal: recibos e NFS-e](#6-fiscal-recibos-e-nfse)
-7. [E-mail (SMTP local)](#7-e-mail-smtp-local)
-8. [Segurança e LGPD](#8-segurança-e-lgpd)
-9. [Operação do servidor](#9-operação-do-servidor)
-10. [Variáveis de ambiente](#10-variáveis-de-ambiente)
-11. [Custos](#11-custos)
-12. [Roadmap](#12-roadmap)
-13. [Decisões de projeto](#13-decisões-de-projeto)
+**v1.01** — Uso exclusivo do profissional · VPS própria · Acesso via VPN WireGuard · Dados nunca saem do seu servidor
+
+</div>
 
 ---
 
-## 1. O que o sistema faz
+## 📋 Sumário
+
+- [✨ O que o sistema faz](#-o-que-o-sistema-faz)
+- [🏗️ Stack e arquitetura](#️-stack-e-arquitetura)
+- [🔐 Como acessar](#-como-acessar)
+- [🖥️ Tour pelas telas](#️-tour-pelas-telas)
+- [🤖 Como a IA trabalha](#-como-a-ia-trabalha)
+- [🧾 Fiscal: recibos e NFS-e](#-fiscal-recibos-e-nfse)
+- [📧 E-mail (SMTP local)](#-e-mail-smtp-local)
+- [🛡️ Segurança e LGPD](#️-segurança-e-lgpd)
+- [⚙️ Operação do servidor](#️-operação-do-servidor)
+- [🔧 Variáveis de ambiente](#-variáveis-de-ambiente)
+- [💰 Custos](#-custos)
+- [🗺️ Roadmap](#️-roadmap)
+- [📐 Decisões de projeto](#-decisões-de-projeto)
+- [📸 Capturas de tela](#-capturas-de-tela)
+
+---
+
+## ✨ O que o sistema faz
 
 | Área | O que resolve |
 |---|---|
-| **Agenda** | Calendário visual (dia/semana/mês) com expediente configurável, duração real dos atendimentos e formulário que já mostra o resumo do paciente |
-| **Pacientes** | Cadastro completo com ID único (`PAC-0001`), busca ao vivo sem se preocupar com acentos, pacotes de sessões com baixa automática (ex.: `2/10 — faltam 8`) e situação de pagamento |
-| **Prontuário** | Anamnese inicial e de retorno com roteiro guiado passo a passo, notas rápidas com autosave durante a consulta, sessões de atendimento com horário de início/fim automático |
-| **IA copiloto** | Transcreve áudio da consulta (Whisper), estrutura a anamnese, sugere plano de tratamento e propõe ajustes após cada sessão — **sempre com aprovação humana** |
-| **Financeiro** | Entradas/saídas com taxas e impostos provisionados, dashboard mensal, extrato e vínculo com pacientes/pacotes |
-| **Fiscal** | Recibo em PDF automático com dados do paciente, NFS-e com dados prontos para o Emissor Nacional, registro de número/chave oficial, cancelamento guiado e envio por e-mail |
-| **Comunicação** | Templates de mensagem (confirmação, lembrete, retorno, pagamento) com geração de link `wa.me` para envio manual pelo WhatsApp |
+| 📅 **Agenda** | Calendário visual (dia/semana/mês) estilo Google Calendar, **séries recorrentes semanais**, expediente configurável, duração real dos atendimentos e ficha do paciente ao vivo no formulário |
+| 👥 **Pacientes** | Cadastro completo com ID único (`PAC-0001`), **checklist de segurança** (gestante, anticoagulante, marcapasso, alertas), busca ao vivo sem acentos, pacotes com baixa automática e situação de pagamento |
+| 📋 **Prontuário** | Anamnese inicial/retorno guiada, **notas rápidas com autosave**, **sessão de atendimento sob demanda** com auto-encerramento, **EVA de dor por sessão** com gráfico de evolução |
+| 🤖 **IA copiloto** | Transcrição de áudio (Whisper local ou API), estruturação de anamnese, planos de tratamento e ajustes pós-sessão — **sempre com aprovação humana** |
+| 💵 **Financeiro** | Entradas/saídas com taxas e impostos provisionados, dashboard mensal, extrato e vínculo com pacientes/pacotes |
+| 🧾 **Fiscal** | Recibo em PDF automático, NFS-e com dados prontos para o Emissor Nacional, registro de número/chave oficial, cancelamento guiado e envio por e-mail |
+| 📦 **Estoque** | Materiais de consumo com **previsão de zeragem e último dia para pedir**, categorias e **custo estimado por sessão/paciente** |
+| 💰 **Custos** | Painel único de custos fixos rateados por sessão + insumos + deslocamento a domicílio |
+| 💬 **Comunicação** | Templates de WhatsApp (confirmação, lembrete, retorno, pagamento) com links `wa.me` prontos, **régua de retorno** e **lembretes do dia** |
 
-**Princípio central:** a IA é copiloto, não decisora. Nenhuma sugestão entra no prontuário sem aprovação e assinatura do profissional.
+> 🎯 **Princípio central:** a IA é copiloto, não decisora. Nenhuma sugestão entra no prontuário sem aprovação e assinatura do profissional.
 
 ---
 
-## 2. Stack e arquitetura
+## 🏗️ Stack e arquitetura
 
 | Camada | Tecnologia |
 |---|---|
 | Backend | Python + Django 5.x |
 | Banco de dados | PostgreSQL 16 |
-| Fila de tarefas | django-q2 (`qcluster`) — jobs de IA e expurgo de áudio |
-| Frontend | Templates Django + HTMX + Bootstrap |
-| IA — LLM | Providers intercambiáveis: **Claude, Groq, OpenRouter, OpenAI e Ollama (local)** |
-| IA — Transcrição | **Groq Whisper** (API) ou **faster-whisper local** (sem API externa) |
+| Fila de tarefas | django-q2 (`qcluster`) — jobs de IA e tarefas agendadas |
+| Frontend | Templates Django + HTMX + Bootstrap 5 |
+| IA — LLM | Providers intercambiáveis: **Claude · Groq · OpenRouter · OpenAI · Ollama (local)** |
+| IA — Transcrição | **faster-whisper local** (CPU, sem API) ou **Groq Whisper** |
 | E-mail | **Postfix** local no servidor (SMTP próprio) |
 | Deploy | Docker Compose — 3 containers |
 | Acesso | WireGuard VPN — porta 8000 só existe dentro da VPN |
@@ -70,19 +85,21 @@ WireGuard VPN
                            Ollama)                │
 ```
 
-- **web** — aplicação Django servida por gunicorn.
-- **worker** — `qcluster`; executa transcrição, estruturação de anamnese, geração de planos e tarefas agendadas (expurgo de áudio, encerramento de atendimentos inativos).
-- **db** — PostgreSQL 16 com tuning leve para VPS pequena.
-- **Postfix** — roda no host (fora do Docker), recebe conexões do gateway Docker `172.18.0.1:25` e entrega e-mails direto, sem serviço externo.
+| Container | Função |
+|---|---|
+| **web** | Aplicação Django servida por gunicorn |
+| **worker** | `qcluster` — transcrição, estruturação de anamnese, planos, expurgo de áudio e auto-encerramento de atendimentos |
+| **db** | PostgreSQL 16 com tuning para VPS pequena |
+| **Postfix** (host) | Recebe do gateway Docker `172.18.0.1:25` e entrega e-mails direto, sem serviço externo |
 
-Volumes Docker: `pgdata` (banco), `media` (áudios/anexos/PDFs/modelos Whisper).
+📦 Volumes Docker: `pgdata` (banco) · `media` (áudios, anexos, PDFs, modelos Whisper)
 
 ---
 
-## 3. Como acessar
+## 🔐 Como acessar
 
 - **URL:** `http://<ip-da-sua-wireguard>:8000` — conecte na VPN WireGuard antes.
-- **Login:** `/accounts/login/` — usuário e senha obrigatórios em **todas** as telas.
+- **Login:** `/accounts/login/` — autenticação obrigatória em **todas** as telas.
 - **Conta do proprietário:** usuário `admin`. Para trocar a senha:
 
   ```bash
@@ -91,301 +108,294 @@ Volumes Docker: `pgdata` (banco), `media` (áudios/anexos/PDFs/modelos Whisper).
   ```
 
 - **Sessão:** expira após 10 horas de uso.
-- A tela de login mostra, em fonte pequena, o comando de recuperação de senha via SSH e o rodapé "AcupunctureOS v1.01 — Todos os direitos reservados".
+- 🔑 A tela de login mostra o comando de recuperação de senha via SSH em fonte pequena e o rodapé *"AcupunctureOS v1.01 — Todos os direitos reservados"*.
 
 ---
 
-## 4. Tour pelas telas
+## 🖥️ Tour pelas telas
 
-### 4.1 Dashboard (`/`)
+### 📊 4.1 Dashboard (`/`)
 
-A tela inicial responde "o que preciso fazer agora?":
+A tela inicial responde *"o que preciso fazer agora?"*:
 
-- **Cards de totais** — consultas na semana, consultas hoje, total de pacientes, mensagens pendentes.
-- **Hoje** — tabela com hora, paciente (com badge de pacote `usadas/total`), local, status colorido, situação de pagamento e botão **Atender**.
-- **Resto da semana** — tabela agrupada por dia (um rótulo por dia abrindo todas as consultas), com os mesmos dados.
-- **Iniciar atendimento** — botão que abre o seletor de paciente (próximos da agenda, qualquer paciente ou cadastrar novo) e já abre a sessão de atendimento.
-- **Banner de atendimento aberto** — se houver sessão em aberto, aparece um aviso no topo com opção de encerrar.
-- **Barra lateral** (sempre visível em todas as telas) — widgets com consultas de hoje, total a receber, **pacientes para reativar** (sem sessão há `RETORNO_DIAS`, padrão 30 — com link wa.me do modelo MSG_RETORNO), pacotes acabando (≤2 sessões), **estoque para repor** e resumo geral.
-- **Lembretes para amanhã** — tabela com as consultas do dia seguinte e botão que abre o WhatsApp com a mensagem de lembrete já preenchida.
+- **Cards de totais** — consultas na semana, hoje, total de pacientes, mensagens pendentes.
+- **Hoje** — tabela com hora, paciente (badge de pacote `usadas/total`), local, status colorido, pagamento e botão **Atender**.
+- **Resto da semana** — tabela agrupada por dia com os mesmos dados.
+- **▶ Iniciar atendimento** — seletor de paciente (próximos da agenda, qualquer paciente ou cadastrar novo) que já abre a sessão.
+- **Banner de atendimento aberto** — aviso no topo quando há sessão em aberto, com opção de encerrar.
+- **Lembretes para amanhã** — consultas do dia seguinte com botão 💬 que abre o WhatsApp com a mensagem pronta.
+- **Barra lateral** (em todas as telas) — widgets: consultas de hoje, total a receber, **pacientes para reativar** (sem sessão há `RETORNO_DIAS`, padrão 30, com link wa.me), pacotes acabando (≤2 sessões), **estoque para repor** e resumo geral.
 
-### 4.2 Agenda (`/agenda/`)
+### 📅 4.2 Agenda (`/agenda/`)
 
-Calendário visual no estilo Google Calendar, com três visões:
+Calendário visual estilo Google Calendar, com três visões:
 
 | Visão | O que mostra |
 |---|---|
-| **Semana** (padrão) | Grade de dias × horário; cada bloco tem altura proporcional à duração real do agendamento |
-| **Dia** | Mesma grade em coluna única, mais espaço por bloco |
-| **Mês** | Calendário mensal completo (todos os dias da grade, inclusive vazios), com até 3 chips por dia + "+N mais" |
+| **Semana** (padrão) | Grade de dias × horário; blocos com altura proporcional à duração real |
+| **Dia** | Mesma grade em coluna única |
+| **Mês** | Grade completa de 42 dias ocupando a tela toda — **todos** os agendamentos visíveis, dias passados em cinza, hoje em destaque |
 
-**Navegação:** `‹ Anterior` / `Próximo ›` anda conforme a visão ativa; botão **Hoje** volta para a data atual; as abas preservam a data ao trocar de visão.
+**Navegação:** `‹ Anterior` / `Próximo ›` conforme a visão; **Hoje** volta à data atual; as abas preservam a data ao trocar.
 
-**Blocos de agendamento** são coloridos por status:
+🎨 **Cores por status:**
 
 | Cor | Status |
 |---|---|
-| Azul | Agendado |
-| Verde | Confirmado |
-| Âmbar | Em atendimento |
-| Cinza | Concluído |
-| Vermelho | Faltou |
-| Cinza riscado | Cancelado |
-| Roxo | Remarcado |
+| 🔵 Azul | Agendado |
+| 🟢 Verde | Confirmado |
+| 🟡 Âmbar | Em atendimento |
+| ⚪ Cinza | Concluído |
+| 🔴 Vermelho | Faltou |
+| ⬜ Cinza riscado | Cancelado |
+| 🟣 Roxo | Remarcado |
 
-**Configurações da agenda** (Ajustes → Preferências):
+⚙️ **Configurações** (Ajustes → Preferências): `AGENDA_HORA_INI`/`AGENDA_HORA_FIM` (janela do grid) e `AGENDA_MOSTRAR_FDS` (fim de semana sim/não).
 
-- `AGENDA_HORA_INI` / `AGENDA_HORA_FIM` — janela de horas do grid (padrão 7h–22h). Atendimentos fora do expediente ficam cortados nas bordas.
-- `AGENDA_MOSTRAR_FDS` — `0` mostra só dias úteis na visão semana; `1` inclui sábado e domingo.
+📝 **Formulário de agendamento** — 2 colunas:
 
-**Formulário de agendamento** (`+ Agendar`) — layout em 2 colunas:
+- **Esquerda:** paciente (select `PAC-XXXX — Nome` ou nome livre), data/hora com duração calculada, local (**consultório / domicílio / online**), status, valor, vínculo a pacote e observações.
+- **🔁 Recorrência:** campo *"Repetir semanalmente"* gera a série inteira de uma vez (cada ocorrência é um agendamento normal; conflitos são pulados com aviso).
+- **Direita:** cartão do paciente ao vivo — ID, idade, telefone, sessões, pacote com progresso, pagamento e próxima consulta.
+- Atalhos: `?data=AAAA-MM-DD` e `?patient=<id>` pré-preenchem o formulário.
 
-- **Esquerda:** paciente (select com `PAC-XXXX — Nome` ou nome livre), data/hora início e fim com badge de duração calculada automaticamente, local, status, valor, vínculo a pacote de sessões e observações.
-- **Direita:** cartão do paciente que atualiza ao vivo — nome, ID, idade, telefone, nº de sessões, pacote com progresso, situação de pagamento e próxima consulta.
-- Atalhos: `?data=AAAA-MM-DD` pré-preenche a data; `?patient=<id>` pré-seleciona o paciente.
+### 👥 4.3 Pacientes (`/pacientes/`)
 
-### 4.3 Pacientes (`/pacientes/`)
+- **🔍 Busca ao vivo** — filtra na hora (HTMX), ignorando acentos e pontuação; telefone compara só dígitos.
+- **Filtros combináveis:** pagamento, pacote e ordenação.
+- **ID único** `PAC-0001`… em lista, ficha e selects.
+- **⚠️ Checklist de segurança** — gestante, anticoagulante, marcapasso e alertas livres viram banner vermelho na ficha e no atendimento, e ícone ⚠ na lista.
+- **Tabela enriquecida:** sessões, pacote (`2/10 · faltam 8` + barra), próxima consulta, pagamento e cadastro.
+- **Ficha do paciente** — dados completos (endereço fiscal), consentimento LGPD, sessões com **EVA e gráfico de evolução da dor**, planos, transações, documentos fiscais, **card de custo estimado** e atalhos de WhatsApp.
 
-- **Busca ao vivo** — digite e a tabela filtra na hora (HTMX, sem recarregar), ignorando acentos e pontuação: "andre" encontra "André". Telefone compara só pelos dígitos.
-- **Filtros combináveis:** pagamento (em dia / a receber / sem lançamentos), pacote (ativo / esgotado / sem) e ordenação (nome, mais recentes, próxima consulta, mais sessões, uso de pacote).
-- **ID único:** cada paciente tem `PAC-0001`, `PAC-0002`… exibido na lista, na ficha e em todos os selects.
-- **Tabela enriquecida:** sessões realizadas, pacote com progresso (`2/10 · faltam 8` + barra), próxima consulta agendada, situação de pagamento ("a receber R$ X" / "em dia" / "sem lançamentos") e data de cadastro.
-- **Ficha do paciente** (`/pacientes/<id>/`) — dados cadastrais completos (endereço fiscal incluído), consentimento LGPD, histórico de sessões, planos, transações e documentos fiscais; botões de atalho para templates de WhatsApp.
-
-### 4.4 Prontuário e atendimento
+### 📋 4.4 Prontuário e atendimento
 
 #### Anamnese
 
-Dois roteiros guiados passo a passo (`prontuario/roteiro.py`):
+Dois roteiros guiados passo a passo:
 
-- **Anamnese inicial** — 5 seções: queixa principal, história, saúde geral/segurança, sinais MTC, observação do profissional (língua/pulso).
-- **Mini-anamnese de retorno** — 4 seções curtas: evolução desde a última sessão, rotina/sinais, mudanças de saúde, observação.
+- **Inicial** — 5 seções: queixa principal, história, saúde geral/segurança, sinais MTC, observação do profissional.
+- **Retorno** — 4 seções curtas: evolução, rotina/sinais, mudanças de saúde, observação.
 
-O wizard salva campo a campo (nada se perde) e aceita **áudio ou texto digitado em paralelo** — a transcrição é a mesma que a IA usa para estruturar.
+O wizard salva campo a campo (nada se perde) e aceita **áudio ou texto em paralelo**.
 
-#### Notas rápidas
+#### 📝 Notas rápidas
 
-Caixa retrátil disponível na anamnese e no atendimento para anotar o que o paciente fala durante a consulta:
+Caixa retrátil na anamnese e no atendimento:
 
-- **Autosave a cada 15 segundos** + ao fechar a aba e antes de enviar formulários.
-- Na anamnese, grava direto na transcrição; no atendimento, fica em rascunho local e pode ser anexada ao campo subjetivo.
-- O formulário do atendimento inteiro também tem rascunho automático com aviso de restauração.
+- **Autosave a cada 15s** + ao fechar a aba e antes de enviar formulários.
+- No atendimento, rascunho local anexável ao campo subjetivo; formulário inteiro com restauração de rascunho.
 
-#### Sessão de atendimento (`AtendimentoAberto`)
+#### 🎙️ Sessão de atendimento (`AtendimentoAberto`)
 
-Fluxo pensado para o momento real da consulta:
-
-1. **Dashboard → "▶ Iniciar atendimento"** (ou botão Atender na agenda/ficha) → escolhe o paciente: próximos da agenda, qualquer paciente ou cadastrar novo.
-2. A sessão abre automaticamente com número da sessão (`Sessão nº X`), paciente e agendamento vinculado.
-3. Se já houver **outro atendimento aberto**, o sistema avisa e oferece fechar o anterior ou manter ambos.
-4. Durante a sessão: notas rápidas, áudio, plano vigente e decisão do profissional.
+1. **Dashboard → "▶ Iniciar atendimento"** → paciente: próximos da agenda, qualquer um ou cadastrar novo.
+2. Sessão abre com número (`Sessão nº X`), paciente e agendamento vinculados.
+3. Se houver **outro atendimento aberto**, o sistema avisa e oferece fechar ou manter ambos.
+4. Durante: notas rápidas, áudio, plano vigente, **EVA de dor (0–10)** e decisão do profissional.
 5. **Encerramento:**
-   - **Salvar e encerrar** — registra a `SessionNote`, baixa o agendamento como concluído, consome sessão do pacote e enfileira o ajuste da IA.
-   - **Encerrar sem salvar** — fecha a sessão sem registro.
-   - **Automático** — 2 horas sem atividade → o worker fecha sozinho (`encerrado_como=auto`). Um ping a cada 60s mantém a sessão viva enquanto a aba está visível.
+   - ✅ **Salvar e encerrar** — registra `SessionNote`, baixa agendamento, consome pacote e enfileira ajuste da IA.
+   - 🚪 **Encerrar sem salvar** — fecha sem registro.
+   - ⏱️ **Automático** — 2h sem atividade → worker fecha sozinho. Ping a cada 60s mantém viva só com a aba visível.
 
-#### Planos de tratamento e IA
+#### 🧠 Planos de tratamento e IA
 
-- O plano vigente mostra hipóteses MTC, princípio de tratamento, pontos com justificativa e alertas de segurança.
-- O profissional decide: **seguiu o plano**, **seguiu com ajustes** ou **improvisou** — nos dois últimos a justificativa é obrigatória.
-- Após cada sessão, a IA propõe automaticamente um ajuste do plano (nova versão), que só vale depois de aprovado.
-- Todo plano passa por **assinatura humana** — nada entra no prontuário sem revisão.
+- Plano vigente: hipóteses MTC, princípio de tratamento, pontos com justificativa e alertas.
+- Decisão do profissional: **seguiu o plano** / **ajustou** / **improvisou** (justificativa obrigatória nos dois últimos).
+- Após cada sessão, a IA propõe ajuste do plano — só vale após aprovação.
+- Todo plano passa por **assinatura humana**.
 
-### 4.5 Financeiro (`/financeiro/`)
+### 💵 4.5 Financeiro (`/financeiro/`)
 
-- **Transações** de entrada e saída com categoria, método de pagamento, status (previsto / efetivado / cancelado), taxa do meio de pagamento e imposto provisionado (percentual configurável, calculado sobre entradas efetivadas).
-- **Dashboard mensal:** entradas recebidas, a receber, saídas, saldo, taxas, impostos provisionados, sessões concluídas sem baixa (com botão de baixa em 1 clique) e últimas transações.
+- **Transações** entrada/saída com categoria, método, status (previsto/efetivado/cancelado), taxa e **imposto provisionado** (% configurável sobre entradas).
+- **Dashboard mensal:** recebidas, a receber, saídas, saldo, taxas, impostos, sessões sem baixa (baixa em 1 clique) e últimas transações.
 - **Extrato** com filtros por tipo, status e mês.
-- Integração: atendimento concluído consome sessão de pacote; transações efetivadas aparecem como elegíveis para emissão de recibo/NFS-e.
+- Integração: atendimento concluído consome pacote; entradas efetivadas são elegíveis para recibo/NFS-e.
 
-### 4.6 Fiscal (`/fiscal/`)
+### 🧾 4.6 Fiscal (`/fiscal/`)
 
-Gestão de recibos e NFS-e — detalhes completos na [seção 6](#6-fiscal-recibos-e-nfse).
+Gestão completa de recibos e NFS-e — detalhes na [seção 6](#-fiscal-recibos-e-nfse).
 
-### 4.7 Comunicação (`/comunicacao/`)
+### 💬 4.7 Comunicação (`/comunicacao/`)
 
-- Fila de mensagens com geração de link `wa.me` — o envio é manual pelo WhatsApp do escritório.
-- **Templates editáveis** em Ajustes → WhatsApp: confirmação, lembrete, retorno e pagamento, com placeholders (`{nome}`, `{data}`, `{hora}`, `{clinica}`, `{assinatura}`, `{link}`) e preview renderizado.
-- A ficha do paciente tem botões de atalho para cada modelo.
+- Fila de mensagens com link `wa.me` — envio manual pelo WhatsApp.
+- **Templates editáveis** em Ajustes → WhatsApp: confirmação, lembrete, retorno e pagamento, com placeholders (`{nome}`, `{data}`, `{hora}`, `{clinica}`, `{assinatura}`, `{link}`) e preview.
+- **Régua de retorno** — widget "Para reativar" na barra lateral: pacientes sem sessão há `RETORNO_DIAS` com link wa.me do modelo `MSG_RETORNO`.
+- **Lembretes do dia** — card no dashboard com consultas de amanhã e botão 💬 por paciente.
 
-### 4.8 Ajustes (`/core/ajustes/`)
-
-Tela de configuração em abas:
+### ⚙️ 4.8 Ajustes (`/core/ajustes/`)
 
 | Aba | Conteúdo |
 |---|---|
-| **Provedor de IA** | Seleção de LLM (Claude/Groq/OpenRouter/OpenAI/Ollama), listagem de modelos do provedor, teste de credencial e tabela de status |
-| **Transcrição** | Provider de áudio (Groq ou Whisper local), modelo, status do serviço e uso de disco de mídia |
-| **WhatsApp** | Número, nome do escritório, assinatura e templates de mensagem com preview |
-| **Preferências** | Nome do consultório, expediente da agenda, retenção de áudio, imposto provisionado |
-| **Consumo e logs** | Histórico de chamadas de IA com filtro por status/finalidade, tokens e custo estimado |
+| **🤖 Provedor de IA** | LLM (Claude/Groq/OpenRouter/OpenAI/Ollama), modelos do provedor, teste de credencial, status |
+| **🎙️ Transcrição** | Provider (Groq ou Whisper local), modelo, status do serviço e uso de disco |
+| **💬 WhatsApp** | Número, nome do escritório, assinatura e templates com preview |
+| **⚙️ Preferências** | Nome do consultório, expediente, retenção de áudio, imposto provisionado |
+| **📊 Consumo e logs** | Histórico de chamadas de IA: status, finalidade, tokens e custo estimado |
 
-Todas as configurações ficam no banco (`core.Setting`) — trocar modelo, chave de API ou preferência **não exige deploy**.
+> 💾 Todas as configurações ficam no banco (`core.Setting`) — trocar modelo, chave ou preferência **não exige deploy**.
 
-### 4.9 Estoque (`/estoque/`)
+### 📦 4.9 Estoque (`/estoque/`)
 
-Controle de materiais de consumo do consultório (agulhas, moxa, álcool, papel para a maca, luvas, algodão, ventosas etc.):
+Controle de materiais de consumo (agulhas, moxa, álcool, papel para a maca, luvas, algodão, ventosas…):
 
-- **Cadastro do material:** nome, unidade, estoque atual, consumo médio semanal, **uso por sessão**, estoque mínimo, fornecedor, prazo de entrega e custo unitário.
-- **Categorias** com filtro rápido (agulhas, moxa, assepsia, proteção, acessórios, outros) e linhas compactas.
-- **Previsão de reposição automática:** dias até o estoque zerar, data estimada de zeragem e **último dia para pedir** (zeragem − prazo de entrega do fornecedor).
-- **Status por material:** `ok` / `atenção` / `comprar já` / `zerado` / `sem consumo`.
-- **Custo por sessão:** cada material com "uso por sessão" + custo unitário gera um custo estimado; o rodapé da lista mostra o **custo total estimado por paciente** (ex.: ~R$13/sessão).
-- **Movimentações:** entrada (compra), saída (uso) e ajuste de inventário — cada uma atualiza o saldo automaticamente.
-- **Widget na barra lateral:** "Estoque p/ repor" aparece em todas as telas quando há material com atenção/comprar já/zerado.
+- **Cadastro:** nome, **categoria**, unidade, estoque atual, consumo médio semanal, **uso por sessão**, estoque mínimo, fornecedor, prazo de entrega e custo unitário.
+- **Categorias** com filtro rápido + linhas compactas.
+- **🔮 Previsão de reposição:** dias até zerar, data de zeragem e **último dia para pedir** (zeragem − prazo de entrega).
+- **Status:** `ok` / `atenção` / `comprar já` / `zerado` / `sem consumo`.
+- **Movimentações:** entrada, saída e ajuste — cada uma atualiza o saldo.
+- **Widget lateral:** "Estoque p/ repor" aparece em todas as telas quando necessário.
 
-#### Painel de custos (`/estoque/custos/`)
+#### 💰 Painel de custos (`/estoque/custos/`)
 
-Visão única de todos os custos que compõem o preço de uma sessão:
+Visão única do que compõe o preço de uma sessão:
 
-- **Custos fixos mensais** (aluguel, luz, internet etc.) — rateados igualmente entre as sessões do mês. A média de sessões/mês é calculada automaticamente pelo histórico (últimos 90 dias) e pode ser fixada manualmente.
-- **Custos por domicílio** (deslocamento/transporte) — somados ao custo apenas quando o atendimento é a domicílio.
+- **Custos fixos mensais** (aluguel, luz, internet…) — rateados entre as sessões do mês. A média de sessões/mês vem do histórico real (90 dias) e pode ser fixada manualmente.
+- **Custos por domicílio** (deslocamento) — somados **somente** quando o atendimento é a domicílio.
 - **Insumos** — detalhamento do custo de materiais por sessão.
-- O imposto provisionado (configurado no Financeiro) é exibido como referência — incide sobre o valor cobrado, não sobre o custo.
+- Imposto provisionado exibido como referência (incide sobre o valor cobrado, não sobre o custo).
 
-#### Custo estimado na ficha do paciente
+#### 🧮 Custo estimado na ficha do paciente
 
-A ficha mostra o breakdown do custo por sessão: **insumos + rateio de fixos (+ deslocamento se domicílio)**, com o custo estimado do pacote restante quando há pacote ativo. Pacientes com custo variável podem ter um **valor manual** em "Ajustar" (campo *custo por sessão*) que substitui a estimativa automática.
+Card "Custo estimado por sessão" com breakdown: **insumos + rateio de fixos (+ deslocamento se domicílio)**, custo do pacote restante e **override manual** por paciente (campo *custo por sessão* em Ajustar) para casos variáveis.
 
 ---
 
-## 5. Como a IA trabalha
+## 🤖 Como a IA trabalha
 
-### 5.1 Fluxo de transcrição e estruturação
+### 🎙️ 5.1 Transcrição e estruturação
 
 1. O profissional grava ou digita o áudio da consulta.
-2. **Whisper transcreve** — via API Groq ou faster-whisper local (CPU, sem enviar áudio para fora).
-3. O **LLM estrutura** o texto em JSON (respostas da anamnese), **mesclando** com o que já foi preenchido manualmente — a IA nunca apaga respostas do profissional.
-4. O prompt instrui o modelo a **corrigir erros de reconhecimento de fala** sem inventar dados.
+2. **Whisper transcreve** — faster-whisper local (CPU) ou API Groq.
+3. O **LLM estrutura** em JSON, **mesclando** com o já preenchido — a IA nunca apaga respostas do profissional.
+4. O prompt corrige erros de reconhecimento de fala **sem inventar dados**.
 
-### 5.2 Plano de tratamento
+### 🧠 5.2 Plano de tratamento
 
-- `gerar_plano_tratamento` envia anamnese **pseudonimizada** (sem nome/contato) + histórico recente ao LLM.
-- Cria `TreatmentPlan` com status `proposto` — visível para o profissional, mas só entra no prontuário após aprovação.
+- `gerar_plano_tratamento` envia anamnese **pseudonimizada** + histórico recente ao LLM.
+- Cria `TreatmentPlan` com status `proposto` — só entra no prontuário após aprovação.
 
-### 5.3 Ajuste pós-sessão
+### 🔄 5.3 Ajuste pós-sessão
 
-- `gerar_ajuste_pos_sessao` roda automaticamente após cada atendimento registrado.
-- Propõe nova versão do plano considerando a evolução da sessão.
+- `gerar_ajuste_pos_sessao` roda automaticamente após cada atendimento.
+- Propõe nova versão do plano conforme a evolução — aprovada pelo profissional.
 
-### 5.4 Auditoria e privacidade
+### 🔍 5.4 Auditoria e privacidade
 
-- Toda chamada gera um registro `AIRun`: finalidade, provedor, modelo, tokens e decisão.
-- `pseudonimizar_paciente` remove identificadores antes de qualquer envio à API de IA.
+- Toda chamada gera `AIRun`: finalidade, provedor, modelo, tokens e decisão.
+- `pseudonimizar_paciente` remove identificadores antes de enviar à API.
 - Aba "Consumo e logs" permite revisar cada execução.
 
-### 5.5 Whisper local vs. API
+### ⚖️ 5.5 Whisper local vs. API
 
-| | Whisper local (faster-whisper) | Groq Whisper (API) |
+| | 🖥️ Whisper local | ☁️ Groq Whisper (API) |
 |---|---|---|
 | Custo | R$ 0 | por minuto de áudio |
 | Privacidade | áudio não sai do servidor | áudio vai para a Groq |
 | Velocidade | mais lento (CPU) | rápido (GPU) |
 | Modelo | tiny / **base** (padrão) / small | whisper-large-v3 |
 
-O modelo local é baixado uma única vez para `media/whisper_models` (volume persistente). O `base` é o padrão recomendado para a VPS de 3.4 GB — `small` pode estourar a memória.
+> 📌 O modelo local baixa uma vez para `media/whisper_models` (volume persistente). `base` é o recomendado para a VPS de 3.4 GB — `small` pode estourar a memória.
 
-### 5.6 Gestão do áudio bruto
+### 🧹 5.6 Gestão do áudio bruto
 
 Para não encher o disco:
 
-- `AUDIO_APAGAR_APOS_PROCESSAR=1` (padrão) — o arquivo de áudio é apagado logo após a transcrição; ficam só o texto e os dados estruturados.
-- `AUDIO_RETENCAO_DIAS=7` (padrão) — task diária remove áudios processados antigos. Áudios **não processados são preservados** para nova tentativa.
-- A aba Transcrição mostra status do serviço e uso de disco (mídia total, áudios brutos em MB).
+- `AUDIO_APAGAR_APOS_PROCESSAR=1` (padrão) — áudio apagado após transcrever; ficam texto e dados.
+- `AUDIO_RETENCAO_DIAS=7` (padrão) — task diária remove áudios processados antigos; **não processados são preservados**.
+- Aba Transcrição mostra status do serviço e uso de disco.
 
 ---
 
-## 6. Fiscal: recibos e NFS-e
+## 🧾 Fiscal: recibos e NFS-e
 
-### 6.1 Obrigações em São Paulo (resumo)
+### 📜 6.1 Obrigações em São Paulo (resumo)
 
-- **MEI:** NFS-e obrigatória **somente quando o cliente é CNPJ**, e deve ser emitida pelo **Emissor Nacional** (gov.br/nfse — portal web ou app). Para pessoa física, **recibo é suficiente**.
+- **MEI:** NFS-e obrigatória **somente quando o cliente é CNPJ**, emitida pelo **Emissor Nacional** (gov.br/nfse). Para pessoa física, **recibo é suficiente**.
 - **Autônomo/Simples:** NFS-e via Ambiente Nacional ou sistema municipal.
-- Este sistema **não emite a NFS-e automaticamente** — prepara todos os dados e gerencia o ciclo; a emissão oficial acontece no portal gov.br/nfse.
+- ℹ️ O sistema **não emite a NFS-e automaticamente** — prepara todos os dados e gerencia o ciclo; a emissão oficial acontece no portal gov.br/nfse.
 
-### 6.2 O que o sistema faz
+### 🧾 6.2 O que o sistema faz
 
-- **Recibo automático** — PDF com dados do consultório + dados fiscais do paciente (nome fiscal, CPF/CNPJ, endereço — já cadastrados na ficha), numeração sequencial (`REC-00001`…), ISS calculado pela alíquota configurável.
-- **Emissão a partir de pagamento** — toda transação de entrada efetivada aparece como elegível; um clique gera o documento.
-- **Emissão avulsa** — para valores sem transação vinculada.
-- **Envio por e-mail** — PDF anexado via SMTP local (ver seção 7).
-- **NFS-e** — gera rascunho com payload completo (prestador, tomador, código de serviço, valores, ISS) baixável em JSON para uso no Emissor Nacional.
+- **🧾 Recibo automático** — PDF com dados do consultório + dados fiscais do paciente, numeração sequencial (`REC-00001`…), ISS calculado pela alíquota configurável.
+- **💳 Emissão a partir de pagamento** — toda entrada efetivada aparece como elegível; um clique gera o documento.
+- **✍️ Emissão avulsa** — para valores sem transação vinculada.
+- **📧 Envio por e-mail** — PDF anexado via SMTP local.
+- **🏛️ NFS-e** — rascunho com payload completo (prestador, tomador, código de serviço, valores, ISS) baixável em JSON.
 
-### 6.3 Ciclo de vida do documento
+### 🔄 6.3 Ciclo de vida do documento
 
 ```
 Recibo:   rascunho → emitido → (cancelado)
 NFS-e:    rascunho → emitido → cancelamento_solicitado → cancelado
 ```
 
-- **"Emitida?"** — formulário para registrar número oficial, chave de acesso, código de verificação e data de emissão (dados que aparecem na nota do portal).
-- **Cancelamento de NFS-e** — fluxo em 2 etapas: solicitar aqui → cancelar no Emissor Nacional → confirmar aqui. Recibos e rascunhos cancelam direto.
+- **"Emitida?"** — registra número oficial, chave de acesso, código de verificação e data.
+- **Cancelamento de NFS-e** — 2 etapas: solicitar aqui → cancelar no Emissor Nacional → confirmar aqui.
 - **Botão "Portal"** — abre o Emissor Nacional para consulta/cancelamento.
 
-### 6.4 Configuração (`/fiscal/config/`)
+### ⚙️ 6.4 Configuração (`/fiscal/config/`)
 
-Dados do prestador (CNPJ/CPF, endereço, inscrição municipal), regime tributário, código de serviço (LC 116), alíquota de ISS, série RPS e SMTP para envio de e-mails.
+Dados do prestador (CNPJ/CPF, endereço, IM), regime tributário, código de serviço (LC 116), alíquota ISS, série RPS e SMTP.
 
-> **Automação via API:** a API da NFS-e Nacional existe, mas exige **certificado digital e-CNPJ A1** + credenciamento no Painel do Contribuinte. Quando o certificado estiver disponível, a integração pode ser implementada.
+> 🔮 **Automação via API:** a API da NFS-e Nacional existe, mas exige **certificado digital e-CNPJ A1** + credenciamento. Com o certificado, a emissão/consulta/cancelamento podem ser 100% automáticos.
 
 ---
 
-## 7. E-mail (SMTP local)
+## 📧 E-mail (SMTP local)
 
-O servidor roda **Postfix** como servidor SMTP próprio:
+O servidor roda **Postfix** como SMTP próprio:
 
 - Containers enviam para `172.18.0.1:25` (gateway Docker).
-- Postfix entrega diretamente aos destinatários — sem Gmail, SendGrid ou custo extra.
-- Restrito a redes locais — não é open relay.
+- Entrega direta aos destinatários — sem Gmail, SendGrid ou custo extra.
+- Restrito a redes locais — **não é open relay**.
 
-**Configuração:** já ativa por padrão (`EMAIL_HOST=172.18.0.1`, `EMAIL_PORT=25`). Para usar relay externo (Gmail, Amazon SES, Resend), preencha `EMAIL_HOST`/`EMAIL_HOST_USER`/`EMAIL_HOST_PASSWORD` em **Fiscal → Configuração → SMTP**.
+⚙️ **Configuração:** ativa por padrão (`EMAIL_HOST=172.18.0.1`, porta 25). Para relay externo (SES, Resend, Gmail), preencha `EMAIL_HOST`/`EMAIL_HOST_USER`/`EMAIL_HOST_PASSWORD` em **Fiscal → Configuração → SMTP**.
 
-> **Entregabilidade:** o IP do VPS não tem SPF/DKIM nem domínio próprio, e o PTR é o padrão do provedor. E-mails podem cair em spam. Para melhorar: registrar um domínio, configurar SPF/DKIM e PTR no painel do provedor — ou usar um relay transacional.
+> ⚠️ **Entregabilidade:** sem SPF/DKIM/domínio próprio e com PTR padrão do provedor, e-mails podem cair em spam. Melhore registrando um domínio + SPF/DKIM/PTR ou usando relay transacional.
 
 ---
 
-## 8. Segurança e LGPD
+## 🛡️ Segurança e LGPD
 
 Documentação completa em **[docs/LGPD.md](docs/LGPD.md)**.
 
-### Acesso
+### 🔒 Acesso
 
-- Painel acessível **somente via WireGuard VPN** — sem porta pública.
+- Painel **somente via WireGuard VPN** — sem porta pública.
 - Login Django obrigatório em 100% das views.
-- Senha com validadores fortes (mín. 10 caracteres, sem senhas comuns).
-- Sessão expira após 10h.
+- Senha com validadores fortes; sessão expira após 10h.
 - `.env` e `media/` fora do git.
 
-### Dados pessoais e sensíveis
+### 👤 Dados pessoais e sensíveis
 
 - Dados de saúde = **dados sensíveis** (art. 11 LGPD).
-- `Consent` registra tipo, versão do texto, timestamp e IP do paciente.
+- `Consent` registra tipo, versão do texto, timestamp e IP.
 - IA recebe dados **pseudonimizados**; `AIRun` audita cada chamada.
 - Todo plano/sugestão exige aprovação humana.
 - Retenção de prontuário: mínimo **20 anos**.
 
 ---
 
-## 9. Operação do servidor
+## ⚙️ Operação do servidor
 
-### Subir / atualizar
+### 🚀 Subir / atualizar
 
 ```bash
 cd /opt/acuos
 docker compose up -d --build
 ```
 
-### Comandos úteis
+### 🛠️ Comandos úteis
 
 ```bash
-docker compose logs -f web              # logs da aplicação
+docker compose logs -f web                          # logs da aplicação
 docker compose exec web python manage.py shell
-docker compose exec web python manage.py seed_demo   # dados de demonstração
+docker compose exec web python manage.py seed_demo  # dados de demonstração
 docker compose exec web python manage.py changepassword admin
-docker stats                            # consumo de recursos
+docker stats                                        # consumo de recursos
 ```
 
-### Backup
+### 💾 Backup
 
 ```bash
 # Exemplo: dump diário criptografado → Backblaze B2
@@ -393,19 +403,20 @@ docker compose exec db pg_dump -U acuos acuos | gzip | age -r <chave> > backup-$
 # + enviar ao B2 e testar restore periodicamente
 ```
 
-**RPO alvo:** diário · **RTO alvo:** < 1h · testar restore antes de confiar.
+🎯 **RPO alvo:** diário · **RTO alvo:** < 1h · testar restore antes de confiar.
 
-### Estrutura de pastas
+### 📁 Estrutura de pastas
 
 ```
 /opt/acuos/
 ├── config/          # settings Django, urls
 ├── core/            # dashboard, settings, ajustes
-├── pacientes/       # cadastro de pacientes + consentimento LGPD
-├── agenda/          # agendamentos + pacotes de sessões
+├── pacientes/       # cadastro + consentimento LGPD + custo manual
+├── agenda/          # agendamentos, pacotes, recorrência
 ├── prontuario/      # anamnese, sessões, planos, IA
 ├── financeiro/      # transações, dashboard, extrato
 ├── fiscal/          # documentos fiscais (recibo/NFS-e)
+├── estoque/         # materiais + custos fixos + estimativas
 ├── comunicacao/     # mensagens + templates WhatsApp
 ├── ia/              # providers LLM, transcrição, prompts
 ├── templates/       # templates Django
@@ -417,11 +428,11 @@ docker compose exec db pg_dump -U acuos acuos | gzip | age -r <chave> > backup-$
 
 ---
 
-## 10. Variáveis de ambiente (`.env`)
+## 🔧 Variáveis de ambiente (`.env`)
 
 | Variável | Uso |
 |---|---|
-| `POSTGRES_DB/USER/PASSWORD` | Banco de dados |
+| `POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD` | Banco de dados |
 | `DATABASE_URL` | Montada automaticamente no compose |
 | `ANTHROPIC_API_KEY`, `CLAUDE_MODEL` | Provider Claude |
 | `GROQ_API_KEY`, `GROQ_WHISPER_MODEL`, `GROQ_LLM_MODEL` | Provider Groq (LLM + transcrição) |
@@ -432,76 +443,83 @@ docker compose exec db pg_dump -U acuos acuos | gzip | age -r <chave> > backup-$
 | `ALLOWED_HOSTS` | Hosts permitidos |
 | `DEBUG` | `0` em produção |
 
-Chaves de API e preferências também podem ser gerenciadas pela tela de **Ajustes** sem alterar `.env`.
+🔑 Chaves de API e preferências também são gerenciáveis pela tela de **Ajustes**, sem alterar `.env`.
 
 ---
 
-## 11. Custos
+## 💰 Custos
 
 | Item | Custo |
 |---|---|
-| VPS | o que já é pago (único custo fixo relevante) |
-| Domínio / site público | R$ 0 (fora de escopo) |
-| WhatsApp | R$ 0 (uso manual via wa.me) |
-| Gateway de pagamento | R$ 0 (registro manual) |
-| VPN | R$ 0 (WireGuard) |
-| SMTP | R$ 0 (Postfix local) |
-| Backup offsite (B2/R2) | < R$ 1–5 |
-| **IA (Claude/Groq)** | **R$ 15–75/mês** conforme volume |
+| 🖥️ VPS | o que já é pago (único custo fixo relevante) |
+| 🌐 Domínio / site público | R$ 0 (fora de escopo) |
+| 💬 WhatsApp | R$ 0 (uso manual via wa.me) |
+| 💳 Gateway de pagamento | R$ 0 (registro manual) |
+| 🔐 VPN | R$ 0 (WireGuard) |
+| 📧 SMTP | R$ 0 (Postfix local) |
+| 💾 Backup offsite (B2/R2) | < R$ 1–5 |
+| 🤖 IA (Claude/Groq) | **R$ 15–75/mês** conforme volume |
 | **Total** | **~R$ 20–100/mês** |
 
-### Otimização de custo de IA
+### 💡 Otimização de custo de IA
 
 - Usar **Haiku/Groq llama-3.3-70b** para estruturação; modelo forte só para plano.
-- Contexto enviado de forma enxuta (só anamnese + últimas 3 versões).
-- Configurar teto de gasto na conta do provedor de IA.
+- Contexto enxuto (só anamnese + últimas 3 versões).
+- Teto de gasto na conta do provedor de IA.
 - Whisper local elimina custo de transcrição.
 
 ---
 
-## 12. Roadmap
+## 🗺️ Roadmap
 
 | Prioridade | Item | Status |
 |---|---|---|
+| ✅ | EVA por sessão + gráficos de evolução | **Feito** |
+| ✅ | Checklist de segurança (gestante, anticoagulante, marcapasso) | **Feito** |
+| ✅ | Régua de retorno + lembretes do dia (wa.me) | **Feito** |
+| ✅ | Agenda recorrente semanal | **Feito** |
+| ✅ | Estoque com previsão + painel de custos + custo por paciente | **Feito** |
 | 🔴 Alta | Backup automático criptografado + teste de restore | Pendente |
 | 🔴 Alta | 2FA/autenticação forte no login | Pendente |
 | 🟡 Média | Chave de API de IA configurada (Ajustes) | Pendente |
-| 🟡 Média | Escalas de desfecho (EVA etc.) + gráficos de evolução | Pendente |
-| 🟡 Média | Regras determinísticas de contraindicação (gestação, marcapasso, anticoagulantes) | Pendente |
-| 🟡 Média | Certificado digital e-CNPJ para integração NFS-e via API | Pendente |
+| 🟡 Média | Regras determinísticas de contraindicação além do checklist | Pendente |
+| 🟡 Média | Certificado digital e-CNPJ → NFS-e 100% via API | Pendente |
 | 🟡 Média | Gateway de pagamento (Asaas/Mercado Pago) | Pendente |
 | 🟢 Baixa | Relatórios anuais / exportação contábil | Pendente |
 | ⚪ Futuro | Site público / WhatsApp Cloud API | Não planejado |
 
 ---
 
-## 13. Decisões de projeto
+## 📐 Decisões de projeto
 
-- **Sem site público e sem WhatsApp API** — ferramenta interna do profissional; comunicação com pacientes é manual.
-- **IA como copiloto, não decisor** — diagnóstico e conduta sempre revisados e assinados pelo profissional.
-- **Providers intercambiáveis** — Claude e Groq prontos; adicionar novos = 1 classe em `ia/providers.py`.
-- **Monolito Django** — simples de manter, sem microsserviços.
-- **VPS própria + WireGuard** — controle total dos dados, sem depender de SaaS.
-- **SMTP local** — envio de documentos sem custo ou dependência externa.
+- **🚫 Sem site público e sem WhatsApp API** — ferramenta interna; comunicação com pacientes é manual.
+- **🤝 IA como copiloto, não decisor** — diagnóstico e conduta sempre revisados e assinados pelo profissional.
+- **🔌 Providers intercambiáveis** — Claude e Groq prontos; novo provider = 1 classe em `ia/providers.py`.
+- **🏛️ Monolito Django** — simples de manter, sem microsserviços.
+- **🖥️ VPS própria + WireGuard** — controle total dos dados, sem depender de SaaS.
+- **📧 SMTP local** — envio de documentos sem custo ou dependência externa.
+- **🧮 Custo por sessão transparente** — insumos + rateio de fixos + domicílio visíveis na ficha de cada paciente.
 
 ---
 
-## Capturas de tela
+## 📸 Capturas de tela
 
-| Dashboard | Agenda (semana) |
+| 📊 Dashboard | 📅 Agenda (semana) |
 |---|---|
 | ![Dashboard](docs/img/dashboard.png) | ![Agenda](docs/img/agenda.png) |
 
-| Pacientes | Financeiro |
+| 👥 Pacientes | 💵 Financeiro |
 |---|---|
 | ![Pacientes](docs/img/pacientes.png) | ![Financeiro](docs/img/financeiro.png) |
 
-| Ficha do paciente | Agenda (mês) | Ajustes |
+| 🧾 Ficha do paciente | 📅 Agenda (mês) | ⚙️ Ajustes |
 |---|---|---|
 | ![Paciente](docs/img/paciente.png) | ![Agenda mês](docs/img/agenda_mes.png) | ![Ajustes](docs/img/ajustes.png) |
 
 ---
 
-## Licença
+<div align="center">
 
-Todos os direitos reservados — uso interno do consultório.
+**AcupunctureOS v1.01** — Todos os direitos reservados · Uso interno do consultório
+
+</div>
