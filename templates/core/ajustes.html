@@ -36,15 +36,26 @@
   .aj-field .form-text { font-size:.75rem; }
 
   /* ===== Backup: escolha do tipo ===== */
-  .bkp-tipo { display:flex; flex-direction:column; gap:8px; }
+  .bkp-tipo { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media (max-width: 576px){ .bkp-tipo { grid-template-columns:1fr; } }
   .bkp-tipo-opt {
-    display:flex; align-items:flex-start; gap:10px; padding:10px 12px;
-    border:2px solid #e5e7eb; border-radius:10px; cursor:pointer;
+    display:flex; align-items:center; gap:10px; padding:12px;
+    border:2px solid #e5e7eb; border-radius:12px; cursor:pointer;
     font-size:.85rem; color:#374151; transition:all .15s; margin:0;
+    background:#fff; position:relative;
   }
-  .bkp-tipo-opt:hover { border-color:#a5b4fc; }
+  .bkp-tipo-opt:hover { border-color:#a5b4fc; transform:translateY(-1px); box-shadow:0 2px 8px rgba(0,0,0,.06); }
   .bkp-tipo-opt.sel { border-color:#4f46e5; background:#eef2ff; }
-  .bkp-tipo-opt input[type=radio] { margin-top:3px; accent-color:#4f46e5; }
+  .bkp-tipo-opt input[type=radio] { position:absolute; opacity:0; pointer-events:none; }
+  .bkp-tipo-opt .bkp-ic {
+    width:38px; height:38px; border-radius:10px; flex:0 0 38px;
+    display:flex; align-items:center; justify-content:center; font-size:1.1rem;
+  }
+  .bkp-tipo-opt.sel .bkp-ic { box-shadow:0 0 0 2px #fff, 0 0 0 4px #4f46e5; }
+  .bkp-tipo-opt.sel::after {
+    content:"✓"; position:absolute; top:8px; right:10px;
+    color:#4f46e5; font-weight:700; font-size:.9rem;
+  }
 
   /* ===== WhatsApp ===== */
   .wa-badge {
@@ -690,11 +701,25 @@
                 {% for radio in backup_form.tipo_backup %}
                   <label class="bkp-tipo-opt{% if radio.data.value == backup_form.tipo_backup.value %} sel{% endif %}">
                     {{ radio.tag }}
-                    <span>{{ radio.choice_label }}</span>
+                    {% if radio.data.value == 'completo' %}
+                      <span class="bkp-ic" style="background:#eef2ff;color:#4f46e5">🗄️</span>
+                      <span class="flex-grow-1">
+                        <span class="d-block fw-semibold">Completo</span>
+                        <span class="d-block small text-muted">Banco de dados + arquivos de mídia<br>(fotos, PDFs de recibos)</span>
+                      </span>
+                      <span class="badge bg-light text-dark border">~50 KB</span>
+                    {% else %}
+                      <span class="bkp-ic" style="background:#dcfce7;color:#166534">📄</span>
+                      <span class="flex-grow-1">
+                        <span class="d-block fw-semibold">Simples <span class="badge bg-success ms-1" style="font-size:.65rem">recomendado p/ e-mail</span></span>
+                        <span class="d-block small text-muted">Só os dados do banco<br>(pacientes, agenda, planos, fiscal)</span>
+                      </span>
+                      <span class="badge bg-light text-dark border">~40 KB</span>
+                    {% endif %}
                   </label>
                 {% endfor %}
               </div>
-              <div class="form-text mb-2">Modelos de IA (Whisper) nunca entram no backup — são rebaixados automaticamente.</div>
+              <div class="form-text mb-2">Ambos restauram o sistema por completo — a diferença é só se os arquivos de mídia (PDFs, imagens) entram junto. Modelos de IA nunca são incluídos.</div>
               {% if backup_proximo %}
                 <div class="small text-success mb-2">⏰ Próximo backup: <strong>{{ backup_proximo }}</strong></div>
               {% elif backup_ativo %}
