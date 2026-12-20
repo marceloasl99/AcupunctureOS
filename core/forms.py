@@ -41,7 +41,7 @@ KNOWN_SETTINGS = [
     ("INTERVALO_ENTRE_SESSOES_MIN", "Intervalo entre sessões (min)", False, "preferencias"),
     ("AGENDA_HORA_INI", "Agenda: hora inicial do grid", False, "preferencias"),
     ("AGENDA_HORA_FIM", "Agenda: hora final do grid", False, "preferencias"),
-    ("AGENDA_MOSTRAR_FDS", "Agenda: mostrar sábado/domingo (1=sim, 0=não)", False, "preferencias"),
+    ("AGENDA_MOSTRAR_FDS", "Agenda: mostrar sábado/domingo", False, "preferencias"),
     ("RETORNO_DIAS", "Reativação: dias sem sessão p/ sugerir retorno", False, "preferencias"),
     ("FINANCEIRO_IMPOSTO_PCT", "Imposto provisionado s/ entradas (%)", False, "preferencias"),
     # --- Backup ---
@@ -120,6 +120,33 @@ CHOICES_RETENCAO_DIAS = [
     ("365", "365 dias (1 ano)"),
 ]
 
+CHOICES_LEMBRETE_H = [
+    ("1", "1 hora antes"), ("2", "2 horas antes"), ("3", "3 horas antes"),
+    ("4", "4 horas antes"), ("6", "6 horas antes"), ("12", "12 horas antes"),
+    ("24", "24 horas (1 dia) antes"), ("48", "48 horas (2 dias) antes"),
+]
+CHOICES_SESSAO_MIN = [(str(m), f"{m} min") for m in (15, 20, 30, 40, 45, 50, 60)]
+CHOICES_INTERVALO_MIN = [
+    ("0", "Sem intervalo"), ("5", "5 min"), ("10", "10 min"),
+    ("15", "15 min"), ("20", "20 min"), ("30", "30 min"),
+]
+CHOICES_HORA_INI = [(str(h), f"{h:02d}:00") for h in range(5, 13)]
+CHOICES_HORA_FIM = [(str(h), f"{h:02d}:00") for h in range(17, 24)]
+CHOICES_RETORNO_DIAS = [(str(d), f"{d} dias") for d in (15, 30, 45, 60, 90, 180)]
+CHOICES_IMPOSTO_PCT = [(str(p), f"{p}%") for p in (0, 3, 4, 5, 6, 8, 10, 12, 15)]
+
+# valor efetivo quando o Setting ainda não foi gravado (espelha o default do código)
+DEFAULTS_POR_CAMPO = {
+    "SESSAO_DURACAO_MIN": "50",
+    "INTERVALO_ENTRE_SESSOES_MIN": "10",
+    "AGENDA_HORA_INI": "7",
+    "AGENDA_HORA_FIM": "22",
+    "AGENDA_MOSTRAR_FDS": "0",
+    "RETORNO_DIAS": "30",
+    "FINANCEIRO_IMPOSTO_PCT": "0",
+    "LEMBRETE_ANTECEDENCIA_H": "24",
+}
+
 CHOICES_POR_CAMPO = {
     "LLM_PROVIDER": CHOICES_LLM_PROVIDER,
     "TRANSCRICAO_PROVIDER": CHOICES_TRANSCRICAO,
@@ -128,6 +155,14 @@ CHOICES_POR_CAMPO = {
     "AUDIO_APAGAR_APOS_PROCESSAR": CHOICES_SIM_NAO,
     "AUDIO_RETENCAO_DIAS": CHOICES_RETENCAO_DIAS,
     "BACKUP_FREQ": CHOICES_BACKUP_FREQ,
+    "LEMBRETE_ANTECEDENCIA_H": CHOICES_LEMBRETE_H,
+    "SESSAO_DURACAO_MIN": CHOICES_SESSAO_MIN,
+    "INTERVALO_ENTRE_SESSOES_MIN": CHOICES_INTERVALO_MIN,
+    "AGENDA_HORA_INI": CHOICES_HORA_INI,
+    "AGENDA_HORA_FIM": CHOICES_HORA_FIM,
+    "AGENDA_MOSTRAR_FDS": CHOICES_SIM_NAO,
+    "RETORNO_DIAS": CHOICES_RETORNO_DIAS,
+    "FINANCEIRO_IMPOSTO_PCT": CHOICES_IMPOSTO_PCT,
 }
 
 
@@ -145,14 +180,16 @@ class SettingsForm(forms.Form):
             }
             if chave in CHOICES_POR_CAMPO:
                 choices = list(CHOICES_POR_CAMPO[chave])
+                valores = {v for v, _ in choices}
                 # valor atual fora da lista → inclui como opção extra
-                if atual and atual not in {v for v, _ in choices}:
+                if atual and atual not in valores:
                     choices.insert(0, (atual, f"{atual} (atual)"))
+                inicial = atual or DEFAULTS_POR_CAMPO.get(chave, "") or next(iter(choices))[0]
                 self.fields[field_name] = forms.ChoiceField(
                     label=label,
                     required=False,
                     choices=choices,
-                    initial=atual or next(iter(choices))[0],
+                    initial=inicial,
                     widget=forms.Select(attrs={"class": "form-select form-select-sm"}),
                 )
             elif sensivel:
