@@ -280,14 +280,19 @@ def run_backup(incluir_media: bool | None = None) -> BackupRun:
                 media = _pack_media(work)
                 if media:
                     partes.append((media.name, media))
-            sufixo = "" if quer_media else "-simples"
-            zip_path = BACKUP_DIR / f"acuos-backup{sufixo}-{ts}.zip"
+            modo = "completo" if quer_media else "simples"
+            zip_path = BACKUP_DIR / f"acuos-backup-{modo}-{ts}.zip"
+            n = 2
+            while zip_path.exists():
+                zip_path = BACKUP_DIR / f"acuos-backup-{modo}-{ts}-{n}.zip"
+                n += 1
             with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
                 for nome, p in partes:
                     z.write(p, nome)
 
         tamanho_mb = zip_path.stat().st_size / 1_048_576
         run.arquivo = zip_path.name
+        run.modo = modo
         run.tamanho_mb = round(tamanho_mb, 2)
 
         # distribuição

@@ -633,10 +633,17 @@
                   <td>
                     {% if b.tipo == 'restauracao' %}
                       <span class="badge bg-warning text-dark">restore</span>
-                    {% elif b.mensal %}
-                      <span class="badge bg-secondary" title="Arquivo mensal — retenção de longo prazo">mensal</span>
                     {% else %}
-                      <span class="badge bg-info text-dark">backup</span>
+                      {% if b.modo == 'simples' %}
+                        <span class="badge bg-info text-dark" title="Só dados do banco, sem mídia">simples</span>
+                      {% elif b.modo == 'completo' %}
+                        <span class="badge bg-primary" title="Dados + arquivos de mídia">completo</span>
+                      {% else %}
+                        <span class="badge bg-info text-dark">backup</span>
+                      {% endif %}
+                      {% if b.mensal %}
+                        <span class="badge bg-secondary" title="Arquivo mensal — retenção de longo prazo">mensal</span>
+                      {% endif %}
                     {% endif %}
                   </td>
                   <td><code class="small">{{ b.arquivo|default:"—" }}</code></td>

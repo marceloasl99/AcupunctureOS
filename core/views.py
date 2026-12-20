@@ -491,7 +491,7 @@ def ajustes(request):
         "audio_count": audio_count,
         "audio_mb": round(audio_bytes / 1_048_576, 1),
         "backup_runs": [
-            {**{f: getattr(r, f) for f in ("pk", "tipo", "status", "arquivo", "tamanho_mb", "destinos", "erro", "criado_em")},
+            {**{f: getattr(r, f) for f in ("pk", "tipo", "modo", "status", "arquivo", "tamanho_mb", "destinos", "erro", "criado_em")},
              "badges": _destinos_badges(r.destinos),
              "mensal": (timezone.now() - r.criado_em).days
                        > int(Setting.get("BACKUP_RETENCAO", "30") or 30)}

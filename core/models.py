@@ -44,6 +44,7 @@ class BackupRun(models.Model):
     ]
 
     tipo = models.CharField("tipo", max_length=12, choices=TIPO_CHOICES, default="backup")
+    modo = models.CharField("modo", max_length=10, blank=True)  # completo | simples
     status = models.CharField("status", max_length=12, choices=STATUS_CHOICES, default="rodando")
     arquivo = models.CharField("arquivo", max_length=255, blank=True)
     tamanho_mb = models.FloatField("tamanho (MB)", default=0)
