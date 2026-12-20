@@ -47,6 +47,7 @@ def pix():
         "chave": cfg("PIX_CHAVE", ""),
         "nome": cfg("PIX_NOME", "") or Setting.get("NOME_CONSULTORIO", "Consultório"),
         "cidade": cfg("PIX_CIDADE", "") or "SAO PAULO",
+        "banco": cfg("PIX_BANCO", ""),
     }
 
 

@@ -295,7 +295,7 @@ def fiscal_config(request):
 
         campos = [
             "REGIME", "CNPJ_CPF", "ENDERECO", "INSCRICAO_MUNICIPAL",
-            "EMAIL", "TELEFONE", "PIX_CHAVE", "PIX_NOME", "PIX_CIDADE",
+            "EMAIL", "TELEFONE", "PIX_CHAVE", "PIX_NOME", "PIX_CIDADE", "PIX_BANCO",
             "CODIGO_SERVICO", "ALIQ_ISS", "SERIE_RPS",
         ]
         for c in campos:

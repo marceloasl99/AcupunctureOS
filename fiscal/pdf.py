@@ -22,9 +22,11 @@ def _draw_qr_pix(c, payload, x, y_top, size=None):
     dim = len(matrix)
     mod = size / dim
     c.setFillColorRGB(0, 0, 0)
-    # quiet zone de 4 módulos em volta
+    # fundo branco da área do QR (quiet zone) — módulos escuros por cima
+    c.setFillColorRGB(1, 1, 1)
     q = 4 * mod
     c.rect(x - q, y_top - size - q, size + 2 * q, size + 2 * q, stroke=0, fill=1)
+    c.setFillColorRGB(0, 0, 0)
     for row, linha in enumerate(matrix):
         for col, dark in enumerate(linha):
             if dark:
@@ -123,20 +125,31 @@ def gerar_recibo_pdf(doc) -> bytes:
             f"({doc.aliquota_iss}% sobre o serviço) — recolhimento pela prefeitura.",
         )
 
-    # --- PIX (QR Copia e Cola) — canto inferior direito ---
+    # --- PIX (QR Copia e Cola) — lateral direita, ao lado dos dados do pagador ---
     p_pix = pix()
     payload = pix_payload(doc.valor_servico)
     if payload:
-        qr_size = 30 * mm
+        qr_size = 34 * mm
         qr_x = w - ml - qr_size
-        qr_y = 62 * mm  # topo do QR
-        _draw_qr_pix(c, payload, qr_x, qr_y + qr_size, qr_size)
+        qr_top = h - 82 * mm  # alinhado ao início do corpo
+        _draw_qr_pix(c, payload, qr_x, qr_top, qr_size)
         c.setFont("Helvetica-Bold", 8)
-        c.drawRightString(w - ml, qr_y - 2 * mm, "Pague com PIX")
-        c.setFont("Helvetica", 7)
-        c.drawRightString(w - ml, qr_y - 7 * mm, f"Chave: {p_pix['chave'][:38]}")
+        c.drawRightString(w - ml, qr_top - qr_size - 4 * mm, "Pague com PIX")
+        c.setFont("Helvetica", 7.5)
+        ly = qr_top - qr_size - 9 * mm
         if p_pix["nome"]:
-            c.drawRightString(w - ml, qr_y - 11 * mm, f"Favorecido: {p_pix['nome'][:38]}")
+            c.drawRightString(w - ml, ly, f"Favorecido: {p_pix['nome'][:44]}")
+            ly -= 4 * mm
+        if p_pix["banco"]:
+            c.drawRightString(w - ml, ly, f"Banco: {p_pix['banco'][:44]}")
+            ly -= 4 * mm
+        if p["documento"]:
+            c.drawRightString(w - ml, ly, f"CNPJ/CPF: {p['documento']}")
+            ly -= 4 * mm
+        c.setFont("Helvetica", 6.5)
+        c.setFillGray(0.35)
+        c.drawRightString(w - ml, ly, f"Chave: {p_pix['chave'][:52]}")
+        c.setFillGray(0)
 
     # --- Data e assinatura ---
     y = 45 * mm
