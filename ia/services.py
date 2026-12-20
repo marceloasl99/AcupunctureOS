@@ -207,6 +207,13 @@ def gerar_ajuste_pos_sessao(session_note_id: int):
     except AIProviderError as e:
         registrar_erro(patient, "ajuste_plano", e, provider=llm.name)
         return None
+    if "hipoteses" not in resultado and "plano" not in resultado:
+        registrar_erro(
+            patient, "ajuste_plano",
+            "Resposta da IA não veio em JSON válido (possível truncamento)",
+            provider=llm.name,
+        )
+        return None
     run = registrar_ai_run(
         patient, "ajuste_plano", PROMPT_AJUSTE_PLANO, user_prompt, resultado
     )
@@ -253,6 +260,13 @@ def gerar_plano_tratamento(patient_id: int, anamnesis_id: int | None = None):
     except AIProviderError as e:
         registrar_erro(patient, "plano", e, provider=llm.name)
         return None
+    if "hipoteses" not in resultado and "plano" not in resultado:
+        registrar_erro(
+            patient, "plano",
+            "Resposta da IA não veio em JSON válido (possível truncamento)",
+            provider=llm.name,
+        )
+        return None
     run = registrar_ai_run(
         patient, "plano", PROMPT_PLANO_TRATAMENTO, user_prompt, resultado
     )
@@ -273,6 +287,77 @@ def gerar_plano_tratamento(patient_id: int, anamnesis_id: int | None = None):
         ai_run=run,
     )
     return plano.pk
+
+
+def gerar_ajuste_plano_manual(plano_id: int, instrucoes: str):
+    """Task: reescreve um plano conforme instruções livres do profissional.
+
+    Cria um novo TreatmentPlan com versao+1 (status proposto), mantendo o
+    plano original intacto para comparação.
+    """
+    from prontuario.models import Anamnesis, TreatmentPlan
+
+    plano = TreatmentPlan.objects.select_related("patient").get(pk=plano_id)
+    patient = plano.patient
+    llm = get_llm_provider()
+
+    from .prompts import PROMPT_AJUSTE_PLANO_LIVRE
+
+    contexto = pseudonimizar_paciente(patient)
+    plano_atual = {
+        "hipoteses": plano.hipotese,
+        "principio_terapeutico": plano.principio_terapeutico,
+        "pontos": plano.pontos_sugeridos,
+        "objetivos": plano.objetivos,
+        "alertas": plano.alertas,
+        "plano": plano.texto,
+    }
+    anamneses = [
+        {"versao": a.versao, "respostas": a.payload}
+        for a in Anamnesis.objects.filter(patient=patient).order_by("-versao")[:2]
+    ]
+    sessoes = [
+        {"data": str(s.data), "evolucao": s.payload, "eva_dor": s.eva_dor}
+        for s in patient.sessoes.order_by("-data")[:3]
+    ]
+
+    user_prompt = (
+        f"Contexto do paciente (pseudonimizado): {json.dumps(contexto, ensure_ascii=False)}\n\n"
+        f"Anamneses recentes:\n{json.dumps(anamneses, ensure_ascii=False)}\n\n"
+        f"Sessões recentes:\n{json.dumps(sessoes, ensure_ascii=False)}\n\n"
+        f"Plano vigente (v{plano.versao}):\n{json.dumps(plano_atual, ensure_ascii=False)}\n\n"
+        f"INSTRUÇÕES DO PROFISSIONAL PARA O AJUSTE:\n{instrucoes}\n\n"
+        "Reescreva o plano completo incorporando essas instruções."
+    )
+    try:
+        resultado = llm.completar(PROMPT_AJUSTE_PLANO_LIVRE, user_prompt, json_mode=True)
+    except AIProviderError as e:
+        registrar_erro(patient, "ajuste_plano", e, provider=llm.name)
+        return None
+    if "hipoteses" not in resultado and "plano" not in resultado:
+        registrar_erro(
+            patient, "ajuste_plano",
+            "Resposta da IA não veio em JSON válido (possível truncamento)",
+            provider=llm.name,
+        )
+        return None
+    run = registrar_ai_run(
+        patient, "ajuste_plano", PROMPT_AJUSTE_PLANO_LIVRE, user_prompt, resultado
+    )
+
+    plano_novo = TreatmentPlan.objects.create(
+        patient=patient,
+        versao=plano.versao + 1,
+        status="proposto",
+        hipotese=resultado.get("hipoteses", ""),
+        principio_terapeutico=resultado.get("principio_terapeutico", ""),
+        pontos_sugeridos=resultado.get("pontos", []),
+        objetivos=resultado.get("objetivos", []),
+        alertas=resultado.get("alertas", []),
+        texto=resultado.get("plano", ""),
+        ai_run=run,
+    )
+    return plano_novo.pk
 
 
 def _setting_bool(chave, default="0"):

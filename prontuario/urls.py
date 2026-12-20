@@ -20,4 +20,5 @@ urlpatterns = [
     path("sessao/<int:pk>/assinar/", views.session_sign, name="session_sign"),
     path("plano/<int:pk>/", views.plan_detail, name="plan_detail"),
     path("plano/<int:pk>/aprovar/", views.plan_approve, name="plan_approve"),
+    path("plano/<int:pk>/ajustar/", views.plan_ajustar, name="plan_ajustar"),
 ]

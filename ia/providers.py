@@ -157,7 +157,7 @@ class OpenAICompatProvider(BaseProvider):
             )
         payload = {
             "model": self.model,
-            "max_tokens": 8192,
+            "max_tokens": 16384,
             "messages": [
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt},
@@ -241,7 +241,7 @@ class ClaudeProvider(BaseProvider):
 
         payload = {
             "model": self.model,
-            "max_tokens": 8192,
+            "max_tokens": 16384,
             "system": system_prompt,
             "messages": [{"role": "user", "content": user_prompt}],
         }

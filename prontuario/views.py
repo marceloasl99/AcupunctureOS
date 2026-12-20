@@ -270,6 +270,24 @@ def plan_detail(request, pk):
 
 
 @login_required
+def plan_ajustar(request, pk):
+    """Recebe instruções do profissional e enfileira reescrita do plano (v+1)."""
+    plano = get_object_or_404(TreatmentPlan, pk=pk)
+    if request.method != "POST":
+        return redirect("plan_detail", pk=pk)
+    instrucoes = (request.POST.get("ajustes") or "").strip()
+    if not instrucoes:
+        messages.error(request, "Descreva o ajuste desejado antes de enviar.")
+        return redirect("plan_detail", pk=pk)
+    async_task("ia.services.gerar_ajuste_plano_manual", plano.pk, instrucoes)
+    messages.info(
+        request,
+        "A IA está reescrevendo o plano com seus ajustes — atualize a ficha do paciente em instantes.",
+    )
+    return redirect("patient_detail", pk=plano.patient.pk)
+
+
+@login_required
 def plan_approve(request, pk):
     plano = get_object_or_404(TreatmentPlan, pk=pk)
     if request.method == "POST":

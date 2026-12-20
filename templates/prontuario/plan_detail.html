@@ -8,13 +8,31 @@
   </div>
   <div>
     {% if plano.status != 'aprovado' %}
+    <button class="btn btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#painelAjustes">Pedir ajustes à IA</button>
     <form method="post" action="{% url 'plan_approve' plano.pk %}" class="d-inline">{% csrf_token %}
-      <button class="btn btn-success">Revisar e aprovar</button>
+      <button class="btn btn-success">Aprovar</button>
     </form>
     {% endif %}
     <a href="{% url 'patient_detail' plano.patient.pk %}" class="btn btn-outline-secondary">Voltar</a>
   </div>
 </div>
+
+{% if plano.status != 'aprovado' %}
+<div class="collapse mb-3" id="painelAjustes">
+  <div class="card border-primary">
+    <div class="card-body">
+      <h6 class="mb-1">✏️ Pedir ajustes à IA</h6>
+      <p class="text-muted small mb-2">Descreva o que mudar (ex.: "troque IG4 por E36", "reduza a frequência", "adicione auriculoterapia"). A IA gera um <strong>novo plano v{{ plano.versao|add:1 }}</strong> — este permanece salvo para comparação.</p>
+      <form method="post" action="{% url 'plan_ajustar' plano.pk %}">
+        {% csrf_token %}
+        <textarea name="ajustes" class="form-control mb-2" rows="3" required
+                  placeholder="Escreva aqui os ajustes desejados no plano…"></textarea>
+        <button class="btn btn-primary">Enviar ajustes e gerar nova versão</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
 
 {% if plano.alertas %}
 <div class="alert alert-warning">
