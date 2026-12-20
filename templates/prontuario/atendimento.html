@@ -215,16 +215,17 @@
       <div class="border rounded p-2 h-100">
         <div class="form-check mb-1">
           <input class="form-check-input" type="checkbox" name="insumo_{{ m.pk }}" id="ins_{{ m.pk }}" form="formAtendimento">
-          <label class="form-check-label small" for="ins_{{ m.pk }}">{{ m.nome}}</label>
+          <label class="form-check-label small" for="ins_{{ m.pk }}">{{ m.nome}}
+            <span class="text-muted">— {{ m.qtd_por_uso }} {{ m.get_unidade_display }}/uso</span></label>
         </div>
         <div class="input-group input-group-sm" style="max-width:170px">
           <button type="button" class="btn btn-outline-secondary btn-step" data-alvo="ins_qtd_{{ m.pk }}">−</button>
-          <input type="text" inputmode="decimal" name="insumo_qtd_{{ m.pk }}" id="ins_qtd_{{ m.pk }}" form="formAtendimento"
+          <input type="text" inputmode="numeric" name="insumo_qtd_{{ m.pk }}" id="ins_qtd_{{ m.pk }}" form="formAtendimento"
                  class="form-control text-center" min="0"
-                 data-step="{% if m.unidade_contavel %}1{% else %}0.01{% endif %}" style="max-width:70px"
+                 data-step="1" style="max-width:70px"
                  value="{{ m.qtd_padrao }}">
           <button type="button" class="btn btn-outline-secondary btn-step" data-alvo="ins_qtd_{{ m.pk }}">+</button>
-          <span class="input-group-text" style="font-size:.75rem">{{ m.get_unidade_display }}</span>
+          <span class="input-group-text" style="font-size:.75rem">usos</span>
         </div>
       </div>
     </div>

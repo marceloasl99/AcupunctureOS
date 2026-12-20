@@ -16,7 +16,7 @@ class MaterialForm(forms.ModelForm):
         model = Material
         fields = [
             "nome", "categoria", "unidade", "estoque_atual", "consumo_semanal",
-            "uso_por_sessao", "estoque_minimo", "fornecedor", "prazo_entrega_dias",
+            "uso_por_sessao", "qtd_por_uso", "estoque_minimo", "fornecedor", "prazo_entrega_dias",
             "custo_unitario", "observacoes", "mostrar_atendimento", "ativo",
         ]
         widgets = {"observacoes": forms.Textarea(attrs={"rows": 2})}

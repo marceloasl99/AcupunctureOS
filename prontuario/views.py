@@ -477,20 +477,20 @@ def atendimento(request, patient_pk):
                 if request.POST.get(f"insumo_{m.pk}"):
                     raw_q = request.POST.get(f"insumo_qtd_{m.pk}", "")
                     try:
-                        qtd = Decimal(str(raw_q).replace(",", "."))
+                        usos = int(Decimal(str(raw_q).replace(",", ".")))
                     except (InvalidOperation, ValueError):
-                        qtd = Decimal("0")
-                    if m.unidade_contavel:
-                        qtd = qtd.quantize(Decimal("1"))  # unidades inteiras
-                    else:
-                        qtd = qtd.quantize(Decimal("0.01"))
-                    if qtd <= 0:
+                        usos = 0
+                    if usos <= 0:
                         continue
+                    # consumo real no estoque = usos × qtd_por_uso (ex.: 3 g por uso de algodão)
+                    consumo = usos * m.qtd_por_uso
                     insumos.append({
                         "material": m.pk,
                         "nome": m.nome,
-                        "qtd": str(qtd.normalize() if qtd == qtd.to_integral() else qtd),
-                        "unidade": m.get_unidade_display(),
+                        "qtd": str(usos),
+                        "unidade": "usos",
+                        "consumo_estoque": str(consumo),
+                        "unidade_estoque": m.get_unidade_display(),
                     })
             insumos_outros = [
                 p.strip()
@@ -539,11 +539,11 @@ def atendimento(request, patient_pk):
                         pacote.status = "esgotado"
                     pacote.save()
 
-            # baixa de estoque dos insumos marcados
+            # baixa de estoque dos insumos marcados (usos × qtd_por_uso)
             for ins in insumos:
-                if ins.get("material") and ins.get("qtd"):
+                if ins.get("material") and ins.get("consumo_estoque"):
                     try:
-                        q = Decimal(ins["qtd"])
+                        q = Decimal(ins["consumo_estoque"])
                     except Exception:
                         continue
                     if q > 0:
@@ -551,7 +551,7 @@ def atendimento(request, patient_pk):
                             material_id=ins["material"],
                             tipo="saida",
                             quantidade=q,
-                            motivo=f"Sessão {note.data:%d/%m/%Y} — {patient.nome}",
+                            motivo=f"Sessão {note.data:%d/%m/%Y} — {patient.nome} ({ins['qtd']} usos)",
                             data=note.data,
                         )
 
@@ -585,9 +585,9 @@ def atendimento(request, patient_pk):
         if cat_label != atual_cat:
             insumos_grupos.append({"categoria": cat_label, "materiais": []})
             atual_cat = cat_label
-        # str(Decimal) usa ponto — {{ }} localizada renderizaria "12,00" e o
-        # input type=number rejeitaria (campo apareceria vazio)
-        m.qtd_padrao = str(m.uso_por_sessao) if m.uso_por_sessao else "1"
+        # usos são sempre inteiros; str() evita o "12,00" localizado
+        usos_padrao = int(m.uso_por_sessao) if m.uso_por_sessao else 0
+        m.qtd_padrao = str(usos_padrao) if usos_padrao > 0 else "1"
         insumos_grupos[-1]["materiais"].append(m)
 
     return render(
