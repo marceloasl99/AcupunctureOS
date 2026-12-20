@@ -4,14 +4,91 @@
 {% block title %}Ajustes — AcupunctureOS{% endblock %}
 
 {% block content %}
-<h2 class="mb-4">Ajustes</h2>
+<style>
+  /* ===== Ajustes — visual ===== */
+  .aj-header { display:flex; align-items:center; gap:12px; margin-bottom:20px; }
+  .aj-header .aj-icon {
+    width:42px; height:42px; border-radius:10px; display:flex; align-items:center;
+    justify-content:center; font-size:1.3rem; background:#eef2ff; flex:0 0 42px;
+  }
+  .aj-tabs { border-bottom:2px solid #e5e7eb; gap:2px; flex-wrap:wrap; }
+  .aj-tabs .nav-link {
+    color:#6b7280; font-weight:500; border:0; border-bottom:2px solid transparent;
+    border-radius:0; padding:.6rem 1rem; margin-bottom:-2px;
+  }
+  .aj-tabs .nav-link:hover { color:#111827; border-bottom-color:#d1d5db; }
+  .aj-tabs .nav-link.active { color:#4f46e5; border-bottom-color:#4f46e5; background:transparent; }
+  .aj-card-head {
+    display:flex; align-items:center; gap:10px; padding:.7rem 1rem;
+    border-bottom:1px solid #f1f3f5; font-weight:600; color:#1f2937;
+  }
+  .aj-card-head .dot { width:8px; height:8px; border-radius:50%; flex:0 0 8px; }
+  .aj-field label { font-weight:500; font-size:.85rem; color:#374151; }
+  .aj-field .form-control, .aj-field .form-select, .aj-field textarea,
+  .aj-field input[type=text], .aj-field input[type=number], .aj-field input[type=email],
+  .aj-field input[type=password], .aj-field input[type=url] {
+    border-radius:8px; border-color:#d1d5db; font-size:.9rem;
+  }
+  .aj-field .form-control:focus, .aj-field .form-select:focus,
+  .aj-field input:focus, .aj-field textarea:focus {
+    border-color:#818cf8; box-shadow:0 0 0 .15rem rgba(99,102,241,.15);
+  }
+  .aj-field .form-text { font-size:.75rem; }
 
-<ul class="nav nav-tabs mb-4" id="tabsAjustes" role="tablist">
-  <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-ia" type="button">Provedor de IA</button></li>
-  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-transcricao" type="button">Transcrição</button></li>
-  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-whatsapp" type="button">WhatsApp do escritório</button></li>
-  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-prefs" type="button">Preferências</button></li>
-  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-logs" type="button">Consumo e logs de IA</button></li>
+  /* ===== WhatsApp ===== */
+  .wa-badge {
+    display:inline-flex; align-items:center; gap:6px; font-size:.75rem; font-weight:600;
+    padding:.2rem .6rem; border-radius:999px; background:#dcfce7; color:#166534;
+  }
+  .wa-tpl {
+    border:1px solid #eef0f2; border-radius:12px; padding:14px 16px; margin-bottom:14px;
+    background:#fff; transition:box-shadow .15s;
+  }
+  .wa-tpl:hover { box-shadow:0 2px 10px rgba(0,0,0,.07); }
+  .wa-tpl-head { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+  .wa-tpl-name { font-weight:600; font-size:.9rem; }
+  .wa-ph {
+    display:inline-block; font-family:monospace; font-size:.72rem; color:#4338ca;
+    background:#eef2ff; border:1px solid #c7d2fe; border-radius:6px; padding:0 5px;
+    cursor:pointer; margin:0 2px 2px 0; user-select:none;
+  }
+  .wa-ph:hover { background:#e0e7ff; }
+  .wa-cols { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width: 900px){ .wa-cols { grid-template-columns:1fr; } }
+  .wa-preview-wrap { background:#efeae2; border-radius:10px; padding:10px; }
+  .wa-bubble {
+    background:#d9fdd3; border-radius:10px; padding:8px 10px; font-size:.8rem;
+    line-height:1.45; color:#111b21; position:relative;
+    box-shadow:0 1px 1px rgba(0,0,0,.08); white-space:pre-wrap; word-break:break-word;
+  }
+  .wa-bubble::after {
+    content:""; position:absolute; top:0; right:-6px; border:6px solid transparent;
+    border-top-color:#d9fdd3; border-right:0;
+  }
+  .wa-phone {
+    background:#f0f2f5; border-radius:14px 14px 4px 14px; padding:8px 10px;
+    font-size:.8rem; line-height:1.45; color:#111b21; margin-top:8px;
+    box-shadow:0 1px 1px rgba(0,0,0,.08);
+  }
+  .stat-mini {
+    border:1px solid #eef0f2; border-radius:12px; padding:14px 16px; background:#fff;
+  }
+</style>
+
+<div class="aj-header">
+  <div class="aj-icon">⚙️</div>
+  <div>
+    <h4 class="mb-0">Ajustes</h4>
+    <small class="text-muted">Configurações do consultório — tudo salvo no banco, sem deploy.</small>
+  </div>
+</div>
+
+<ul class="nav aj-tabs mb-4" id="tabsAjustes" role="tablist">
+  <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-ia" type="button">🤖 Provedor de IA</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-transcricao" type="button">🎙️ Transcrição</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-whatsapp" type="button">💬 WhatsApp do escritório</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-prefs" type="button">📅 Preferências</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-logs" type="button">📊 Consumo e logs de IA</button></li>
 </ul>
 
 <div class="tab-content">
@@ -19,7 +96,7 @@
   {# ================= PROVEDOR DE IA ================= #}
   <div class="tab-pane fade show active" id="tab-ia">
     <div class="card mb-4">
-      <div class="card-header fw-bold">Provedores disponíveis</div>
+      <div class="aj-card-head"><span class="dot" style="background:#6366f1"></span>Provedores disponíveis</div>
       <div class="card-body p-0">
         <table class="table table-hover align-middle mb-0">
           <thead class="table-light">
@@ -64,9 +141,8 @@
 
     {% if provider_ctx.nome %}
     <div class="card mb-4">
-      <div class="card-header fw-bold">
-        Modelos — {{ provider_ctx.label }}
-        <span class="text-muted fw-normal small">({{ provider_ctx.status }})</span>
+      <div class="aj-card-head"><span class="dot" style="background:#10b981"></span>Modelos — {{ provider_ctx.label }}
+        <span class="text-muted fw-normal small ms-auto">{{ provider_ctx.status }}</span>
       </div>
       <div class="card-body p-0" style="max-height: 420px; overflow-y: auto;">
         {% if provider_ctx.modelos %}
@@ -96,23 +172,25 @@
     {% endif %}
 
     <div class="card">
-      <div class="card-header fw-bold">Credenciais e seleção do provedor</div>
+      <div class="aj-card-head"><span class="dot" style="background:#f59e0b"></span>Credenciais e seleção do provedor</div>
       <div class="card-body">
         <form method="post">
           {% csrf_token %}
           <input type="hidden" name="acao" value="salvar">
-          {% for field in form %}
-            {% if field.field.grupo == "ia_provedor" %}
-            <div class="row mb-3">
-              <label class="col-sm-4 col-form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
-              <div class="col-sm-8">
-                {{ field }}
-                {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
-                {% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+          <div class="aj-field">
+            {% for field in form %}
+              {% if field.field.grupo == "ia_provedor" %}
+              <div class="row mb-3">
+                <label class="col-sm-4 col-form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                <div class="col-sm-8">
+                  {{ field }}
+                  {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                  {% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                </div>
               </div>
-            </div>
-            {% endif %}
-          {% endfor %}
+              {% endif %}
+            {% endfor %}
+          </div>
           <button type="submit" class="btn btn-primary">Salvar provedor de IA</button>
         </form>
       </div>
@@ -121,31 +199,34 @@
 
   {# ================= TRANSCRIÇÃO ================= #}
   <div class="tab-pane fade" id="tab-transcricao">
-    <div class="alert alert-info">
-      A transcrição é <strong>independente do provedor de LLM</strong>. Escolha o serviço abaixo:
+    <div class="alert alert-info d-flex gap-2 align-items-start">
+      <span>🎙️</span>
+      <div>A transcrição é <strong>independente do provedor de LLM</strong>. Escolha o serviço abaixo:
       <strong>Groq Whisper</strong> usa a API (precisa de chave) ou <strong>Whisper local</strong>
       (faster-whisper rodando no próprio servidor — sem API, sem custo, mais lento em CPU).
-      Depois de transcrito, o <strong>LLM estrutura e corrige</strong> o texto automaticamente.
+      Depois de transcrito, o <strong>LLM estrutura e corrige</strong> o texto automaticamente.</div>
     </div>
     <div class="row">
       <div class="col-lg-7">
         <div class="card mb-4">
-          <div class="card-header fw-bold">Serviço de transcrição</div>
+          <div class="aj-card-head"><span class="dot" style="background:#8b5cf6"></span>Serviço de transcrição</div>
           <div class="card-body">
             <form method="post">
               {% csrf_token %}
               <input type="hidden" name="acao" value="salvar">
-              {% for field in form %}
-                {% if field.field.grupo == "transcricao" %}
-                <div class="row mb-3">
-                  <label class="col-sm-4 col-form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
-                  <div class="col-sm-8">
-                    {{ field }}
-                    {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+              <div class="aj-field">
+                {% for field in form %}
+                  {% if field.field.grupo == "transcricao" %}
+                  <div class="row mb-3">
+                    <label class="col-sm-4 col-form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    <div class="col-sm-8">
+                      {{ field }}
+                      {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                    </div>
                   </div>
-                </div>
-                {% endif %}
-              {% endfor %}
+                  {% endif %}
+                {% endfor %}
+              </div>
               <button type="submit" class="btn btn-primary">Salvar transcrição</button>
             </form>
           </div>
@@ -153,7 +234,7 @@
       </div>
       <div class="col-lg-5">
         <div class="card mb-4">
-          <div class="card-header fw-bold">Status e armazenamento</div>
+          <div class="aj-card-head"><span class="dot" style="background:#0ea5e9"></span>Status e armazenamento</div>
           <div class="card-body">
             <table class="table table-sm mb-0">
               <tr><td class="text-muted">Serviço ativo</td><td><strong>{{ transcricao_info.label }}</strong></td></tr>
@@ -176,63 +257,68 @@
   {# ================= WHATSAPP ================= #}
   <div class="tab-pane fade" id="tab-whatsapp">
     <div class="row">
-      <div class="col-lg-5">
+      <div class="col-lg-4">
         <div class="card mb-4">
-          <div class="card-header fw-bold">Identidade do escritório</div>
+          <div class="aj-card-head"><span class="dot" style="background:#22c55e"></span>Identidade do escritório</div>
           <div class="card-body">
             <form method="post">
               {% csrf_token %}
               <input type="hidden" name="acao" value="salvar">
-              {% for field in form %}
-                {% if field.field.grupo == "whatsapp" and field.name != "msg_confirmacao" and field.name != "msg_lembrete" and field.name != "msg_retorno" and field.name != "msg_pagamento" and field.name != "msg_assinatura" %}
+              <div class="aj-field">
+                {% for field in form %}
+                  {% if field.field.grupo == "whatsapp" and field.name != "msg_confirmacao" and field.name != "msg_lembrete" and field.name != "msg_retorno" and field.name != "msg_pagamento" and field.name != "msg_assinatura" %}
+                  <div class="mb-3">
+                    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                  </div>
+                  {% endif %}
+                {% endfor %}
                 <div class="mb-3">
-                  <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
-                  {{ field }}
-                  {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                  <label class="form-label" for="id_msg_assinatura">{{ form.msg_assinatura.label }}</label>
+                  {{ form.msg_assinatura }}
                 </div>
-                {% endif %}
-              {% endfor %}
-              <div class="mb-3">
-                <label class="form-label" for="id_msg_assinatura">{{ form.msg_assinatura.label }}</label>
-                {{ form.msg_assinatura }}
               </div>
-              <button type="submit" class="btn btn-primary">Salvar WhatsApp</button>
+              <button type="submit" class="btn btn-success">Salvar WhatsApp</button>
             </form>
           </div>
         </div>
-      </div>
-      <div class="col-lg-7">
         <div class="card">
-          <div class="card-header fw-bold d-flex justify-content-between align-items-center">
-            <span>Modelos de mensagem</span>
-            <small class="text-muted fw-normal">placeholders: {% for p in wa_placeholders %}<code>{{ p }}</code>{% if not forloop.last %} {% endif %}{% endfor %}</small>
-          </div>
-          <div class="card-body p-0">
-            <table class="table table-hover align-middle mb-0">
-              <thead class="table-light">
-                <tr><th style="width:180px;">Tipo</th><th>Template</th><th style="width:200px;">Preview</th></tr>
-              </thead>
-              <tbody>
-                {% for t in wa_templates %}
-                <tr>
-                  <td class="fw-semibold">{{ t.label }}</td>
-                  <td>
-                    <form method="post">
-                      {% csrf_token %}
-                      <input type="hidden" name="acao" value="salvar">
-                      <textarea name="{{ t.chave|lower }}" class="form-control form-control-sm" rows="3">{{ t.texto }}</textarea>
-                      <button class="btn btn-sm btn-outline-primary mt-1">Salvar modelo</button>
-                    </form>
-                  </td>
-                  <td>
-                    <div class="border rounded p-2 bg-light small" style="white-space:pre-wrap;">{{ t.preview }}</div>
-                  </td>
-                </tr>
-                {% endfor %}
-              </tbody>
-            </table>
+          <div class="card-body small text-muted">
+            <strong class="text-dark">Como funciona:</strong> os modelos abaixo viram links
+            <code>wa.me</code> prontos — o envio é manual pelo WhatsApp do escritório.
+            Placeholders são substituídos automaticamente ao gerar o link.
           </div>
         </div>
+      </div>
+      <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h6 class="mb-0">Modelos de mensagem</h6>
+          <span class="wa-badge">clique num placeholder para inserir</span>
+        </div>
+        <div class="wa-ph-row mb-3">
+          {% for p in wa_placeholders %}
+          <span class="wa-ph" data-ph="{{ p }}">{{ p }}</span>
+          {% endfor %}
+        </div>
+        {% for t in wa_templates %}
+        <div class="wa-tpl">
+          <div class="wa-tpl-head">
+            <span class="wa-tpl-name">{{ t.label }}</span>
+          </div>
+          <div class="wa-cols">
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="acao" value="salvar">
+              <textarea name="{{ t.chave|lower }}" class="form-control form-control-sm wa-texto" rows="4" data-tpl="{{ forloop.counter }}">{{ t.texto }}</textarea>
+              <button class="btn btn-sm btn-outline-primary mt-2">Salvar modelo</button>
+            </form>
+            <div class="wa-preview-wrap">
+              <div class="wa-bubble">{{ t.preview }}</div>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
       </div>
     </div>
   </div>
@@ -240,22 +326,24 @@
   {# ================= PREFERÊNCIAS ================= #}
   <div class="tab-pane fade" id="tab-prefs">
     <div class="card">
-      <div class="card-header fw-bold">Preferências</div>
+      <div class="aj-card-head"><span class="dot" style="background:#f97316"></span>Preferências do consultório</div>
       <div class="card-body">
         <form method="post">
           {% csrf_token %}
           <input type="hidden" name="acao" value="salvar">
-          {% for field in form %}
-            {% if field.field.grupo == "preferencias" %}
-            <div class="row mb-3">
-              <label class="col-sm-4 col-form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
-              <div class="col-sm-8">
-                {{ field }}
-                {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+          <div class="aj-field">
+            {% for field in form %}
+              {% if field.field.grupo == "preferencias" %}
+              <div class="row mb-3">
+                <label class="col-sm-4 col-form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                <div class="col-sm-8">
+                  {{ field }}
+                  {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                </div>
               </div>
-            </div>
-            {% endif %}
-          {% endfor %}
+              {% endif %}
+            {% endfor %}
+          </div>
           <button type="submit" class="btn btn-primary">Salvar preferências</button>
         </form>
       </div>
@@ -264,25 +352,25 @@
 
   {# ================= LOGS ================= #}
   <div class="tab-pane fade" id="tab-logs">
-    <div class="row mb-4">
-      <div class="col-md-3"><div class="card"><div class="card-body text-center">
+    <div class="row mb-4 g-3">
+      <div class="col-md-3"><div class="stat-mini text-center">
         <div class="fs-3 fw-bold">{{ stats.total }}</div><div class="text-muted small">Execuções de IA</div>
-      </div></div></div>
-      <div class="col-md-3"><div class="card"><div class="card-body text-center">
-        <div class="fs-3 fw-bold">{{ stats.erros }}</div><div class="text-muted small">Erros</div>
-      </div></div></div>
-      <div class="col-md-3"><div class="card"><div class="card-body text-center">
+      </div></div>
+      <div class="col-md-3"><div class="stat-mini text-center">
+        <div class="fs-3 fw-bold text-danger">{{ stats.erros }}</div><div class="text-muted small">Erros</div>
+      </div></div>
+      <div class="col-md-3"><div class="stat-mini text-center">
         <div class="fs-3 fw-bold">{{ stats.tokens_in|default:0 }}</div><div class="text-muted small">Tokens entrada</div>
-      </div></div></div>
-      <div class="col-md-3"><div class="card"><div class="card-body text-center">
+      </div></div>
+      <div class="col-md-3"><div class="stat-mini text-center">
         <div class="fs-3 fw-bold">{{ stats.tokens_out|default:0 }}</div><div class="text-muted small">Tokens saída · ~US$ {{ custo_usd|floatformat:4 }}</div>
-      </div></div></div>
+      </div></div>
     </div>
 
     <div class="row">
       <div class="col-lg-4">
         <div class="card mb-4">
-          <div class="card-header fw-bold">Por finalidade</div>
+          <div class="aj-card-head"><span class="dot" style="background:#ec4899"></span>Por finalidade</div>
           <table class="table table-sm mb-0">
             <thead><tr><th>Finalidade</th><th>Exec.</th><th>Tokens</th></tr></thead>
             <tbody>
@@ -297,7 +385,7 @@
           </table>
         </div>
         <div class="card">
-          <div class="card-header fw-bold">Filtrar logs</div>
+          <div class="aj-card-head"><span class="dot" style="background:#64748b"></span>Filtrar logs</div>
           <div class="card-body">
             <form method="get">
               <div class="mb-2">
@@ -321,7 +409,7 @@
       </div>
       <div class="col-lg-8">
         <div class="card">
-          <div class="card-header fw-bold">Execuções recentes ({{ ultimos_runs|length }})</div>
+          <div class="aj-card-head"><span class="dot" style="background:#14b8a6"></span>Execuções recentes ({{ ultimos_runs|length }})</div>
           <div class="card-body p-0">
             <table class="table table-sm table-hover align-middle mb-0">
               <thead class="table-light">
@@ -355,4 +443,20 @@
   </div>
 
 </div>
+
+<script>
+// Placeholders clicáveis: insere no textarea do modelo mais próximo (ou no primeiro)
+document.querySelectorAll('.wa-ph').forEach(function(chip){
+  chip.addEventListener('click', function(){
+    var ph = chip.dataset.ph;
+    // insere em todos os textareas visíveis do painel whatsapp? Não — no primeiro textarea do painel ativo
+    var area = document.querySelector('#tab-whatsapp textarea.wa-texto');
+    if(!area) return;
+    var start = area.selectionStart || area.value.length;
+    area.value = area.value.slice(0, start) + ph + area.value.slice(start);
+    area.focus();
+    area.selectionStart = area.selectionEnd = start + ph.length;
+  });
+});
+</script>
 {% endblock %}
