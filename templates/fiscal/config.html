@@ -31,6 +31,17 @@
             <input name="email" type="email" class="form-control form-control-sm" value="{{ prestador.email }}"></div>
           <div class="mb-2"><label class="form-label small">Telefone</label>
             <input name="telefone" class="form-control form-control-sm" value="{{ prestador.telefone }}"></div>
+          <hr class="my-2">
+          <div class="small fw-semibold text-muted mb-1">PIX (QR Code no recibo)</div>
+          <div class="mb-2"><label class="form-label small">Chave PIX</label>
+            <input name="pix_chave" class="form-control form-control-sm" value="{{ pix.chave }}"
+                   placeholder="CPF, e-mail, telefone ou chave aleatória"></div>
+          <div class="row g-2">
+            <div class="col-6 mb-2"><label class="form-label small">Nome do recebedor</label>
+              <input name="pix_nome" class="form-control form-control-sm" value="{{ pix.nome }}"></div>
+            <div class="col-6 mb-2"><label class="form-label small">Cidade</label>
+              <input name="pix_cidade" class="form-control form-control-sm" value="{{ pix.cidade }}"></div>
+          </div>
           <button class="btn btn-primary btn-sm">Salvar dados do prestador</button>
         </form>
       </div>

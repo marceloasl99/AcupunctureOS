@@ -318,7 +318,7 @@ Para não encher o disco:
 
 ### 🧾 6.2 O que o sistema faz
 
-- **🧾 Recibo automático** — PDF com dados do consultório + dados fiscais do paciente, numeração sequencial (`REC-00001`…), ISS calculado pela alíquota configurável.
+- **🧾 Recibo automático** — PDF com dados do consultório + dados fiscais do paciente, numeração sequencial (`REC-00001`…), ISS calculado pela alíquota configurável e **QR Code PIX** (padrão BR Code, valor já preenchido) quando a chave PIX está configurada.
 - **💳 Emissão a partir de pagamento** — toda entrada efetivada aparece como elegível; um clique gera o documento.
 - **✍️ Emissão avulsa** — para valores sem transação vinculada.
 - **📧 Envio por e-mail** — PDF anexado via SMTP local.
@@ -337,7 +337,7 @@ NFS-e:    rascunho → emitido → cancelamento_solicitado → cancelado
 
 ### ⚙️ 6.4 Configuração (`/fiscal/config/`)
 
-Dados do prestador (CNPJ/CPF, endereço, IM), regime tributário, código de serviço (LC 116), alíquota ISS, série RPS e SMTP.
+Dados do prestador (CNPJ/CPF, endereço, IM), regime tributário, código de serviço (LC 116), alíquota ISS, série RPS, **chave PIX** (gera QR Code no recibo) e SMTP.
 
 > 🔮 **Automação via API:** a API da NFS-e Nacional existe, mas exige **certificado digital e-CNPJ A1** + credenciamento. Com o certificado, a emissão/consulta/cancelamento podem ser 100% automáticos.
 

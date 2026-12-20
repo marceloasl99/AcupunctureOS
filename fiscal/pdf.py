@@ -2,11 +2,40 @@
 
 from io import BytesIO
 
-from .config_fiscal import prestador
+from .config_fiscal import pix, pix_payload, prestador
 
 
 def _fmt(valor):
     return f"R$ {float(valor):,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def _draw_qr_pix(c, payload, x, y_top, size=None):
+    """Desenha o QR PIX vetorialmente (sem imagem) no canvas."""
+    import segno
+    from reportlab.lib.units import mm
+
+    if size is None:
+        size = 30 * mm
+
+    qr = segno.make(payload, error="m")
+    matrix = qr.matrix
+    dim = len(matrix)
+    mod = size / dim
+    c.setFillColorRGB(0, 0, 0)
+    # quiet zone de 4 módulos em volta
+    q = 4 * mod
+    c.rect(x - q, y_top - size - q, size + 2 * q, size + 2 * q, stroke=0, fill=1)
+    for row, linha in enumerate(matrix):
+        for col, dark in enumerate(linha):
+            if dark:
+                c.rect(
+                    x + col * mod,
+                    y_top - (row + 1) * mod,
+                    mod,
+                    mod,
+                    stroke=0,
+                    fill=1,
+                )
 
 
 def gerar_recibo_pdf(doc) -> bytes:
@@ -93,6 +122,21 @@ def gerar_recibo_pdf(doc) -> bytes:
             f"ISS retido/devido: {_fmt(doc.valor_iss)} "
             f"({doc.aliquota_iss}% sobre o serviço) — recolhimento pela prefeitura.",
         )
+
+    # --- PIX (QR Copia e Cola) — canto inferior direito ---
+    p_pix = pix()
+    payload = pix_payload(doc.valor_servico)
+    if payload:
+        qr_size = 30 * mm
+        qr_x = w - ml - qr_size
+        qr_y = 62 * mm  # topo do QR
+        _draw_qr_pix(c, payload, qr_x, qr_y + qr_size, qr_size)
+        c.setFont("Helvetica-Bold", 8)
+        c.drawRightString(w - ml, qr_y - 2 * mm, "Pague com PIX")
+        c.setFont("Helvetica", 7)
+        c.drawRightString(w - ml, qr_y - 7 * mm, f"Chave: {p_pix['chave'][:38]}")
+        if p_pix["nome"]:
+            c.drawRightString(w - ml, qr_y - 11 * mm, f"Favorecido: {p_pix['nome'][:38]}")
 
     # --- Data e assinatura ---
     y = 45 * mm

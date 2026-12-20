@@ -295,7 +295,8 @@ def fiscal_config(request):
 
         campos = [
             "REGIME", "CNPJ_CPF", "ENDERECO", "INSCRICAO_MUNICIPAL",
-            "EMAIL", "TELEFONE", "CODIGO_SERVICO", "ALIQ_ISS", "SERIE_RPS",
+            "EMAIL", "TELEFONE", "PIX_CHAVE", "PIX_NOME", "PIX_CIDADE",
+            "CODIGO_SERVICO", "ALIQ_ISS", "SERIE_RPS",
         ]
         for c in campos:
             valor = request.POST.get(c.lower(), "").strip()
@@ -319,6 +320,7 @@ def fiscal_config(request):
             "aliquota": cfg.aliquota_iss(),
             "codigo_servico": cfg.codigo_servico(),
             "email_ok": cfg.email_configurado(),
+            "pix": cfg.pix(),
             "smtp": {
                 "host": Setting_val("EMAIL_HOST"),
                 "port": Setting_val("EMAIL_PORT"),
