@@ -109,6 +109,17 @@ def _destinos_badges(destinos: str):
     return badges or [{"label": destinos, "cls": "bg-secondary", "title": destinos}]
 
 
+def _wa_api_status() -> dict:
+    from comunicacao import whatsapp_api
+
+    c = whatsapp_api._cfg()
+    return {
+        "ativo": c["ativo"],
+        "configurado": whatsapp_api.configurado(),
+        "phone_number_id": c["phone_number_id"],
+    }
+
+
 def _estimativa_backup(media_bytes: int) -> dict:
     """Estimativa de tamanho por modo: último backup real de cada tipo,
     ou estimativa pelos dados atuais (banco + mídia) se ainda não houver."""
@@ -428,6 +439,12 @@ def ajustes(request):
             messages.success(request, "Configurações de backup salvas.")
             return redirect("ajustes")
         messages.error(request, "Verifique os campos de backup.")
+    elif request.method == "POST" and acao == "testar_whatsapp":
+        from comunicacao import whatsapp_api
+
+        ok, det = whatsapp_api.testar_conexao()
+        (messages.success if ok else messages.error)(request, f"WhatsApp API: {det}")
+        return redirect("ajustes")
     elif request.method == "POST" and acao == "testar_backup":
         destino = request.POST.get("destino", "")
         from . import backup as backup_mod
@@ -559,6 +576,7 @@ def ajustes(request):
             .values_list("atualizado_em", flat=True).first()
         ),
         "backup_proximo": _proximo_backup(),
+        "wa_api": _wa_api_status(),
         "restore_em_andamento": backup_mod.restauracao_em_andamento(),
         "bkp_estimativa": _estimativa_backup(media_bytes),
     }

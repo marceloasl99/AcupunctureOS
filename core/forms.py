@@ -34,6 +34,14 @@ KNOWN_SETTINGS = [
     ("MSG_RETORNO", "Modelo: convite de retorno", False, "whatsapp"),
     ("MSG_PAGAMENTO", "Modelo: cobrança/pagamento", False, "whatsapp"),
     ("LEMBRETE_ANTECEDENCIA_H", "Lembrete: enviar X horas antes", False, "whatsapp"),
+    # --- WhatsApp Cloud API (oficial Meta — ver Ajuda > WhatsApp API) ---
+    ("WHATSAPP_API_ATIVO", "API oficial: integração ativa", False, "whatsapp"),
+    ("WHATSAPP_PHONE_NUMBER_ID", "Phone Number ID (Meta)", False, "whatsapp"),
+    ("WHATSAPP_WABA_ID", "WABA ID (Meta)", False, "whatsapp"),
+    ("WHATSAPP_ACCESS_TOKEN", "Access Token permanente", True, "whatsapp"),
+    ("WHATSAPP_APP_SECRET", "App Secret (assinatura do webhook)", True, "whatsapp"),
+    ("WHATSAPP_VERIFY_TOKEN", "Verify Token do webhook (string sua)", False, "whatsapp"),
+    ("WHATSAPP_AUTO_REPLY", "Resposta automática p/ msgs recebidas (vazio = só registra)", False, "whatsapp"),
     # --- Preferências ---
     ("NOME_CONSULTORIO", "Nome do consultório", False, "preferencias"),
     ("SITE_WHATSAPP_NUMBER", "WhatsApp do site (legado)", False, "preferencias"),
@@ -155,6 +163,7 @@ CHOICES_POR_CAMPO = {
     "AUDIO_APAGAR_APOS_PROCESSAR": CHOICES_SIM_NAO,
     "AUDIO_RETENCAO_DIAS": CHOICES_RETENCAO_DIAS,
     "BACKUP_FREQ": CHOICES_BACKUP_FREQ,
+    "WHATSAPP_API_ATIVO": CHOICES_SIM_NAO,
     "LEMBRETE_ANTECEDENCIA_H": CHOICES_LEMBRETE_H,
     "SESSAO_DURACAO_MIN": CHOICES_SESSAO_MIN,
     "INTERVALO_ENTRE_SESSOES_MIN": CHOICES_INTERVALO_MIN,
@@ -196,7 +205,7 @@ class SettingsForm(forms.Form):
                 self.fields[field_name] = forms.CharField(
                     widget=forms.PasswordInput(render_value=True), **kwargs_field
                 )
-            elif chave.startswith("MSG_") or chave == "WHATSAPP_NOME":
+            elif chave.startswith("MSG_") or chave in ("WHATSAPP_NOME", "WHATSAPP_AUTO_REPLY"):
                 self.fields[field_name] = forms.CharField(
                     widget=forms.Textarea(attrs={"rows": 2}), **kwargs_field
                 )

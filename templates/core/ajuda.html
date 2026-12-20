@@ -38,6 +38,7 @@
   <a href="#fiscal">Fiscal</a>
   <a href="#estoque">Estoque e custos</a>
   <a href="#mensagens">Mensagens</a>
+  <a href="#whatsapp-api">WhatsApp API</a>
   <a href="#backup">Backup</a>
   <a href="#ajustes">Ajustes</a>
   <a href="#seguranca">Segurança e LGPD</a>
@@ -225,9 +226,11 @@
 
 <div class="ajuda-sec" id="mensagens">
   <h5>💬 Mensagens (WhatsApp)</h5>
-  <p>O sistema não envia WhatsApp sozinho — ele <strong>gera links prontos</strong> (wa.me)
-  com mensagens-modelo preenchidas (confirmação, lembrete, retorno, pagamento).
-  Você revisa e envia pelo seu WhatsApp normalmente.</p>
+  <p>Por padrão o sistema <strong>gera links prontos</strong> (wa.me) com mensagens-modelo
+  preenchidas (confirmação, lembrete, retorno, pagamento) — você revisa e envia pelo
+  seu WhatsApp normalmente. Com a <a href="#whatsapp-api">API oficial</a> ativada,
+  as mensagens que o paciente enviar chegam automaticamente ao histórico
+  (badge "entrada") e a resposta automática configurada é disparada sozinha.</p>
   <ul>
     <li><strong>Lembretes do dia</strong> — card no dashboard com consultas de amanhã e botão "Lembrar";</li>
     <li><strong>Régua de retorno</strong> — pacientes sem sessão há X dias (configurável)
@@ -236,6 +239,85 @@
       com placeholders <code>{nome}</code> <code>{data}</code> <code>{hora}</code> <code>{clinica}</code>
       <code>{assinatura}</code> <code>{link}</code> — clique nos chips para inserir.</li>
   </ul>
+</div>
+
+<div class="ajuda-sec" id="whatsapp-api">
+  <h5>📱 WhatsApp Cloud API (oficial Meta)</h5>
+  <p>Integração <strong>oficial e sem risco de banimento</strong> — o paciente conversa
+  direto com o número do consultório e as mensagens aparecem em <strong>Mensagens</strong>
+  (badge "entrada"). O sistema está <strong>pronto e inativo por padrão</strong>:
+  nada é instalado nem cobrado até você ativar com suas credenciais da Meta.</p>
+
+  <h6>Modelo de custo (por que sai de graça)</h6>
+  <ul>
+    <li><strong>Paciente chama primeiro</strong> → conversa de "serviço": <strong>grátis</strong>.</li>
+    <li>Você tem <strong>24h</strong> para responder texto livre sem custo — o sistema só responde, nunca inicia conversa.</li>
+    <li>Fora da janela só templates pagos da Meta saem — o AcupunctureOS <strong>não envia nada proativo</strong> pela API, então o custo é <strong>zero na prática</strong>.</li>
+  </ul>
+
+  <h6>Passo a passo — parte 1: conta na Meta (só você pode fazer)</h6>
+  <ol>
+    <li>Crie uma conta em <strong>developers.facebook.com</strong> (gratuita) e um
+      <strong>App</strong> do tipo "Business".</li>
+    <li>Dentro do app, adicione o produto <strong>WhatsApp</strong> → isso cria uma
+      <strong>WABA</strong> (WhatsApp Business Account) de teste com um
+      <strong>número de teste gratuito</strong> da própria Meta — <strong>não precisa de chip/eSIM</strong>.</li>
+    <li>Em <em>WhatsApp → API Setup</em> copie: <strong>Phone Number ID</strong>,
+      <strong>WABA ID</strong> e o <strong>Access Token temporário</strong>.</li>
+    <li><strong>Access Token permanente:</strong> em Meta Business Suite →
+      Configurações → Usuários → Usuários do sistema → criar usuário →
+      atribuir o app com permissão <code>whatsapp_business_messaging</code> e gerar
+      token (nunca expira). Guarde-o como senha.</li>
+    <li>Anote o <strong>App Secret</strong> em App → Configurações → Básico.</li>
+    <li><strong>Número de teste:</strong> cadastre até 5 destinatários (seu celular
+      pessoal recebe um código SMS de verificação — é no seu chip atual, não precisa
+      de linha nova). Só esses números conversam com o número de teste.</li>
+  </ol>
+
+  <h6>Passo a passo — parte 2: URL pública (webhook)</h6>
+  <p>A Meta precisa chamar uma <strong>URL HTTPS pública</strong> — seu servidor só é
+  acessível pela VPN. Opções gratuitas:</p>
+  <ul>
+    <li><strong>Cloudflare Tunnel (recomendado):</strong> crie conta grátis em
+      cloudflare.com → Zero Trust → Networks → Tunnels → cria um túnel apontando
+      para <code>http://localhost:8000</code> → você ganha um hostname
+      <code>https://algo.seudominio.com</code>. Roda com
+      <code>cloudflared tunnel --url http://localhost:8000</code> ou container.</li>
+    <li>Alternativa: qualquer proxy reverso com HTTPS (Caddy + DuckDNS, ngrok…).</li>
+  </ul>
+  <p>A URL do webhook será <code>https://SEU-HOST/comunicacao/webhook/</code>.</p>
+
+  <h6>Passo a passo — parte 3: ativar no AcupunctureOS</h6>
+  <ol>
+    <li><strong>Ajustes → 💬 WhatsApp do escritório</strong> — preencha:
+      Phone Number ID, WABA ID, Access Token, App Secret e <strong>Verify Token</strong>
+      (invente uma string — ex.: <code>acuos-whatsapp-2026</code>).</li>
+    <li>Em <strong>Resposta automática</strong> escreva o que o robô deve responder
+      (ex.: "Olá! Recebi sua mensagem. Retorno em breve.") — vazio = só registra
+      a mensagem no histórico, sem responder.</li>
+    <li>Ative <strong>"API oficial: integração ativa"</strong> → Sim → <strong>Salvar WhatsApp</strong>.</li>
+    <li>Botão <strong>"Testar conexão com a Meta"</strong> — deve mostrar o número e nome verificado.</li>
+    <li>Na Meta (<em>WhatsApp → Configuration → Webhook</em>): cole a URL do webhook,
+      o mesmo <strong>Verify Token</strong>, assine o campo <code>messages</code> →
+      "Verify and save". Pronto — mensagens do paciente passam a chegar ao sistema.</li>
+  </ol>
+
+  <h6>Para produção (número real)</h6>
+  <ul>
+    <li>Adicione seu número na WABA (não pode ter WhatsApp comum ativo nele —
+      use chip/eSIM dedicado) e verifique por SMS/ligação.</li>
+    <li>A Meta pode pedir <strong>verificação do negócio</strong> (CNPJ ou CPF +
+      documentos) para liberar o nome de exibição e mais destinatários.</li>
+    <li>Números de teste só falam com os 5 destinatários cadastrados — suficiente
+      para validar todo o fluxo antes de ir para produção.</li>
+  </ul>
+
+  <div class="alert alert-warning small">
+    <strong>⚠️ Privacidade (LGPD):</strong> mensagens recebidas e o número do remetente
+    ficam <strong>criptografados</strong> no banco (mesmo padrão dos dados de paciente).
+    O remetente é vinculado ao paciente automaticamente quando o telefone bate
+    com o cadastro.
+  </div>
 </div>
 
 <div class="ajuda-sec" id="backup">

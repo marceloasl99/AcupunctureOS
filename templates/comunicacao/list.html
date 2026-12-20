@@ -15,8 +15,8 @@
     <tbody>
       {% for m in messages %}
       <tr>
-        <td>{{ m.patient.nome }}</td>
-        <td>{{ m.get_tipo_display }}</td>
+        <td>{% if m.patient %}{{ m.patient.nome }}{% else %}<span class="text-muted">📱 {{ m.remetente|default:"número não cadastrado" }}</span>{% endif %}</td>
+        <td>{{ m.get_tipo_display }}{% if m.direction == 'entrada' %} <span class="badge bg-info text-dark">entrada</span>{% endif %}</td>
         <td class="small" style="max-width:340px">{{ m.corpo|truncatechars:120 }}</td>
         <td>{{ m.get_status_display }}</td>
         <td class="text-nowrap">

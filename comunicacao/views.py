@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.http import HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
@@ -72,3 +73,19 @@ def message_mark_sent(request, pk):
         msg.save(update_fields=["status", "enviado_em"])
         messages.success(request, "Mensagem marcada como enviada.")
     return redirect("message_list")
+
+
+def webhook_whatsapp(request):
+    """Endpoint público p/ a WhatsApp Cloud API (Meta).
+
+    GET  → handshake de verificação (verify_token)
+    POST → recebe mensagens; verifica assinatura HMAC e registra.
+    Sem login — a autenticação é a assinatura do app_secret.
+    """
+    from . import whatsapp_api
+
+    if request.method == "GET":
+        return whatsapp_api.webhook_verify(request)
+    if request.method == "POST":
+        return whatsapp_api.webhook_receive(request)
+    return HttpResponseNotAllowed(["GET", "POST"])

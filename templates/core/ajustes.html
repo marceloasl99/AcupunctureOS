@@ -417,6 +417,36 @@
             </form>
           </div>
         </div>
+        <div class="card mb-4">
+          <div class="aj-card-head"><span class="dot" style="background:#25d366"></span>API oficial — WhatsApp Cloud (Meta)</div>
+          <div class="card-body">
+            <div class="d-flex align-items-center gap-2 mb-2">
+              {% if wa_api.configurado %}
+                <span class="badge bg-success">● Ativa</span>
+              {% elif wa_api.ativo %}
+                <span class="badge bg-warning text-dark">▲ Ativada, falta configurar</span>
+              {% else %}
+                <span class="badge bg-secondary">○ Inativa</span>
+              {% endif %}
+              <span class="small text-muted">nunca inicia conversa — só responde (grátis na janela de 24h)</span>
+            </div>
+            <div class="small text-muted mb-2">
+              Webhook: <code>/comunicacao/webhook/</code> — a Meta precisa de uma
+              <strong>URL pública HTTPS</strong> (seu servidor é VPN-only; use um túnel
+              como Cloudflare Tunnel — passo a passo na <a href="{% url 'ajuda' %}#whatsapp-api">Ajuda</a>).
+            </div>
+            <form method="post" class="d-flex gap-2">
+              {% csrf_token %}
+              <input type="hidden" name="acao" value="testar_whatsapp">
+              <button class="btn btn-sm btn-outline-success">Testar conexão com a Meta</button>
+            </form>
+            <p class="small text-muted mt-2 mb-0">
+              Preencha Phone Number ID, WABA ID, Access Token, App Secret e Verify Token
+              nos campos abaixo, ative "API oficial" e salve. O passo a passo completo
+              da criação na Meta está na Ajuda.
+            </p>
+          </div>
+        </div>
         <div class="card">
           <div class="card-body small text-muted">
             <strong class="text-dark">Como funciona:</strong> os modelos abaixo viram links
