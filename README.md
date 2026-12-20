@@ -14,7 +14,7 @@ Agenda · Pacientes · Prontuário com IA · Planos de tratamento · Financeiro 
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 ![License](https://img.shields.io/badge/Gratuito-para%20uso-success)
 
-**v1.30.19** — Uso exclusivo do profissional · VPS própria · Acesso via VPN WireGuard · Dados nunca saem do seu servidor
+**v1.30.20** — Uso exclusivo do profissional · VPS própria · Acesso via VPN WireGuard · Dados nunca saem do seu servidor
 
 > 💛 **O AcupunctureOS é gratuito para uso.** Se precisar de ajuda para instalar,
 > configurar ou usar o sistema, entre em contato com o desenvolvedor
@@ -118,7 +118,7 @@ WireGuard VPN
   ```
 
 - **Sessão:** expira após 10 horas de uso.
-- 🔑 A tela de login mostra o comando de recuperação de senha via SSH em fonte pequena e o rodapé *"AcupunctureOS v1.30.19 — Todos os direitos reservados"*.
+- 🔑 A tela de login mostra o comando de recuperação de senha via SSH em fonte pequena e o rodapé *"AcupunctureOS v1.30.20 — Todos os direitos reservados"*.
 
 ---
 
@@ -585,6 +585,6 @@ Backup **automático e manual** integrado (Ajustes → 💾 Backup):
 
 <div align="center">
 
-**AcupunctureOS v1.30.19** — Todos os direitos reservados · Uso interno do consultório
+**AcupunctureOS v1.30.20** — Todos os direitos reservados · Uso interno do consultório
 
 </div>

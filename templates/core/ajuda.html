@@ -254,20 +254,36 @@
     <li><strong>PagSeguro:</strong> crédito ~4,99% · consulte a tabela vigente</li>
     <li><strong>Alternativa:</strong> Asaas é forte para <em>cobrança recorrente</em> (mensalidades de pacote de sessões).</li>
   </ul>
-  <h6>Como usar hoje</h6>
+  <h6>Passo a passo para começar a receber (hoje, sem código)</h6>
   <ol>
-    <li>Cadastre-se no gateway escolhido e gere um <strong>link de pagamento</strong>
-      (Mercado Pago e PagSeguro permitem criar na hora, sem código);</li>
-    <li>Envie o link ao paciente pelo WhatsApp (mensagem de pagamento já existe);</li>
-    <li>Ao confirmar o recebimento, lance a transação em <strong>Financeiro → + Transação</strong>
-      com método Cartão/Pix e preencha o campo <strong>taxa</strong> — o simulador mostra
-      o valor exato;</li>
-    <li>Ajuste os percentuais em <strong>Ajustes → 💳 Pagamentos</strong> se sua conta tiver
-      condições diferentes (formato <code>pct;fixo</code>).</li>
+    <li><strong>Crie a conta no gateway escolhido</strong> — todos gratuitos, sem mensalidade:
+      <a href="https://www.mercadopago.com.br" target="_blank">mercadopago.com.br</a> (recomendado:
+      aprovação na hora) ·
+      <a href="https://pagseguro.uol.com.br" target="_blank">pagseguro.uol.com.br</a> ·
+      <a href="https://stripe.com/br" target="_blank">stripe.com/br</a>. Cadastre CPF/CNPJ e
+      uma conta bancária para receber.</li>
+    <li><strong>Gere um link de pagamento</strong> no painel do gateway (todos têm opção
+      "Link de pagamento" / "Payment Link" — preencha valor ou deixe o paciente escolher,
+      descrição "Consulta de acupuntura"). Copie o link gerado.</li>
+    <li><strong>Envie ao paciente</strong> pelo WhatsApp: use Mensagens → + Nova mensagem ou o
+      botão WhatsApp da ficha do paciente e cole o link.</li>
+    <li><strong>Ao cair o dinheiro</strong>, lance em <strong>Financeiro → Transações → +
+      Transação</strong>: tipo Entrada, categoria Consulta/sessão, método Cartão ou Pix,
+      e preencha o campo <strong>taxa</strong> com o valor que o gateway cobrou (o extrato
+      do gateway mostra). O simulador no fim da página de Resumo faz a conta para você.</li>
+    <li><strong>Confira suas taxas reais</strong> no painel do gateway (seção "Taxas" ou
+      extrato) e ajuste em <strong>Ajustes → 💳 Pagamentos</strong> — formato
+      <code>percentual;fixo</code> (ex.: <code>3.99;0.39</code>). Se sua conta tem
+      condições promocionais (ex.: D30 do Mercado Pago), ajuste para bater com a realidade.</li>
   </ol>
-  <p class="text-muted small">Exemplo: receber R$ 100,00 no crédito Stripe = taxa
-  R$ 4,38 (3,99% + R$ 0,39) → líquido <strong>R$ 95,62</strong>. No Mercado Pago D30
-  (~3,99%) = líquido ~R$ 96,01. Pix sai sempre mais barato (~R$ 99).</p>
+  <h6>Exemplo prático — sessão de R$ 150 no crédito</h6>
+  <p>Use o simulador "💳 Simular taxas de cartão" (fim da página Financeiro → Resumo):
+  digite 150 e compare os 9 cenários. No Mercado Pago D30 (~3,99%) você recebe ~R$ 144;
+  no Pix (~0,99%) ~R$ 148,50. Muitas vezes vale a pena oferecer Pix para o paciente —
+  taxa 4–5× menor.</p>
+  <p class="text-muted small"><strong>Roadmap:</strong> integração automática via API
+  (botão "Cobrar" dentro do sistema, baixa automática da transação) está planejada —
+  por ora o fluxo é link + lançamento manual, que leva menos de 1 minuto por consulta.</p>
 </div>
 
 <div class="ajuda-sec" id="fiscal">
