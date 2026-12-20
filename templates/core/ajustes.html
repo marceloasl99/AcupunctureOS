@@ -736,7 +736,11 @@
               <div class="mb-3">
                 <label class="form-label small text-muted mb-1" for="{{ backup_form.senha_zip.id_for_label }}">{{ backup_form.senha_zip.label }}</label>
                 {{ backup_form.senha_zip }}
-                <div class="form-text">{{ backup_form.senha_zip.help_text }} Use ao menos 12 caracteres — guarde em local seguro (gerenciador de senhas).</div>
+                {% if backup_senha_em %}
+                  <div class="form-text text-success">🔒 Senha definida em {{ backup_senha_em|date:"d/m/Y \à\s H:i" }} — digite uma nova acima para trocar.</div>
+                {% else %}
+                  <div class="form-text">{{ backup_form.senha_zip.help_text }} Use ao menos 12 caracteres — guarde em local seguro (gerenciador de senhas).</div>
+                {% endif %}
               </div>
               {% if backup_proximo %}
                 <div class="small text-success mb-2">⏰ Próximo backup: <strong>{{ backup_proximo }}</strong></div>

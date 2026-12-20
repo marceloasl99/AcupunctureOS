@@ -545,6 +545,10 @@ def ajustes(request):
         "backup_ftp": Setting.get("BACKUP_FTP", "0") == "1",
         "backup_ftp_host": Setting.get("BACKUP_FTP_HOST", ""),
         "backup_form": backup_form,
+        "backup_senha_em": (
+            Setting.objects.filter(chave="BACKUP_SENHA")
+            .values_list("atualizado_em", flat=True).first()
+        ),
         "backup_proximo": _proximo_backup(),
         "restore_em_andamento": backup_mod.restauracao_em_andamento(),
         "bkp_estimativa": _estimativa_backup(media_bytes),
