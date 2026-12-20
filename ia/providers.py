@@ -46,10 +46,60 @@ class BaseProvider:
     label = ""
     model_setting = ""
     default_model = ""
+    api_key_setting = ""
+    env_key = ""
 
     def __init__(self):
-        self.api_key = ""
         self.model = _setting(self.model_setting, default=self.default_model)
+        self.key_entries = self._load_key_entries()
+        self.api_keys = [
+            e["key"] for e in self.key_entries if e.get("ativo", True)
+        ]
+        self.api_key = self.api_keys[0] if self.api_keys else ""
+
+    @property
+    def keys_setting(self):
+        return f"IA_KEYS_{self.name.upper()}" if self.name else ""
+
+    def _load_key_entries(self) -> list[dict]:
+        """Chaves de API do provedor.
+
+        Fonte primária: Setting IA_KEYS_<PROV> (JSON [{id,label,key,ativo}]).
+        Fallback: Setting legado <PROV>_API_KEY / variável de ambiente.
+        """
+        import json
+
+        entries = []
+        raw = _setting(self.keys_setting, default="") if self.keys_setting else ""
+        if raw:
+            try:
+                for it in json.loads(raw):
+                    if isinstance(it, dict):
+                        k = (it.get("key") or "").strip()
+                        if k:
+                            entries.append(
+                                {
+                                    "id": it.get("id", ""),
+                                    "label": it.get("label", ""),
+                                    "key": k,
+                                    "ativo": bool(it.get("ativo", True)),
+                                }
+                            )
+                    else:
+                        k = str(it).strip()
+                        if k:
+                            entries.append(
+                                {"id": "", "label": "", "key": k, "ativo": True}
+                            )
+            except (json.JSONDecodeError, TypeError, AttributeError):
+                logger.warning("IA_KEYS_%s inválido, ignorando", self.name)
+        if not entries and self.api_key_setting:
+            k = _setting(self.api_key_setting, self.env_key)
+            if k:
+                entries.append(
+                    {"id": "", "label": "principal", "key": k, "ativo": True}
+                )
+        return entries
 
     def disponivel(self) -> bool:
         return True
@@ -86,15 +136,15 @@ class OpenAICompatProvider(BaseProvider):
     def __init__(self):
         super().__init__()
         self.base_url = self.base_url.rstrip("/")
-        self.api_key = _setting(self.api_key_setting, self.env_key)
 
     def disponivel(self) -> bool:
-        return (not self.needs_key) or bool(self.api_key)
+        return (not self.needs_key) or bool(self.api_keys)
 
-    def _headers(self):
+    def _headers(self, api_key=None):
         h = {"Content-Type": "application/json"}
-        if self.api_key:
-            h["Authorization"] = f"Bearer {self.api_key}"
+        key = api_key if api_key is not None else self.api_key
+        if key:
+            h["Authorization"] = f"Bearer {key}"
         h.update(self.extra_headers)
         return h
 
@@ -119,16 +169,29 @@ class OpenAICompatProvider(BaseProvider):
                 "\n\nResponda APENAS com JSON válido, sem markdown nem texto extra."
             )
 
+        keys = self.api_keys or ([self.api_key] if self.api_key else [""])
+        errors = []
+        data = None
         with httpx.Client(timeout=180) as client:
-            resp = client.post(
-                f"{self.base_url}/chat/completions",
-                headers=self._headers(),
-                json=payload,
+            for key in keys:
+                try:
+                    resp = client.post(
+                        f"{self.base_url}/chat/completions",
+                        headers=self._headers(key),
+                        json=payload,
+                    )
+                except Exception as e:  # noqa: BLE001
+                    errors.append(str(e)[:200])
+                    continue
+                if resp.status_code == 200:
+                    data = resp.json()
+                    break
+                errors.append(f"{resp.status_code}: {resp.text[:200]}")
+        if data is None:
+            raise AIProviderError(
+                f"{self.label}: todas as {len(keys)} chave(s) falharam — {errors[-1] if errors else 'sem resposta'}"
             )
-        if resp.status_code != 200:
-            raise AIProviderError(f"{self.label} {resp.status_code}: {resp.text[:500]}")
 
-        data = resp.json()
         content = data["choices"][0]["message"]["content"] or ""
         usage = data.get("usage", {})
         parsed = _extrair_json(content) if json_mode else {"texto": content}
@@ -163,13 +226,10 @@ class ClaudeProvider(BaseProvider):
     model_setting = "CLAUDE_MODEL"
     default_model = "claude-haiku-4-5"
     api_key_setting = "ANTHROPIC_API_KEY"
-
-    def __init__(self):
-        super().__init__()
-        self.api_key = _setting(self.api_key_setting, "ANTHROPIC_API_KEY")
+    env_key = "ANTHROPIC_API_KEY"
 
     def disponivel(self) -> bool:
-        return bool(self.api_key)
+        return bool(self.api_keys)
 
     def completar(self, system_prompt: str, user_prompt: str, json_mode: bool = True) -> dict:
         import json
@@ -190,20 +250,33 @@ class ClaudeProvider(BaseProvider):
                 "\n\nResponda APENAS com JSON válido, sem markdown nem texto extra."
             )
 
+        keys = self.api_keys or [""]
+        errors = []
+        data = None
         with httpx.Client(timeout=180) as client:
-            resp = client.post(
-                "https://api.anthropic.com/v1/messages",
-                headers={
-                    "x-api-key": self.api_key,
-                    "anthropic-version": "2023-06-01",
-                    "content-type": "application/json",
-                },
-                json=payload,
+            for key in keys:
+                try:
+                    resp = client.post(
+                        "https://api.anthropic.com/v1/messages",
+                        headers={
+                            "x-api-key": key,
+                            "anthropic-version": "2023-06-01",
+                            "content-type": "application/json",
+                        },
+                        json=payload,
+                    )
+                except Exception as e:  # noqa: BLE001
+                    errors.append(str(e)[:200])
+                    continue
+                if resp.status_code == 200:
+                    data = resp.json()
+                    break
+                errors.append(f"{resp.status_code}: {resp.text[:200]}")
+        if data is None:
+            raise AIProviderError(
+                f"Claude: todas as {len(keys)} chave(s) falharam — {errors[-1] if errors else 'sem resposta'}"
             )
-        if resp.status_code != 200:
-            raise AIProviderError(f"Claude API {resp.status_code}: {resp.text[:500]}")
 
-        data = resp.json()
         content = "".join(b.get("text", "") for b in data.get("content", []))
         usage = data.get("usage", {})
         parsed = _extrair_json(content) if json_mode else {"texto": content}
@@ -267,6 +340,12 @@ class OpenRouterProvider(OpenAICompatProvider):
             "X-Title": "Lanhoso",
         }
 
+    def list_models(self) -> list[str]:
+        ids = super().list_models()
+        if _setting("OPENROUTER_ONLY_FREE", default="") == "1":
+            ids = [i for i in ids if i.endswith(":free")]
+        return ids
+
 
 class OpenAIProvider(OpenAICompatProvider):
     name = "openai"
@@ -298,6 +377,19 @@ class OllamaProvider(OpenAICompatProvider):
         ).rstrip("/")
         # garante que api_key vazio não quebre header
         self.api_key = ""
+        self.api_keys = []
+
+
+class NvidiaProvider(OpenAICompatProvider):
+    """NVIDIA NIM — APIs de modelos open-source via build.nvidia.com."""
+
+    name = "nvidia"
+    label = "NVIDIA NIM"
+    base_url = "https://integrate.api.nvidia.com/v1"
+    api_key_setting = "NVIDIA_API_KEY"
+    env_key = "NVIDIA_API_KEY"
+    model_setting = "NVIDIA_MODEL"
+    default_model = "meta/llama-3.3-70b-instruct"
 
 
 PROVIDERS = {
@@ -305,6 +397,7 @@ PROVIDERS = {
     "groq": GroqLLMProvider,
     "openrouter": OpenRouterProvider,
     "openai": OpenAIProvider,
+    "nvidia": NvidiaProvider,
     "ollama": OllamaProvider,
 }
 

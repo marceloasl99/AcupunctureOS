@@ -110,7 +110,9 @@
                 {% if p.ativo %}<span class="badge bg-success ms-1">em uso</span>{% endif %}
                 <div class="text-muted small">{{ p.nome }}</div>
               </td>
-              <td><code>{{ p.modelo|default:"—" }}</code></td>
+              <td><code>{{ p.modelo|default:"—" }}</code>
+                {% if p.n_keys %}<div class="text-muted small">{{ p.n_keys }} chave(s)</div>{% endif %}
+              </td>
               <td>
                 {% if p.configurado %}
                   <span class="badge bg-success">configurado</span>
@@ -120,6 +122,14 @@
               </td>
               <td class="text-end">
                 <a href="?edit={{ p.nome }}" class="btn btn-sm btn-outline-secondary">Editar</a>
+                {% if p.configurado and not p.ativo %}
+                <form method="post" class="d-inline">
+                  {% csrf_token %}
+                  <input type="hidden" name="acao" value="ativar_provider">
+                  <input type="hidden" name="provider" value="{{ p.nome }}">
+                  <button class="btn btn-sm btn-success">Ativar</button>
+                </form>
+                {% endif %}
                 <form method="post" class="d-inline">
                   {% csrf_token %}
                   <input type="hidden" name="acao" value="fetch_models">
@@ -132,6 +142,15 @@
                   <input type="hidden" name="provider" value="{{ p.nome }}">
                   <button class="btn btn-sm btn-outline-success">Testar</button>
                 </form>
+                {% if p.configurado %}
+                <form method="post" class="d-inline"
+                      onsubmit="return confirm('Excluir {{ p.label }}? Apaga chaves, modelo e configuração.');">
+                  {% csrf_token %}
+                  <input type="hidden" name="acao" value="excluir_provider">
+                  <input type="hidden" name="provider" value="{{ p.nome }}">
+                  <button class="btn btn-sm btn-outline-danger">Excluir</button>
+                </form>
+                {% endif %}
               </td>
             </tr>
             {% endfor %}
@@ -155,15 +174,66 @@
             {% for c in edit_provider.campos %}
             <div class="col-md-6">
               <label class="form-label fw-semibold">{{ c.label }}</label>
-              {% if c.sensivel %}
+              {% if c.check %}
+                <div class="form-check mt-1">
+                  <input class="form-check-input" type="checkbox" name="{{ c.nome }}" value="1" id="{{ c.nome }}"
+                         {% if c.valor == "1" %}checked{% endif %}>
+                  <label class="form-check-label text-muted" for="{{ c.nome }}">exibir só IDs terminados em :free</label>
+                </div>
+              {% elif c.sensivel %}
                 <input type="password" name="{{ c.nome }}" class="form-control"
-                       placeholder="{% if c.configurado %}•••••••• configurada — deixe vazio para manter{% else %}Cole a chave de API{% endif %}">
+                       placeholder="•••••••• configurada — deixe vazio para manter">
               {% else %}
                 <input type="text" name="{{ c.nome }}" class="form-control" value="{{ c.valor }}">
               {% endif %}
             </div>
             {% endfor %}
           </div>
+
+          {% if edit_provider.nome != "ollama" %}
+          <hr class="my-3">
+          <div class="d-flex align-items-center mb-2">
+            <strong>Chaves de API</strong>
+            <span class="text-muted small ms-2">— várias chaves do mesmo provedor; se uma falhar (limite/erro), a próxima é tentada automaticamente</span>
+          </div>
+          <input type="hidden" name="k_rows" value="{{ edit_provider.n_rows }}">
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0" style="max-width: 720px">
+              <thead><tr><th style="width:110px">Nome</th><th>Chave</th><th style="width:90px" class="text-center">Ativa</th><th style="width:70px"></th></tr></thead>
+              <tbody>
+                {% for k in edit_provider.keys %}
+                <tr>
+                  <td><input type="text" name="k_label_{{ k.i }}" class="form-control form-control-sm" value="{{ k.label }}" placeholder="Conta {{ k.i|add:1 }}"></td>
+                  <td>
+                    <input type="password" name="k_key_{{ k.i }}" class="form-control form-control-sm"
+                           placeholder="••••{{ k.tail }} — vazio mantém">
+                  </td>
+                  <td class="text-center">
+                    <input type="hidden" name="k_id_{{ k.i }}" value="{{ k.i }}">
+                    <input type="checkbox" name="k_on_{{ k.i }}" value="1" class="form-check-input" {% if k.ativo %}checked{% endif %}>
+                  </td>
+                  <td class="text-end">
+                    <input type="checkbox" name="k_del_{{ k.i }}" value="1" class="form-check-input" title="Marcar para excluir">
+                  </td>
+                </tr>
+                {% endfor %}
+                {% for i in edit_provider.new_rows %}
+                <tr>
+                  <td><input type="text" name="k_label_{{ i }}" class="form-control form-control-sm" placeholder="Nova conta"></td>
+                  <td><input type="password" name="k_key_{{ i }}" class="form-control form-control-sm" placeholder="Cole a chave de API"></td>
+                  <td class="text-center">
+                    <input type="hidden" name="k_id_{{ i }}" value="new{{ i }}">
+                    <input type="checkbox" name="k_on_{{ i }}" value="1" class="form-check-input" checked>
+                  </td>
+                  <td></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <div class="form-text mt-1">Para excluir uma chave existente, marque a caixa da coluna direita.</div>
+          {% endif %}
+
           <div class="form-check mt-3">
             <input class="form-check-input" type="checkbox" name="definir_ativo" value="1" id="defAtivo"
                    {% if edit_provider.ativo %}checked{% endif %}>

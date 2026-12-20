@@ -65,7 +65,7 @@ Agenda · Pacientes · Prontuário com IA · Planos de tratamento · Financeiro 
 | Banco de dados | PostgreSQL 16 |
 | Fila de tarefas | django-q2 (`qcluster`) — jobs de IA e tarefas agendadas |
 | Frontend | Templates Django + HTMX + Bootstrap 5 |
-| IA — LLM | Providers intercambiáveis: **Claude · Groq · OpenRouter · OpenAI · Ollama (local)** |
+| IA — LLM | Providers intercambiáveis: **Claude · Groq · OpenRouter · OpenAI · NVIDIA NIM · Ollama (local)** — múltiplas chaves por provedor com failover automático |
 | IA — Transcrição | **faster-whisper local** (CPU, sem API) ou **Groq Whisper** |
 | E-mail | **Postfix** local no servidor (SMTP próprio) |
 | Deploy | Docker Compose — 3 containers |
@@ -228,7 +228,7 @@ Gestão completa de recibos e NFS-e — detalhes na [seção 6](#-fiscal-recibos
 
 | Aba | Conteúdo |
 |---|---|
-| **🤖 Provedor de IA** | LLM (Claude/Groq/OpenRouter/OpenAI/Ollama), modelos do provedor, teste de credencial, status |
+| **🤖 Provedor de IA** | LLM (Claude/Groq/OpenRouter/OpenAI/NVIDIA/Ollama), múltiplas chaves por provedor com failover, modelos (OpenRouter pode filtrar só :free), teste, ativar/excluir |
 | **🎙️ Transcrição** | Provider (Groq ou Whisper local), modelo, status do serviço e uso de disco |
 | **💬 WhatsApp** | Número, nome do escritório, assinatura e templates com preview |
 | **⚙️ Preferências** | Nome do consultório, expediente, retenção de áudio, imposto provisionado |
@@ -439,6 +439,8 @@ docker compose exec db pg_dump -U acuos acuos | gzip | age -r <chave> > backup-$
 | `ANTHROPIC_API_KEY`, `CLAUDE_MODEL` | Provider Claude |
 | `GROQ_API_KEY`, `GROQ_WHISPER_MODEL`, `GROQ_LLM_MODEL` | Provider Groq (LLM + transcrição) |
 | `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | Provider OpenRouter |
+| `NVIDIA_API_KEY`, `NVIDIA_MODEL` | Provider NVIDIA NIM |
+| `IA_KEYS_<PROV>` | JSON com chaves extras por provedor (gerenciado pela tela) |
 | `OPENAI_API_KEY`, `OPENAI_MODEL` | Provider OpenAI |
 | `OLLAMA_BASE_URL`, `OLLAMA_MODEL` | Provider Ollama local (sem chave) |
 | `SITE_WHATSAPP_NUMBER` | Número em links wa.me (legado; preferir `WHATSAPP_NUMERO`) |

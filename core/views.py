@@ -96,21 +96,99 @@ def ajustes(request):
     provider_ctx = {"nome": "", "label": "", "modelos": [], "status": "", "ativo": False}
     teste_resultado = ""
 
-    # campos editáveis de cada provider (chave de API + modelo/URL)
+    # campos editáveis de cada provider (modelo/URL; chaves vão na seção própria)
     PROVIDER_EDIT_FIELDS = {
-        "claude": ["ANTHROPIC_API_KEY", "CLAUDE_MODEL"],
-        "groq": ["GROQ_API_KEY", "GROQ_LLM_MODEL"],
-        "openrouter": ["OPENROUTER_API_KEY", "OPENROUTER_MODEL"],
-        "openai": ["OPENAI_API_KEY", "OPENAI_MODEL"],
+        "claude": ["CLAUDE_MODEL"],
+        "groq": ["GROQ_LLM_MODEL"],
+        "openrouter": ["OPENROUTER_MODEL", "OPENROUTER_ONLY_FREE"],
+        "openai": ["OPENAI_MODEL"],
+        "nvidia": ["NVIDIA_MODEL"],
         "ollama": ["OLLAMA_BASE_URL", "OLLAMA_MODEL"],
     }
+    # campos booleanos (checkbox) em vez de texto
+    PROVIDER_CHECK_FIELDS = {"OPENROUTER_ONLY_FREE"}
+
+    def _save_provider_keys(nome):
+        """Persiste as chaves de API editáveis do card (k_* indexados)."""
+        import json as _json
+
+        prov = PROVIDERS[nome]()
+        if "k_rows" not in request.POST:
+            return
+        stored = prov.key_entries
+        n_rows = int(request.POST.get("k_rows", "0") or 0)
+        new_entries = []
+        for i in range(n_rows):
+            if request.POST.get(f"k_del_{i}") == "1":
+                continue
+            label = (request.POST.get(f"k_label_{i}", "") or "").strip()
+            key = (request.POST.get(f"k_key_{i}", "") or "").strip()
+            ativo = request.POST.get(f"k_on_{i}") == "1"
+            kid = request.POST.get(f"k_id_{i}", "")
+            if kid.startswith("new"):
+                if not key:
+                    continue
+                new_entries.append(
+                    {"id": kid, "label": label or f"Chave {len(new_entries) + 1}", "key": key, "ativo": ativo}
+                )
+            else:
+                try:
+                    old = stored[int(kid)]
+                except (ValueError, IndexError):
+                    continue
+                if not key:
+                    key = old.get("key", "")
+                if not key:
+                    continue
+                new_entries.append(
+                    {
+                        "id": old.get("id") or f"k{len(new_entries) + 1}",
+                        "label": label or old.get("label", ""),
+                        "key": key,
+                        "ativo": ativo,
+                    }
+                )
+        ks = prov.keys_setting
+        if ks:
+            Setting.set(ks, _json.dumps(new_entries), descricao=f"Chaves de API {prov.label}", sensivel=True)
+        # sincroniza a chave legada com a primeira ativa (transcrição usa GROQ_API_KEY)
+        if prov.api_key_setting:
+            first = next((e["key"] for e in new_entries if e.get("ativo")), "")
+            Setting.set(prov.api_key_setting, first, descricao=f"Chave {prov.label}", sensivel=True)
+
+    if acao == "ativar_provider":
+        nome = request.POST.get("provider", "")
+        if nome in PROVIDERS:
+            Setting.set("LLM_PROVIDER", nome, descricao="Provedor de IA ativo")
+            messages.success(request, f"{PROVIDERS[nome]().label} agora é o provedor ativo.")
+        return redirect("ajustes")
+
+    if acao == "excluir_provider":
+        nome = request.POST.get("provider", "")
+        if nome in PROVIDERS:
+            prov = PROVIDERS[nome]()
+            for f in PROVIDER_EDIT_FIELDS[nome]:
+                Setting.objects.filter(chave=f).delete()
+            Setting.objects.filter(chave=prov.keys_setting).delete()
+            if prov.api_key_setting:
+                Setting.objects.filter(chave=prov.api_key_setting).delete()
+            if Setting.get("LLM_PROVIDER", "") == nome:
+                # cai para o primeiro provider ainda configurado
+                fallback = "claude"
+                for n2, c2 in PROVIDERS.items():
+                    if n2 != nome and c2().disponivel():
+                        fallback = n2
+                        break
+                Setting.set("LLM_PROVIDER", fallback, descricao="Provedor de IA ativo")
+            messages.success(request, f"{prov.label} removido (credenciais e modelo apagados).")
+        return redirect("ajustes")
 
     if acao in ("salvar_provider", "testar_provider"):
         nome = request.POST.get("provider", "")
         if nome in PROVIDER_EDIT_FIELDS:
             for f in PROVIDER_EDIT_FIELDS[nome]:
                 valor = request.POST.get(f.lower(), "").strip()
-                # chave de API vazia = manter a atual
+                # chave de API legada vazia = manter a atual
                 if f.endswith("_API_KEY") and not valor:
                     continue
                 meta = next((m for m in KNOWN_SETTINGS if m[0] == f), None)
@@ -119,6 +197,8 @@ def ajustes(request):
                     descricao=meta[1] if meta else f,
                     sensivel=bool(meta and meta[2]),
                 )
+            if nome != "ollama":
+                _save_provider_keys(nome)
             if request.POST.get("definir_ativo"):
                 Setting.set("LLM_PROVIDER", nome, descricao="Provedor de IA ativo")
                 messages.success(request, f"{PROVIDERS[nome]().label} salvo e definido como provedor ativo.")
@@ -183,6 +263,7 @@ def ajustes(request):
                 "configurado": prov.disponivel(),
                 "modelo": prov.model,
                 "model_setting": prov.model_setting,
+                "n_keys": len([e for e in prov.key_entries if e.get("ativo", True)]),
             }
         )
 
@@ -190,9 +271,9 @@ def ajustes(request):
     edit_provider = None
     edit_nome = request.GET.get("edit", "")
     if edit_nome in PROVIDER_EDIT_FIELDS:
-        prov = PROVIDER_EDIT_FIELDS[edit_nome]
+        prov_cls = PROVIDERS[edit_nome]()
         campos = []
-        for f in prov:
+        for f in PROVIDER_EDIT_FIELDS[edit_nome]:
             meta = next((m for m in KNOWN_SETTINGS if m[0] == f), None)
             atual = Setting.get(f, "")
             campos.append(
@@ -200,15 +281,29 @@ def ajustes(request):
                     "nome": f.lower(),
                     "label": meta[1] if meta else f,
                     "sensivel": bool(meta and meta[2]),
-                    "configurado": bool(atual),
-                    "valor": "" if meta and meta[2] else atual,
+                    "check": f in PROVIDER_CHECK_FIELDS,
+                    "valor": "1" if atual == "1" else atual,
                 }
             )
+        n_stored = len(prov_cls.key_entries)
+        keys = [
+            {
+                "i": i,
+                "id": str(i),
+                "label": e.get("label", ""),
+                "tail": e.get("key", "")[-4:],
+                "ativo": e.get("ativo", True),
+            }
+            for i, e in enumerate(prov_cls.key_entries)
+        ]
         edit_provider = {
             "nome": edit_nome,
-            "label": PROVIDERS[edit_nome]().label,
+            "label": prov_cls.label,
             "campos": campos,
             "ativo": edit_nome == provider_ativo,
+            "keys": keys,
+            "new_rows": [n_stored, n_stored + 1],
+            "n_rows": n_stored + 2,
         }
 
     # templates de WhatsApp configuráveis (com preview usando paciente/agendamento reais)

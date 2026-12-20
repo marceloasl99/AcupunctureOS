@@ -14,6 +14,9 @@ KNOWN_SETTINGS = [
     ("OPENROUTER_MODEL", "Modelo OpenRouter", False, "ia_provedor"),
     ("OPENAI_API_KEY", "Chave OpenAI", True, "ia_provedor"),
     ("OPENAI_MODEL", "Modelo OpenAI", False, "ia_provedor"),
+    ("NVIDIA_API_KEY", "Chave NVIDIA NIM (build.nvidia.com)", True, "ia_provedor"),
+    ("NVIDIA_MODEL", "Modelo NVIDIA NIM", False, "ia_provedor"),
+    ("OPENROUTER_ONLY_FREE", "OpenRouter: listar só modelos gratuitos (1=sim)", False, "ia_provedor"),
     ("OLLAMA_BASE_URL", "URL do Ollama (ex: http://localhost:11434/v1)", False, "ia_provedor"),
     ("OLLAMA_MODEL", "Modelo Ollama", False, "ia_provedor"),
     # --- Transcrição de áudio ---
@@ -55,6 +58,7 @@ CHOICES_LLM_PROVIDER = [
     ("groq", "Groq"),
     ("openrouter", "OpenRouter"),
     ("openai", "OpenAI"),
+    ("nvidia", "NVIDIA NIM"),
     ("ollama", "Ollama (local)"),
 ]
 
