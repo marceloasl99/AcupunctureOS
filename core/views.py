@@ -11,7 +11,7 @@ from comunicacao.models import Message
 from pacientes.models import Patient
 from prontuario.models import AIRun, Anamnesis
 
-from .forms import SettingsForm
+from .forms import KNOWN_SETTINGS, SettingsForm
 from .models import Setting
 
 
@@ -96,6 +96,44 @@ def ajustes(request):
     provider_ctx = {"nome": "", "label": "", "modelos": [], "status": "", "ativo": False}
     teste_resultado = ""
 
+    # campos editáveis de cada provider (chave de API + modelo/URL)
+    PROVIDER_EDIT_FIELDS = {
+        "claude": ["ANTHROPIC_API_KEY", "CLAUDE_MODEL"],
+        "groq": ["GROQ_API_KEY", "GROQ_LLM_MODEL"],
+        "openrouter": ["OPENROUTER_API_KEY", "OPENROUTER_MODEL"],
+        "openai": ["OPENAI_API_KEY", "OPENAI_MODEL"],
+        "ollama": ["OLLAMA_BASE_URL", "OLLAMA_MODEL"],
+    }
+
+    if acao in ("salvar_provider", "testar_provider"):
+        nome = request.POST.get("provider", "")
+        if nome in PROVIDER_EDIT_FIELDS:
+            for f in PROVIDER_EDIT_FIELDS[nome]:
+                valor = request.POST.get(f.lower(), "").strip()
+                # chave de API vazia = manter a atual
+                if f.endswith("_API_KEY") and not valor:
+                    continue
+                meta = next((m for m in KNOWN_SETTINGS if m[0] == f), None)
+                Setting.set(
+                    f, valor,
+                    descricao=meta[1] if meta else f,
+                    sensivel=bool(meta and meta[2]),
+                )
+            if request.POST.get("definir_ativo"):
+                Setting.set("LLM_PROVIDER", nome, descricao="Provedor de IA ativo")
+                messages.success(request, f"{PROVIDERS[nome]().label} salvo e definido como provedor ativo.")
+            else:
+                messages.success(request, f"Credenciais de {PROVIDERS[nome]().label} salvas.")
+            if acao == "testar_provider":
+                prov = PROVIDERS[nome]()
+                try:
+                    teste_resultado = prov.testar()
+                    messages.success(request, f"Teste {prov.label}: {teste_resultado}")
+                except Exception as e:  # noqa: BLE001
+                    teste_resultado = f"Falhou: {e}"
+                    messages.error(request, teste_resultado)
+            return redirect("ajustes")
+
     if acao == "fetch_models":
         nome = request.POST.get("provider", "")
         if nome in PROVIDERS:
@@ -147,6 +185,31 @@ def ajustes(request):
                 "model_setting": prov.model_setting,
             }
         )
+
+    # provider em edição (GET ?edit=<nome>)
+    edit_provider = None
+    edit_nome = request.GET.get("edit", "")
+    if edit_nome in PROVIDER_EDIT_FIELDS:
+        prov = PROVIDER_EDIT_FIELDS[edit_nome]
+        campos = []
+        for f in prov:
+            meta = next((m for m in KNOWN_SETTINGS if m[0] == f), None)
+            atual = Setting.get(f, "")
+            campos.append(
+                {
+                    "nome": f.lower(),
+                    "label": meta[1] if meta else f,
+                    "sensivel": bool(meta and meta[2]),
+                    "configurado": bool(atual),
+                    "valor": "" if meta and meta[2] else atual,
+                }
+            )
+        edit_provider = {
+            "nome": edit_nome,
+            "label": PROVIDERS[edit_nome]().label,
+            "campos": campos,
+            "ativo": edit_nome == provider_ativo,
+        }
 
     # templates de WhatsApp configuráveis (com preview usando paciente/agendamento reais)
     from comunicacao import msgs as wa_msgs
@@ -246,6 +309,7 @@ def ajustes(request):
         "finalidade_labels": dict(AIRun.FINALIDADE_CHOICES),
         "providers_status": providers_status,
         "provider_ativo": provider_ativo,
+        "edit_provider": edit_provider,
         "provider_ctx": provider_ctx,
         "teste_resultado": teste_resultado,
         "f_status": f_status,
