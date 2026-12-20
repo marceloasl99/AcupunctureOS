@@ -190,15 +190,27 @@
       vincule paciente, consulta ou pacote quando aplicável.</li>
   </ul>
   <h6>🏠 Custos fixos</h6>
-  <p>Cadastre os custos fixos do consultório (aluguel, internet, software…).
-  Itens <strong>mensais</strong> são rateados por sessão no cálculo de custo;
-  itens <strong>por domicílio</strong> somam ao custo de cada atendimento em casa.
-  Os totais aparecem no topo da aba.</p>
+  <p>Cadastre os custos do consultório <strong>por categoria</strong> — aluguel,
+  condomínio, energia, água, internet, transporte, software, <strong>VPS/sistema</strong>
+  (servidor do AcupunctureOS), <strong>suporte/manutenção</strong>, pessoal etc.
+  Cada custo tem um <strong>tipo</strong>:</p>
+  <ul>
+    <li><span class="badge bg-primary">mensal</span> — fixo todo mês, <strong>rateado por sessão</strong> no cálculo de custo;</li>
+    <li><span class="badge bg-info text-dark">por domicílio</span> — soma em cada atendimento em casa;</li>
+    <li><span class="badge bg-secondary">pontual</span> — gasto único (ex.: troca de equipamento), só registro, sem rateio.</li>
+  </ul>
+  <p>A lista é agrupada por categoria. Os totais aparecem no topo da aba.</p>
   <h6>🧴 Insumos</h6>
   <p>Lista os materiais do estoque com custo unitário e custo por sessão.
   O botão <strong>"Registrar compra"</strong> faz tudo junto: dá entrada no
   estoque, lança a <strong>saída no financeiro</strong> (categoria Material)
   e atualiza o custo unitário do material — sem lançar duas vezes.</p>
+  <h6>💸 Custos extras por atendimento</h6>
+  <p>Ao <strong>editar um agendamento</strong> (Agenda → clicar no horário),
+  o cartão lateral <strong>"Custos extras deste atendimento"</strong> permite
+  lançar gastos pontuais vinculados à consulta — ex.: corrida de app/Uber em
+  atendimento a domicílio. Cada custo vira uma transação de saída no financeiro
+  (categoria Transporte etc.), aparece no extrato e pode ser excluído ali mesmo.</p>
 </div>
 
 <div class="ajuda-sec" id="fiscal">

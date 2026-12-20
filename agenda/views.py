@@ -422,6 +422,8 @@ def appointment_edit(request, pk):
         messages.success(request, "Agendamento atualizado.")
         return redirect("agenda")
     resumo = _resumo_paciente(appt.patient)
+    from financeiro.models import Transaction
+
     return render(
         request,
         "agenda/form.html",
@@ -430,6 +432,11 @@ def appointment_edit(request, pk):
             "title": f"Editar — {appt.paciente_nome}",
             "appointment": appt,
             "resumo": resumo,
+            "custos_extra": Transaction.objects.filter(
+                appointment=appt, tipo="saida"
+            ).order_by("-criado_em"),
+            "categorias_saida": Transaction.CATEGORIA_SAIDA,
+            "metodos": Transaction.METODO_CHOICES,
         },
     )
 
@@ -452,6 +459,47 @@ def package_create(request, patient_id):
         "agenda/package_form.html",
         {"form": form, "patient": patient, "title": f"Novo pacote — {patient.nome}"},
     )
+
+
+@login_required
+def appointment_custo(request, pk):
+    """Lança custo extra de um atendimento (ex.: Uber p/ domicílio).
+
+    Cria Transaction de saída vinculada à consulta e ao paciente — aparece
+    no extrato financeiro e nos custos do atendimento.
+    """
+    from financeiro.models import Transaction
+
+    appt = get_object_or_404(Appointment, pk=pk)
+    if request.method != "POST":
+        return redirect("appointment_edit", pk=pk)
+    descricao = request.POST.get("descricao", "").strip()
+    try:
+        valor = float(str(request.POST.get("valor", "0")).replace(",", "."))
+    except ValueError:
+        valor = 0
+    if not descricao or valor <= 0:
+        messages.error(request, "Informe descrição e valor do custo extra.")
+        return redirect("appointment_edit", pk=pk)
+    categoria = request.POST.get("categoria") or "outro"
+    if categoria not in dict(Transaction.CATEGORIA_SAIDA):
+        categoria = "outro"
+    metodo = request.POST.get("metodo") or "pix"
+    if metodo not in dict(Transaction.METODO_CHOICES):
+        metodo = "outro"
+    Transaction.objects.create(
+        tipo="saida",
+        categoria=categoria,
+        descricao=descricao,
+        valor=valor,
+        metodo=metodo,
+        status="efetivado",
+        data=request.POST.get("data") or timezone.localdate().isoformat(),
+        patient=appt.patient,
+        appointment=appt,
+    )
+    messages.success(request, f"Custo extra de R$ {valor:.2f} registrado.")
+    return redirect("appointment_edit", pk=pk)
 
 
 @login_required

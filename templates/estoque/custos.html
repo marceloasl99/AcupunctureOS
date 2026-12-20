@@ -118,13 +118,17 @@
           </div>
           <div class="row g-2 mb-2">
             <div class="col-6">
+              <label class="form-label small mb-1">Categoria</label>
+              {{ form.categoria }}
+            </div>
+            <div class="col-6">
               <label class="form-label small mb-1">Tipo</label>
               {{ form.tipo }}
             </div>
-            <div class="col-6">
-              <label class="form-label small mb-1">Valor (R$)</label>
-              {{ form.valor }}
-            </div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small mb-1">Valor (R$)</label>
+            {{ form.valor }}
           </div>
           <div class="mb-2">
             <label class="form-label small mb-1">Observação</label>

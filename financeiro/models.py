@@ -19,6 +19,7 @@ class Transaction(models.Model):
     ]
     CATEGORIA_SAIDA = [
         ("material", "Material de consumo"),
+        ("transporte", "Transporte/corrida"),
         ("aluguel", "Aluguel/ponto"),
         ("software", "Software/ferramentas"),
         ("imposto", "Impostos"),

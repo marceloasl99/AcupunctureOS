@@ -17,6 +17,7 @@ SUGESTOES_DESCRICAO = {
     "consulta": "Consulta/avaliação inicial",
     "outro": "",
     "material": "Compra de material de consumo",
+    "transporte": "Transporte/corrida (ex.: Uber p/ domicílio)",
     "aluguel": "Aluguel/ponto do consultório",
     "software": "Software/ferramentas",
     "imposto": "Impostos do mês",

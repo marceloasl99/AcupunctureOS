@@ -166,12 +166,30 @@ class Movimentacao(models.Model):
 class CustoFixo(models.Model):
     """Custo fixo do consultório rateado por sessão ou cobrado por domicílio."""
 
+    CATEGORIAS = [
+        ("aluguel", "Aluguel"),
+        ("condominio", "Condomínio"),
+        ("energia", "Energia elétrica"),
+        ("agua", "Água"),
+        ("internet", "Internet"),
+        ("transporte", "Transporte"),
+        ("software", "Software/ferramentas"),
+        ("infra_sistema", "VPS / sistema (infra)"),
+        ("suporte", "Suporte / manutenção"),
+        ("pessoal", "Pessoal / terceirizados"),
+        ("outros", "Outros"),
+    ]
+
     TIPO_CHOICES = [
         ("mensal", "Fixo mensal (rateado por sessão)"),
         ("domicilio", "Por atendimento a domicílio"),
+        ("pontual", "Pontual (não entra no rateio mensal)"),
     ]
 
     nome = models.CharField("custo", max_length=150)
+    categoria = models.CharField(
+        "categoria", max_length=20, choices=CATEGORIAS, default="outros"
+    )
     tipo = models.CharField("tipo", max_length=10, choices=TIPO_CHOICES, default="mensal")
     valor = models.DecimalField("valor (R$)", max_digits=10, decimal_places=2)
     observacao = models.CharField("observação", max_length=200, blank=True)
@@ -188,5 +206,5 @@ class CustoFixo(models.Model):
 
     @property
     def valor_mensal(self):
-        """Quanto este custo representa por mês (itens 'domicilio' não entram)."""
+        """Quanto este custo representa por mês (só itens 'mensal' entram)."""
         return self.valor if self.tipo == "mensal" else Decimal("0")

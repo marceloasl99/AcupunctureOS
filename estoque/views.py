@@ -114,9 +114,30 @@ def movimentacao_create(request):
 
 
 class CustoFixoForm(forms.ModelForm):
+    valor = forms.CharField(label="valor (R$)", required=True)
+
     class Meta:
         model = CustoFixo
-        fields = ["nome", "tipo", "valor", "observacao", "ativo"]
+        fields = ["nome", "categoria", "tipo", "valor", "observacao", "ativo"]
+        widgets = {
+            "nome": forms.TextInput(attrs={"list": "dl-custos", "placeholder": "Ex.: Aluguel sala 2"}),
+            "categoria": forms.Select(attrs={"class": "form-select form-select-sm"}),
+            "tipo": forms.Select(attrs={"class": "form-select form-select-sm"}),
+            "valor": forms.TextInput(attrs={"inputmode": "decimal", "placeholder": "0,00", "class": "form-control form-control-sm"}),
+            "observacao": forms.TextInput(attrs={"class": "form-control form-control-sm"}),
+        }
+
+    def clean_valor(self):
+        raw = (self.cleaned_data.get("valor") or "").strip()
+        if "," in raw:  # formato BR: 1.234,56 → 1234.56
+            raw = raw.replace(".", "").replace(",", ".")
+        try:
+            v = Decimal(raw)
+        except Exception:
+            raise forms.ValidationError("Informe um valor válido (ex.: 150,00).")
+        if v < 0:
+            raise forms.ValidationError("Valor não pode ser negativo.")
+        return v
 
 
 @login_required

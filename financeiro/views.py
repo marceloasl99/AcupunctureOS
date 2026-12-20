@@ -171,7 +171,8 @@ def transaction_delete(request, pk):
     if request.method == "POST":
         tx.delete()
         messages.success(request, "Transação removida.")
-    return redirect("transaction_list")
+    # volta para a tela de origem (ex.: edição do atendimento) se houver
+    return redirect(request.META.get("HTTP_REFERER") or "transaction_list")
 
 
 @login_required
@@ -191,15 +192,46 @@ def custos_fixos(request):
             messages.success(request, "Custo removido.")
         return redirect("financeiro_custos_fixos")
 
-    fixos = CustoFixo.objects.all()
+    fixos = list(CustoFixo.objects.all())
+    grupos = {}
+    for c in fixos:
+        grupos.setdefault(c.categoria, []).append(c)
+    grupos_lista = [
+        (cat, label, grupos[cat])
+        for cat, label in CustoFixo.CATEGORIAS
+        if cat in grupos
+    ]
+    # categoria fora da lista (legado) vai para o fim
+    conhecidas = {c for c, _ in CustoFixo.CATEGORIAS}
+    for cat, itens in grupos.items():
+        if cat not in conhecidas:
+            grupos_lista.append((cat, cat, itens))
     return render(
         request,
         "financeiro/custos_fixos.html",
         {
             "fixos": fixos,
+            "grupos_lista": grupos_lista,
+            "categorias": CustoFixo.CATEGORIAS,
+            "sugestoes": [
+                ("Aluguel do consultório", "aluguel"),
+                ("Condomínio", "condominio"),
+                ("Energia elétrica", "energia"),
+                ("Conta de água", "agua"),
+                ("Internet fibra", "internet"),
+                ("Combustível / app de corrida", "transporte"),
+                ("Software / ferramentas", "software"),
+                ("VPS — servidor AcupunctureOS", "infra_sistema"),
+                ("Mensalidade de suporte do sistema", "suporte"),
+                ("Pessoal / terceirizados", "pessoal"),
+            ],
             "total_mensal": sum((c.valor_mensal for c in fixos if c.ativo), Decimal("0")),
             "total_domicilio": sum(
                 (c.valor for c in fixos if c.ativo and c.tipo == "domicilio"),
+                Decimal("0"),
+            ),
+            "total_pontual": sum(
+                (c.valor for c in fixos if c.ativo and c.tipo == "pontual"),
                 Decimal("0"),
             ),
             "form": CustoFixoForm(),
