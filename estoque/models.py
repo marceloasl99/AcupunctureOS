@@ -59,6 +59,10 @@ class Material(models.Model):
         "custo unitário (R$)", max_digits=10, decimal_places=2, null=True, blank=True
     )
     observacoes = models.TextField("observações", blank=True)
+    mostrar_atendimento = models.BooleanField(
+        "mostrar no atendimento", default=True,
+        help_text="Aparece como opção de insumo na tela de atendimento",
+    )
     ativo = models.BooleanField("ativo", default=True)
     criado_em = models.DateTimeField("criado em", default=timezone.now)
 

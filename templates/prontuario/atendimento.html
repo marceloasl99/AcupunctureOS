@@ -207,8 +207,10 @@
     <h6 class="mb-0">🧵 Insumos utilizados</h6>
     <span class="text-muted small">Marque o que foi usado — quantidade inteira, já vem com o uso médio por sessão</span>
   </div>
+  {% for grupo in insumos_grupos %}
+  <div class="text-muted small fw-semibold text-uppercase mt-2 mb-1" style="letter-spacing:.04em">{{ grupo.categoria }}</div>
   <div class="row g-2">
-    {% for m in materiais_insumo %}
+    {% for m in grupo.materiais %}
     <div class="col-md-4 col-lg-3">
       <div class="border rounded p-2 h-100 d-flex align-items-center gap-2">
         <div class="form-check mb-0 flex-grow-1">
@@ -219,15 +221,16 @@
           <button type="button" class="btn btn-outline-secondary btn-step" data-alvo="ins_qtd_{{ m.pk }}">−</button>
           <input type="number" name="insumo_qtd_{{ m.pk }}" id="ins_qtd_{{ m.pk }}" form="formAtendimento"
                  class="form-control text-center" min="0" step="1"
-                 value="{{ m.uso_por_sessao|floatformat:0 }}">
+                 value="{% if m.uso_por_sessao %}{{ m.uso_por_sessao|floatformat:0 }}{% else %}1{% endif %}">
           <button type="button" class="btn btn-outline-secondary btn-step" data-alvo="ins_qtd_{{ m.pk }}">+</button>
         </div>
       </div>
     </div>
-    {% empty %}
-    <div class="col-12 text-muted small">Nenhum material cadastrado — cadastre em 📦 Estoque.</div>
     {% endfor %}
   </div>
+  {% empty %}
+  <div class="col-12 text-muted small">Nenhum insumo configurado para o atendimento — ajuste em Ajustes → Preferências.</div>
+  {% endfor %}
   <input type="text" name="insumos_outros" form="formAtendimento"
          class="form-control form-control-sm mt-2" style="max-width:480px"
          placeholder="Outros insumos (separados por vírgula) — ex: copo descartável, luva">

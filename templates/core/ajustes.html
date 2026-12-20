@@ -554,6 +554,35 @@
         </form>
       </div>
     </div>
+
+    <div class="card mt-3">
+      <div class="aj-card-head"><span class="dot" style="background:#0d9488"></span>🧵 Insumos que aparecem no atendimento</div>
+      <div class="card-body">
+        <p class="text-muted small mb-2">Marque os materiais que devem aparecer como opção de insumo
+          na tela de atendimento (vale para todos os pacientes). O restante continua no Estoque e no financeiro.</p>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="acao" value="insumos_atendimento">
+          {% for grupo in insumos_cfg %}
+          <div class="text-muted small fw-semibold text-uppercase mt-2 mb-1" style="letter-spacing:.04em">{{ grupo.categoria }}</div>
+          <div class="row g-1">
+            {% for m in grupo.materiais %}
+            <div class="col-md-4">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="insumo_on" value="{{ m.pk }}" id="cfg_ins_{{ m.pk }}"
+                       {% if m.mostrar_atendimento %}checked{% endif %}>
+                <label class="form-check-label small" for="cfg_ins_{{ m.pk }}">{{ m.nome }}</label>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% empty %}
+          <p class="text-muted small">Nenhum material ativo — cadastre em 📦 Estoque.</p>
+          {% endfor %}
+          <button type="submit" class="btn btn-primary btn-sm mt-3">Salvar insumos do atendimento</button>
+        </form>
+      </div>
+    </div>
   </div>
 
   {# ================= LOGS ================= #}

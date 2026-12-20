@@ -473,7 +473,7 @@ def atendimento(request, patient_pk):
             from decimal import Decimal, InvalidOperation
             from estoque.models import Movimentacao
 
-            for m in Material.objects.filter(ativo=True):
+            for m in Material.objects.filter(ativo=True, mostrar_atendimento=True):
                 if request.POST.get(f"insumo_{m.pk}"):
                     raw_q = request.POST.get(f"insumo_qtd_{m.pk}", "")
                     try:
@@ -574,6 +574,16 @@ def atendimento(request, patient_pk):
             for p in plano_base.pontos_sugeridos
         ]
 
+    # insumos agrupados por categoria, só os marcados para aparecer no atendimento
+    insumos_grupos = []
+    atual_cat = None
+    for m in Material.objects.filter(ativo=True, mostrar_atendimento=True).order_by("categoria", "nome"):
+        cat_label = m.get_categoria_display()
+        if cat_label != atual_cat:
+            insumos_grupos.append({"categoria": cat_label, "materiais": []})
+            atual_cat = cat_label
+        insumos_grupos[-1]["materiais"].append(m)
+
     return render(
         request,
         "prontuario/atendimento.html",
@@ -586,7 +596,7 @@ def atendimento(request, patient_pk):
             "pontos_sugeridos": pontos_sugeridos,
             "sessao_aberta": sessao_aberta,
             "outro_aberto": outro_aberto,
-            "materiais_insumo": Material.objects.filter(ativo=True).order_by("nome"),
+            "insumos_grupos": insumos_grupos,
             "numero_sessao": (
                 sessao_aberta.numero_sessao if sessao_aberta
                 else patient.sessoes.count() + 1

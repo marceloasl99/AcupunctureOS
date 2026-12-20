@@ -109,6 +109,21 @@ def _destinos_badges(destinos: str):
     return badges or [{"label": destinos, "cls": "bg-secondary", "title": destinos}]
 
 
+def _insumos_cfg_grupos() -> list:
+    """Materiais agrupados por categoria para a config de insumos do atendimento."""
+    from estoque.models import Material
+
+    grupos = []
+    atual = None
+    for m in Material.objects.filter(ativo=True).order_by("categoria", "nome"):
+        cat = m.get_categoria_display()
+        if cat != atual:
+            grupos.append({"categoria": cat, "materiais": []})
+            atual = cat
+        grupos[-1]["materiais"].append(m)
+    return grupos
+
+
 def _wa_api_status() -> dict:
     from comunicacao import whatsapp_api
 
@@ -429,6 +444,16 @@ def ajustes(request):
             messages.success(request, "Senha do backup atualizada — vale para os próximos backups gerados.")
         return redirect("ajustes")
 
+    if request.method == "POST" and acao == "insumos_atendimento":
+        from estoque.models import Material
+
+        marcados = set(request.POST.getlist("insumo_on"))
+        for m in Material.objects.all():
+            m.mostrar_atendimento = str(m.pk) in marcados
+            m.save(update_fields=["mostrar_atendimento"])
+        messages.success(request, "Insumos do atendimento atualizados.")
+        return redirect("ajustes")
+
     if request.method == "POST" and acao == "salvar_backup":
         backup_form = BackupSettingsForm(request.POST)
         if backup_form.is_valid():
@@ -579,6 +604,7 @@ def ajustes(request):
         "wa_api": _wa_api_status(),
         "restore_em_andamento": backup_mod.restauracao_em_andamento(),
         "bkp_estimativa": _estimativa_backup(media_bytes),
+        "insumos_cfg": _insumos_cfg_grupos(),
     }
     return render(request, "core/ajustes.html", context)
 
