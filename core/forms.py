@@ -22,9 +22,9 @@ KNOWN_SETTINGS = [
     # --- Transcrição de áudio ---
     ("TRANSCRICAO_PROVIDER", "Serviço de transcrição", False, "transcricao"),
     ("GROQ_WHISPER_MODEL", "Modelo Whisper Groq", False, "transcricao"),
-    ("WHISPER_LOCAL_MODEL", "Modelo Whisper local (tiny/base/small)", False, "transcricao"),
-    ("AUDIO_APAGAR_APOS_PROCESSAR", "Apagar áudio bruto após transcrever (1=sim, 0=não)", False, "transcricao"),
-    ("AUDIO_RETENCAO_DIAS", "Conservar áudio por N dias (0=para sempre)", False, "transcricao"),
+    ("WHISPER_LOCAL_MODEL", "Modelo Whisper local", False, "transcricao"),
+    ("AUDIO_APAGAR_APOS_PROCESSAR", "Apagar áudio bruto após transcrever", False, "transcricao"),
+    ("AUDIO_RETENCAO_DIAS", "Conservar áudio bruto por", False, "transcricao"),
     # --- WhatsApp do escritório ---
     ("WHATSAPP_NUMERO", "Número do WhatsApp do escritório", False, "whatsapp"),
     ("WHATSAPP_NOME", "Nome de exibição no WhatsApp", False, "whatsapp"),
@@ -89,9 +89,44 @@ CHOICES_BACKUP_FREQ = [
 
 CHOICES_BACKUP_HORA = [(h, f"{h:02d}:17") for h in range(24)]
 
+CHOICES_GROQ_WHISPER = [
+    ("whisper-large-v3", "whisper-large-v3 — melhor qualidade"),
+    ("whisper-large-v3-turbo", "whisper-large-v3-turbo — rápido e preciso"),
+    ("distil-whisper-large-v3", "distil-whisper-large-v3 — mais leve"),
+]
+
+CHOICES_WHISPER_LOCAL = [
+    ("tiny", "tiny (~75 MB) — mais rápido, menos preciso"),
+    ("base", "base (~145 MB) — equilíbrio (padrão)"),
+    ("small", "small (~460 MB) — mais preciso, mais lento"),
+    ("medium", "medium (~1.5 GB) — máximo, pesado p/ VPS pequena"),
+]
+
+CHOICES_SIM_NAO = [
+    ("1", "Sim"),
+    ("0", "Não"),
+]
+
+CHOICES_RETENCAO_DIAS = [
+    ("0", "Para sempre"),
+    ("1", "1 dia"),
+    ("3", "3 dias"),
+    ("7", "7 dias"),
+    ("15", "15 dias"),
+    ("30", "30 dias"),
+    ("60", "60 dias"),
+    ("90", "90 dias"),
+    ("180", "180 dias"),
+    ("365", "365 dias (1 ano)"),
+]
+
 CHOICES_POR_CAMPO = {
     "LLM_PROVIDER": CHOICES_LLM_PROVIDER,
     "TRANSCRICAO_PROVIDER": CHOICES_TRANSCRICAO,
+    "GROQ_WHISPER_MODEL": CHOICES_GROQ_WHISPER,
+    "WHISPER_LOCAL_MODEL": CHOICES_WHISPER_LOCAL,
+    "AUDIO_APAGAR_APOS_PROCESSAR": CHOICES_SIM_NAO,
+    "AUDIO_RETENCAO_DIAS": CHOICES_RETENCAO_DIAS,
     "BACKUP_FREQ": CHOICES_BACKUP_FREQ,
 }
 
@@ -109,11 +144,16 @@ class SettingsForm(forms.Form):
                 "help_text": "••••••••" if sensivel and atual else "",
             }
             if chave in CHOICES_POR_CAMPO:
+                choices = list(CHOICES_POR_CAMPO[chave])
+                # valor atual fora da lista → inclui como opção extra
+                if atual and atual not in {v for v, _ in choices}:
+                    choices.insert(0, (atual, f"{atual} (atual)"))
                 self.fields[field_name] = forms.ChoiceField(
                     label=label,
                     required=False,
-                    choices=CHOICES_POR_CAMPO[chave],
-                    initial=atual or next(iter(CHOICES_POR_CAMPO[chave]))[0],
+                    choices=choices,
+                    initial=atual or next(iter(choices))[0],
+                    widget=forms.Select(attrs={"class": "form-select form-select-sm"}),
                 )
             elif sensivel:
                 self.fields[field_name] = forms.CharField(
