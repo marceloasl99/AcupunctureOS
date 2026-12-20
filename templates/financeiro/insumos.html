@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block content %}
+{% include "financeiro/_tabs.html" %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="mb-0">Insumos e compras</h4>
+  <a href="{% url 'estoque_list' %}" class="btn btn-sm btn-outline-secondary">📦 Gerenciar estoque</a>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-4"><div class="card p-3"><div class="text-muted small">Custo de insumos por sessão</div><div class="fs-4">R$ {{ custo_insumos_sessao|floatformat:2 }}</div></div></div>
+  <div class="col-md-8"><div class="card p-3">
+    <h6 class="mb-2">Registrar compra de insumo</h6>
+    <p class="small text-muted mb-2">Lança a <strong>saída no financeiro</strong> (categoria Material) <em>e</em> dá entrada no estoque de uma vez — o custo unitário do material é atualizado automaticamente.</p>
+    <form method="post" class="row g-2 align-items-end">
+      {% csrf_token %}
+      <input type="hidden" name="acao" value="comprar">
+      <div class="col-md-4">
+        <label class="form-label small mb-1">Material</label>
+        <select name="material" class="form-select form-select-sm" required>
+          {% for m in materiais %}<option value="{{ m.pk }}">{{ m.nome }} (estoque: {{ m.estoque_atual }} {{ m.unidade }})</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-1">Quantidade</label>
+        <input type="text" name="quantidade" class="form-control form-control-sm" placeholder="100" required>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-1">Custo unit. (R$)</label>
+        <input type="text" name="custo_unit" class="form-control form-control-sm" placeholder="0,35" required>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-1">Data</label>
+        <input type="date" name="data" class="form-control form-control-sm">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-1">Pagamento</label>
+        <select name="metodo" class="form-select form-select-sm">
+          {% for v, l in metodos %}<option value="{{ v }}">{{ l }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-12"><button class="btn btn-sm btn-primary">🛒 Registrar compra</button></div>
+    </form>
+  </div></div>
+</div>
+
+<div class="card">
+  <table class="table mb-0">
+    <thead><tr><th>Material</th><th>Estoque</th><th>Uso/sessão</th><th class="text-end">Custo unit.</th><th class="text-end">Custo/sessão</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+      {% for m in materiais %}
+      <tr>
+        <td>{{ m.nome }} <span class="text-muted small">({{ m.get_categoria_display }})</span></td>
+        <td>{{ m.estoque_atual }} {{ m.unidade }}</td>
+        <td>{{ m.uso_por_sessao|default:"—" }}</td>
+        <td class="text-end">{% if m.custo_unitario %}R$ {{ m.custo_unitario|floatformat:4 }}{% else %}—{% endif %}</td>
+        <td class="text-end">{% if m.custo_sessao %}R$ {{ m.custo_sessao|floatformat:4 }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+        <td>
+          {% if m.status == 'ok' %}<span class="badge bg-success">ok</span>
+          {% elif m.status == 'atencao' %}<span class="badge bg-warning text-dark">atenção</span>
+          {% elif m.status == 'comprar_ja' %}<span class="badge bg-danger">comprar já</span>
+          {% elif m.status == 'zerado' %}<span class="badge bg-dark">zerado</span>
+          {% else %}<span class="badge bg-secondary">sem consumo</span>{% endif %}
+        </td>
+        <td><a href="{% url 'material_edit' m.pk %}" class="btn btn-sm btn-outline-secondary">editar</a></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" class="text-muted text-center py-4">Nenhum material ativo — cadastre em 📦 Estoque.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,24 +1,126 @@
 {% extends "base.html" %}
 {% block content %}
 <h4 class="mb-3">{{ title }}</h4>
-<div class="card p-4" style="max-width:760px">
-  <form method="post">
+<div class="card p-4" style="max-width:860px">
+  <form method="post" id="form-tx">
     {% csrf_token %}
-    <div class="row g-3">
-      {% for field in form %}
-      <div class="col-md-6">
-        <label class="form-label">{{ field.label }}</label>
-        {{ field }}
-        {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
-        {% for err in field.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+    {% for field in form.non_field_errors %}<div class="alert alert-danger">{{ field }}</div>{% endfor %}
+
+    <h6 class="text-muted">O que é</h6>
+    <div class="row g-3 mb-3">
+      <div class="col-md-3">
+        <label class="form-label">{{ form.tipo.label }}</label>
+        {{ form.tipo }}
+        {% for err in form.tipo.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
       </div>
-      {% endfor %}
+      <div class="col-md-3">
+        <label class="form-label">{{ form.categoria.label }}</label>
+        {{ form.categoria }}
+        {% for err in form.categoria.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">{{ form.status.label }}</label>
+        {{ form.status }}
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">{{ form.data.label }}</label>
+        {{ form.data }}
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">{{ form.metodo.label }}</label>
+        {{ form.metodo }}
+      </div>
     </div>
-    {% for err in form.non_field_errors %}<div class="alert alert-danger">{{ err }}</div>{% endfor %}
+
+    <h6 class="text-muted">Valores</h6>
+    <div class="row g-3 mb-3">
+      <div class="col-md-3">
+        <label class="form-label">{{ form.valor.label }}</label>
+        {{ form.valor }}
+        {% for err in form.valor.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">{{ form.taxa.label }}</label>
+        {{ form.taxa }}
+        <div class="form-text">PIX/cartão cobram taxa</div>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">{{ form.imposto.label }}</label>
+        {{ form.imposto }}
+        <div class="form-text">provisionado automático</div>
+      </div>
+    </div>
+
+    <h6 class="text-muted">Detalhes</h6>
+    <div class="row g-3 mb-3">
+      <div class="col-12">
+        <label class="form-label">{{ form.descricao.label }}</label>
+        {{ form.descricao }}
+        <datalist id="dl-desc"></datalist>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">{{ form.patient.label }}</label>
+        {{ form.patient }}
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">{{ form.appointment.label }}</label>
+        {{ form.appointment }}
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">{{ form.pacote.label }}</label>
+        {{ form.pacote }}
+      </div>
+      <div class="col-12">
+        <label class="form-label">{{ form.observacoes.label }}</label>
+        {{ form.observacoes }}
+      </div>
+    </div>
+
     <div class="mt-3">
       <button class="btn btn-primary">Salvar</button>
       <a href="{% url 'transaction_list' %}" class="btn btn-outline-secondary">Cancelar</a>
     </div>
   </form>
 </div>
+
+<script>
+(function () {
+  var CATS = {{ form.categorias_json|safe }};
+  var SUG = {{ form.sugestoes_json|safe }};
+  var tipo = document.getElementById('id_tipo');
+  var cat = document.getElementById('id_categoria');
+  var desc = document.getElementById('id_descricao');
+  var dl = document.getElementById('dl-desc');
+
+  function rebuildCats() {
+    var mapa = CATS[tipo.value] || {};
+    var atual = cat.value;
+    cat.innerHTML = '';
+    Object.keys(mapa).forEach(function (k) {
+      var o = document.createElement('option');
+      o.value = k; o.textContent = mapa[k];
+      cat.appendChild(o);
+    });
+    if (mapa[atual]) cat.value = atual;
+    rebuildSugestoes();
+  }
+  function rebuildSugestoes() {
+    var mapa = CATS[tipo.value] || {};
+    dl.innerHTML = '';
+    Object.keys(mapa).forEach(function (k) {
+      if (!SUG[k]) return;
+      var o = document.createElement('option');
+      o.value = SUG[k];
+      dl.appendChild(o);
+    });
+    // preenche descrição vazia com a sugestão da categoria
+    var s = SUG[cat.value];
+    if (s && (!desc.value || !desc.dataset.touched)) desc.value = s;
+  }
+  desc.addEventListener('input', function () { desc.dataset.touched = '1'; });
+  tipo.addEventListener('change', rebuildCats);
+  cat.addEventListener('change', rebuildSugestoes);
+  rebuildCats();
+})();
+</script>
 {% endblock %}

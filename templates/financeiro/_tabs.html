@@ -1,0 +1,8 @@
+{% url 'financeiro_dashboard' as u_dash %}
+{% url 'transaction_list' as u_list %}
+<ul class="nav nav-pills mb-3">
+  <li class="nav-item"><a class="nav-link {% if request.path == u_dash %}active{% endif %}" href="{{ u_dash }}">📊 Resumo</a></li>
+  <li class="nav-item"><a class="nav-link {% if request.path == u_list %}active{% endif %}" href="{{ u_list }}">🧾 Transações</a></li>
+  <li class="nav-item"><a class="nav-link {% if 'custos-fixos' in request.path %}active{% endif %}" href="{% url 'financeiro_custos_fixos' %}">🏠 Custos fixos</a></li>
+  <li class="nav-item"><a class="nav-link {% if 'insumos' in request.path %}active{% endif %}" href="{% url 'financeiro_insumos' %}">🧴 Insumos</a></li>
+</ul>

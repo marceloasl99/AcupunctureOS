@@ -8,5 +8,7 @@ urlpatterns = [
     path("transacoes/nova/", views.transaction_create, name="transaction_create"),
     path("transacoes/<int:pk>/editar/", views.transaction_edit, name="transaction_edit"),
     path("transacoes/<int:pk>/excluir/", views.transaction_delete, name="transaction_delete"),
+    path("custos-fixos/", views.custos_fixos, name="financeiro_custos_fixos"),
+    path("insumos/", views.insumos, name="financeiro_insumos"),
     path("imposto/", views.settings_financeiro, name="financeiro_imposto"),
 ]

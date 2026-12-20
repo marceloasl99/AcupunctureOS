@@ -1,4 +1,5 @@
 import decimal
+import json
 
 from django import forms
 
@@ -6,6 +7,22 @@ from agenda.models import Appointment, SessionPackage
 from pacientes.models import Patient
 
 from .models import Transaction
+
+
+# Descrições prontas por categoria — preenchidas automaticamente no campo
+# descrição quando o usuário escolhe a categoria (editável depois).
+SUGESTOES_DESCRICAO = {
+    "sessao": "Sessão de acupuntura",
+    "pacote": "Pacote de sessões",
+    "consulta": "Consulta/avaliação inicial",
+    "outro": "",
+    "material": "Compra de material de consumo",
+    "aluguel": "Aluguel/ponto do consultório",
+    "software": "Software/ferramentas",
+    "imposto": "Impostos do mês",
+    "taxas": "Taxas bancárias/gateway",
+    "pessoal": "Pagamento a terceiros",
+}
 
 
 class TransactionForm(forms.ModelForm):
@@ -49,10 +66,19 @@ class TransactionForm(forms.ModelForm):
         ).order_by("-criado_em")[:200]
         self.fields["pacote"].required = False
         self.fields["imposto"].required = False
+        self.fields["descricao"].widget.attrs["list"] = "dl-desc"
         todas = Transaction.CATEGORIA_ENTRADA + [
             (c, f"(saída) {l}") for c, l in Transaction.CATEGORIA_SAIDA
         ]
         self.fields["categoria"].choices = todas
+        # mapas p/ o JS filtrar categoria por tipo e sugerir descrição
+        self.categorias_json = json.dumps(
+            {
+                "entrada": dict(Transaction.CATEGORIA_ENTRADA),
+                "saida": dict(Transaction.CATEGORIA_SAIDA),
+            }
+        )
+        self.sugestoes_json = json.dumps(SUGESTOES_DESCRICAO)
 
     def clean_categoria(self):
         tipo = self.cleaned_data.get("tipo") or (

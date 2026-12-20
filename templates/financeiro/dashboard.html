@@ -12,6 +12,7 @@
     <a href="{% url 'transaction_list' %}" class="btn btn-sm btn-outline-secondary">Extrato</a>
   </div>
 </div>
+{% include "financeiro/_tabs.html" %}
 
 <div class="row g-3 mb-3">
   <div class="col-6 col-md-3"><div class="card p-3"><div class="text-muted small">Entradas (recebidas)</div><div class="fs-4 text-success">R$ {{ entradas|floatformat:2 }}</div></div></div>

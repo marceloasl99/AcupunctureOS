@@ -1,4 +1,6 @@
 import datetime
+import decimal
+from decimal import Decimal
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -8,6 +10,9 @@ from django.utils import timezone
 
 from agenda.models import Appointment
 from core.models import Setting
+from estoque import custos as custos_svc
+from estoque.models import CustoFixo, Material, Movimentacao
+from estoque.views import CustoFixoForm
 
 from .forms import TransactionForm
 from .models import Transaction
@@ -167,6 +172,106 @@ def transaction_delete(request, pk):
         tx.delete()
         messages.success(request, "Transação removida.")
     return redirect("transaction_list")
+
+
+@login_required
+def custos_fixos(request):
+    """Aba do financeiro: gestão de custos fixos (mensais e domicílio)."""
+    if request.method == "POST":
+        acao = request.POST.get("acao")
+        if acao == "salvar_custo":
+            form = CustoFixoForm(request.POST)
+            if form.is_valid():
+                form.save()
+                messages.success(request, "Custo salvo.")
+            else:
+                messages.error(request, "Verifique os campos do custo.")
+        elif acao == "excluir_custo":
+            CustoFixo.objects.filter(pk=request.POST.get("pk")).delete()
+            messages.success(request, "Custo removido.")
+        return redirect("financeiro_custos_fixos")
+
+    fixos = CustoFixo.objects.all()
+    return render(
+        request,
+        "financeiro/custos_fixos.html",
+        {
+            "fixos": fixos,
+            "total_mensal": sum((c.valor_mensal for c in fixos if c.ativo), Decimal("0")),
+            "total_domicilio": sum(
+                (c.valor for c in fixos if c.ativo and c.tipo == "domicilio"),
+                Decimal("0"),
+            ),
+            "form": CustoFixoForm(),
+        },
+    )
+
+
+@login_required
+def insumos(request):
+    """Aba do financeiro: materiais de consumo + compra integrada.
+
+    Registrar compra aqui faz 3 coisas de uma vez: dá entrada no estoque
+    (Movimentacao), lança a saída financeira (Transaction categoria=material)
+    e atualiza o custo unitário do material.
+    """
+    if request.method == "POST":
+        acao = request.POST.get("acao")
+        if acao == "comprar":
+            try:
+                material = Material.objects.get(pk=request.POST.get("material"))
+                qtd = Decimal(str(request.POST.get("quantidade", "0")).replace(",", "."))
+                custo = Decimal(
+                    str(request.POST.get("custo_unit", "0")).replace(",", ".")
+                )
+                if qtd <= 0:
+                    raise ValueError("quantidade")
+            except (Material.DoesNotExist, ValueError, decimal.InvalidOperation):
+                messages.error(request, "Dados da compra inválidos.")
+                return redirect("financeiro_insumos")
+
+            data = request.POST.get("data") or timezone.localdate().isoformat()
+            metodo = request.POST.get("metodo") or "pix"
+            total = (qtd * custo).quantize(Decimal("0.01"))
+
+            Movimentacao.objects.create(
+                material=material,
+                tipo="entrada",
+                quantidade=qtd,
+                motivo="Compra (financeiro)",
+                data=data,
+            )
+            Transaction.objects.create(
+                tipo="saida",
+                categoria="material",
+                descricao=f"Compra: {material.nome}",
+                valor=total,
+                metodo=metodo if metodo in dict(Transaction.METODO_CHOICES) else "outro",
+                status="efetivado",
+                data=data,
+                observacoes=f"{qtd} {material.get_unidade_display()} × R$ {custo} = R$ {total}",
+            )
+            if custo > 0:
+                material.custo_unitario = custo
+                material.save(update_fields=["custo_unitario"])
+            messages.success(
+                request,
+                f"Compra registrada: {qtd} {material.nome} — saída de R$ {total} no financeiro.",
+            )
+        return redirect("financeiro_insumos")
+
+    mats = Material.objects.filter(ativo=True)
+    custo_insumos_sessao, itens = custos_svc.insumos_por_sessao()
+    return render(
+        request,
+        "financeiro/insumos.html",
+        {
+            "materiais": mats,
+            "itens_custo": itens,
+            "custo_insumos_sessao": custo_insumos_sessao,
+            "metodos": Transaction.METODO_CHOICES,
+        },
+    )
 
 
 @login_required

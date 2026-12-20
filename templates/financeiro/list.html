@@ -7,6 +7,7 @@
     <a href="{% url 'transaction_create' %}" class="btn btn-sm btn-primary">+ Transação</a>
   </div>
 </div>
+{% include "financeiro/_tabs.html" %}
 
 <form method="get" class="card p-2 mb-3 d-flex gap-2 align-items-center">
   <select name="tipo" class="form-select form-select-sm" style="max-width:140px" onchange="this.form.submit()">

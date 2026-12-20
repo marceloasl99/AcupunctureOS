@@ -169,9 +169,36 @@
 
 <div class="ajuda-sec" id="financeiro">
   <h5>💰 Financeiro</h5>
-  <p>Registre entradas (sessões pagas, pacotes) e saídas. O dashboard mostra o
-  <strong>valor a receber</strong> e o fluxo de caixa. O imposto provisionado
-  (percentual configurável em Ajustes → Preferências) é considerado nos cálculos.</p>
+  <p>O financeiro tem <strong>4 abas</strong>:</p>
+  <ul>
+    <li><strong>📊 Resumo</strong> — entradas/saídas do mês, saldo, detalhamento
+      (taxas, impostos, saídas previstas) e sessões concluídas sem baixa
+      financeira. Navegue entre meses pelas setas ou pelo seletor.</li>
+    <li><strong>🧾 Transações</strong> — extrato completo com filtros por
+      tipo, status e mês. <strong>+ Transação</strong> abre o formulário:</li>
+  </ul>
+  <h6>Como lançar uma transação</h6>
+  <ul>
+    <li><strong>Tipo primeiro</strong> (entrada/saída) → a lista de
+      <strong>categorias se ajusta automaticamente</strong> (sessão, pacote,
+      consulta… para entradas; material, aluguel, software… para saídas);</li>
+    <li>a <strong>descrição sugere sozinha</strong> conforme a categoria
+      (ex.: "Aluguel/ponto do consultório") — você pode editar ou escolher
+      outra no autocomplete;</li>
+    <li>campos de <strong>taxa</strong> (custo do meio de pagamento) e
+      <strong>imposto</strong> (provisionado automático pelo % de Ajustes);
+      vincule paciente, consulta ou pacote quando aplicável.</li>
+  </ul>
+  <h6>🏠 Custos fixos</h6>
+  <p>Cadastre os custos fixos do consultório (aluguel, internet, software…).
+  Itens <strong>mensais</strong> são rateados por sessão no cálculo de custo;
+  itens <strong>por domicílio</strong> somam ao custo de cada atendimento em casa.
+  Os totais aparecem no topo da aba.</p>
+  <h6>🧴 Insumos</h6>
+  <p>Lista os materiais do estoque com custo unitário e custo por sessão.
+  O botão <strong>"Registrar compra"</strong> faz tudo junto: dá entrada no
+  estoque, lança a <strong>saída no financeiro</strong> (categoria Material)
+  e atualiza o custo unitário do material — sem lançar duas vezes.</p>
 </div>
 
 <div class="ajuda-sec" id="fiscal">
