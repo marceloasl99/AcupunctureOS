@@ -12,3 +12,5 @@ av>=11,<19
 reportlab>=4.0
 segno>=1.6
 croniter>=2,<7
+cryptography>=43,<46
+pyzipper>=0.3,<1

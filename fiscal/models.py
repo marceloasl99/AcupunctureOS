@@ -1,6 +1,7 @@
 from django.db import models
 from django.utils import timezone
 
+from core.crypto import EncryptedCharField, EncryptedJSONField, EncryptedTextField
 from financeiro.models import Transaction
 from pacientes.models import Patient
 
@@ -33,7 +34,7 @@ class DocumentoFiscal(models.Model):
     tipo = models.CharField("tipo", max_length=10, choices=TIPO_CHOICES)
     numero = models.CharField("número", max_length=20)
     serie = models.CharField("série", max_length=10, blank=True)
-    discriminacao = models.CharField("discriminação", max_length=500)
+    discriminacao = EncryptedCharField("discriminação", blank=True)
     valor_servico = models.DecimalField(
         "valor do serviço (R$)", max_digits=10, decimal_places=2
     )
@@ -53,12 +54,12 @@ class DocumentoFiscal(models.Model):
     data_emissao_nfse = models.DateField("data emissão NFS-e", null=True, blank=True)
     motivo_cancelamento = models.CharField("motivo cancelamento", max_length=300, blank=True)
     pdf = models.FileField("PDF", upload_to="fiscal/%Y/%m/", null=True, blank=True)
-    payload = models.JSONField("dados fiscais (NFS-e)", default=dict, blank=True)
-    email_destino = models.EmailField("e-mail de envio", blank=True)
+    payload = EncryptedJSONField("dados fiscais (NFS-e)", default=dict, blank=True)
+    email_destino = EncryptedCharField("e-mail de envio", blank=True)
     email_enviado_em = models.DateTimeField("e-mail enviado em", null=True, blank=True)
     emitido_em = models.DateTimeField("emitido em", null=True, blank=True)
     cancelado_em = models.DateTimeField("cancelado em", null=True, blank=True)
-    observacoes = models.TextField("observações", blank=True)
+    observacoes = EncryptedTextField("observações", blank=True)
     criado_em = models.DateTimeField("criado em", default=timezone.now)
 
     class Meta:

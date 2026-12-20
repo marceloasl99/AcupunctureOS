@@ -3,6 +3,7 @@ from django.contrib.postgres.fields import DateTimeRangeField, RangeOperators
 from django.db import models
 from django.utils import timezone
 
+from core.crypto import EncryptedCharField, EncryptedTextField
 from pacientes.models import Patient
 
 
@@ -25,7 +26,7 @@ class SessionPackage(models.Model):
     comprado_em = models.DateField("comprado em", default=timezone.localdate)
     validade = models.DateField("válido até", null=True, blank=True)
     status = models.CharField("status", max_length=20, choices=STATUS_CHOICES, default="ativo")
-    observacoes = models.TextField("observações", blank=True)
+    observacoes = EncryptedTextField("observações", blank=True)
     criado_em = models.DateTimeField("criado em", default=timezone.now)
 
     class Meta:
@@ -62,7 +63,7 @@ class Appointment(models.Model):
     patient = models.ForeignKey(
         Patient, on_delete=models.PROTECT, related_name="appointments", null=True, blank=True
     )
-    nome_paciente_livre = models.CharField("nome (sem cadastro)", max_length=200, blank=True)
+    nome_paciente_livre = EncryptedCharField("nome (sem cadastro)", blank=True)
     LOCAL_CHOICES = [
         ("consultorio", "Consultório"),
         ("domicilio", "Domicílio"),
@@ -84,7 +85,7 @@ class Appointment(models.Model):
         blank=True,
         related_name="agendamentos",
     )
-    observacoes = models.TextField("observações", blank=True)
+    observacoes = EncryptedTextField("observações", blank=True)
     criado_em = models.DateTimeField("criado em", default=timezone.now)
     atualizado_em = models.DateTimeField("atualizado em", auto_now=True)
 

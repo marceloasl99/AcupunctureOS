@@ -296,11 +296,20 @@
     inclusive FTP→Google Drive/OneDrive via rclone. Sem limite de tamanho como o
     e-mail. Botão <strong>"Testar FTP"</strong> conecta e lista o diretório sem enviar nada.</li>
     <li>Senha do FTP em branco ao salvar <strong>mantém a senha atual</strong>.</li>
+    <li><strong>🔐 Senha do arquivo .zip (AES-256)</strong> — campo no card de backup
+    automático. Definida, <strong>todo</strong> .zip gerado (manual, agendado e os
+    enviados por e-mail/FTP) sai criptografado com AES-256 — ninguém abre o arquivo
+    sem a senha, nem quem interceptar o e-mail/FTP. Em branco = zip aberto.
+    Use <strong>ao menos 8 caracteres</strong> e guarde em gerenciador de senhas:
+    <strong>sem a senha o backup é irrecuperável</strong>. Para gerar senhas fortes,
+    rode <code>docker compose exec web python manage.py gerar_chaves</code> no
+    servidor — ele também gera a chave de criptografia dos dados.</li>
   </ul>
   <div class="alert alert-warning small">
-    <strong>⚠️ LGPD:</strong> o backup contém <strong>todos os dados de pacientes</strong> e
-    <strong>não é criptografado</strong>. Prefira FTPS ou e-mail para destino seguro e
-    mantenha as credenciais fortes. Considere também guardar cópia em local seguro.
+    <strong>⚠️ LGPD:</strong> o backup contém <strong>todos os dados de pacientes</strong>.
+    Ative a <strong>senha do .zip</strong> antes de enviar para e-mail/FTP — com ela,
+    o arquivo é ilegível sem a senha. Prefira FTPS quando possível e mantenha as
+    credenciais fortes. Considere também guardar cópia em local seguro.
   </div>
 
   <h6>Histórico de backups</h6>
@@ -326,6 +335,9 @@
     (inclui <code>DROP IF EXISTS</code>, então substitui tudo) → mídia é extraída →
     <strong>migrations pendentes rodam automaticamente</strong> (caso o backup seja de
     uma versão mais antiga do sistema) → resultado registrado no histórico.</li>
+    <li>Se o backup tiver <strong>senha (.zip AES-256)</strong>, o sistema usa a senha
+    configurada nos Ajustes automaticamente — não precisa digitar nada. Se a senha
+    estiver errada/ausente, o restore falha com aviso claro no histórico.</li>
     <li>Durante o restore, registros de andamento são controlados por marker fora do
     banco (já que o próprio banco está sendo substituído) — se o servidor cair no meio,
     o marker expira sozinho em 1h.</li>
@@ -358,6 +370,14 @@
     <li>Áudios brutos podem ser apagados automaticamente após transcrição (configurável).</li>
     <li>Termo de consentimento LGPD é gerado na ficha do paciente.</li>
     <li>Backup automático e manual em <strong>Ajustes → 💾 Backup</strong> — retenção de 30 dias + 1/mês, envio por e-mail/FTP, restauração pelo histórico (ver seção Backup).</li>
+    <li><strong>Criptografia em repouso:</strong> dados sensíveis (telefone, endereço,
+    CPF, observações, planos de tratamento, transcrições, mensagens, dados fiscais)
+    ficam <strong>cifrados no banco de dados</strong> — nem quem tiver acesso direto ao
+    Postgres lê os valores. A chave mestra pode vir de <code>ACUOS_DADOS_KEY</code> no
+    <code>.env</code> (recomendado) ou ser gerada automaticamente pelo sistema.
+    Comando de geração de chaves na instalação:
+    <code>docker compose exec web python manage.py gerar_chaves</code> — anote a saída
+    em gerenciador de senhas: <strong>perder a chave torna os dados irrecuperáveis</strong>.</li>
   </ul>
 </div>
 

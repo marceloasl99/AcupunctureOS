@@ -379,6 +379,33 @@ Documentação completa em **[docs/LGPD.md](docs/LGPD.md)**.
 - Todo plano/sugestão exige aprovação humana.
 - Retenção de prontuário: mínimo **20 anos**.
 
+### 🔐 Criptografia em repouso
+
+Os dados sensíveis são criptografados **no banco de dados** com AES (via Fernet — AES-128-CBC + HMAC-SHA256), de forma transparente: a aplicação criptografa ao salvar e descriptografa ao ler.
+
+**Campos criptografados:**
+
+- **Pacientes:** telefone, e-mail, CPF/CNPJ, nome fiscal, endereço completo, alertas de saúde, observações
+- **Prontuário:** payloads de anamnese/sessão, transcrições, sugestões da IA, planos de tratamento (hipótese, pontos, objetivos, alertas, texto)
+- **Agenda:** observações de consulta e de pacote, nome de paciente sem cadastro
+- **Comunicação:** corpo das mensagens
+- **Financeiro:** descrição e observações de lançamentos
+- **Fiscal:** discriminação, payload NFS-e, e-mail de destino, observações
+
+**Índice cego de telefone:** como o ciphertext é aleatório (não dá para buscar por `LIKE`), o telefone gera um hash HMAC-SHA256 (`telefone_idx`) que permite unicidade e busca exata sem expor o número.
+
+**Chave mestra — dois níveis, escolha o mais seguro:**
+
+1. **`ACUOS_DADOS_KEY` no `.env`** (recomendado): gere com `python manage.py gerar_chaves` na instalação. A chave fica fora do banco — se o banco vazar, os dados continuam protegidos.
+2. **Automática:** sem a env var, o sistema gera uma chave Fernet e a guarda na tabela `Setting` (`DADOS_CHAVE`, marcada como sensível). Funciona out-of-the-box, mas a chave fica no mesmo banco que protege — nível de proteção menor.
+
+⚠️ **Perder a chave = perder os dados.** Sem `ACUOS_DADOS_KEY`, anote a chave gerada por `gerar_chaves` em gerenciador de senhas. Backups feitos **antes** da criptografia contêm dados em claro e continuam restauráveis; backups novos contêm ciphertext + a mesma chave (se a chave for a do banco, o restore já a traz; se for a env var, ela precisa estar no `.env` do servidor restaurado).
+
+```bash
+docker compose exec web python manage.py gerar_chaves   # gera ACUOS_DADOS_KEY + senha de backup
+docker compose exec web python manage.py criptografar_dados  # migra dados legados p/ ciphertext (one-time)
+```
+
 ---
 
 ## ⚙️ Operação do servidor
@@ -413,6 +440,7 @@ Backup **automático e manual** integrado (Ajustes → 💾 Backup):
   - **FTP/FTPS** — upload para qualquer servidor FTP (ex.: hospedagem compartilhada, FTP do Google Drive via rclone na ponta)
 - **Retenção local:** mantém os últimos N backups (padrão 14) no volume `backups` — os antigos são apagados automaticamente
 - **Histórico:** cada execução registra status, tamanho, destinos e erro (se houver) na aba Backup
+- **Criptografia do zip (AES-256):** defina "Senha do arquivo .zip" na aba Backup — todo `.zip` gerado (manual, automático, e os enviados por e-mail/FTP) passa a ser criptografado com AES-256 (WinZip AE-2, via `pyzipper`). Sem senha, o zip fica aberto como antes. A senha de restore é a mesma configurada nos Ajustes — guarde-a em gerenciador de senhas: sem ela o backup é irrecuperável.
 
 ⚠️ **Importante:** backup local no mesmo servidor não protege contra perda do servidor — configure **pelo menos um destino externo** (e-mail ou FTP). E-mails têm limite de anexo (~25 MB no Gmail) — para backups grandes prefira FTP ou reduza o intervalo de retenção.
 
@@ -457,6 +485,8 @@ Backup **automático e manual** integrado (Ajustes → 💾 Backup):
 | `SITE_WHATSAPP_NUMBER` | Número em links wa.me (legado; preferir `WHATSAPP_NUMERO`) |
 | `ALLOWED_HOSTS` | Hosts permitidos |
 | `DEBUG` | `0` em produção |
+| `ACUOS_DADOS_KEY` | Chave mestra Fernet p/ criptografia em repouso (gerar com `gerar_chaves`; sem ela usa chave automática no banco) |
+| `BACKUP_SENHA` | Senha AES-256 do `.zip` de backup (alternativa ao campo nos Ajustes; em branco = zip aberto) |
 
 🔑 Chaves de API e preferências também são gerenciáveis pela tela de **Ajustes**, sem alterar `.env`.
 

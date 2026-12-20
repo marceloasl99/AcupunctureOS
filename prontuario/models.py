@@ -2,6 +2,7 @@ from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
+from core.crypto import EncryptedJSONField, EncryptedTextField
 from pacientes.models import Patient
 
 
@@ -27,8 +28,8 @@ class Anamnesis(models.Model):
     )
     tipo = models.CharField("tipo", max_length=10, choices=TIPO_CHOICES, default="inicial")
     versao = models.PositiveIntegerField("versão", default=1)
-    payload = models.JSONField("respostas", default=dict, blank=True)
-    transcricao = models.TextField("transcrição do áudio", blank=True)
+    payload = EncryptedJSONField("respostas", default=dict, blank=True)
+    transcricao = EncryptedTextField("transcrição do áudio", blank=True)
     audio = models.FileField("áudio original", upload_to="audios/%Y/%m/", null=True, blank=True)
     status = models.CharField("status", max_length=20, choices=STATUS_CHOICES, default="rascunho")
     criado_em = models.DateTimeField("criado em", default=timezone.now)
@@ -71,8 +72,8 @@ class SessionNote(models.Model):
         "EVA — dor atual (0-10)", null=True, blank=True,
         help_text="Escala visual analógica da dor relatada pelo paciente",
     )
-    payload = models.JSONField("evolução", default=dict, blank=True)
-    ai_sugestao = models.JSONField("sugestão da IA", null=True, blank=True)
+    payload = EncryptedJSONField("evolução", default=dict, blank=True)
+    ai_sugestao = EncryptedJSONField("sugestão da IA", null=True, blank=True)
     plano_base = models.ForeignKey(
         "TreatmentPlan",
         on_delete=models.SET_NULL,
@@ -85,7 +86,7 @@ class SessionNote(models.Model):
         "seguiu o plano", null=True, blank=True,
         help_text="True = executou como proposto; False = desviou/improvisou",
     )
-    justificativa_desvio = models.TextField(
+    justificativa_desvio = EncryptedTextField(
         "justificativa do desvio", blank=True,
         help_text="Obrigatória quando o tratamento realizado difere do plano",
     )
@@ -119,12 +120,12 @@ class TreatmentPlan(models.Model):
     patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name="planos")
     versao = models.PositiveIntegerField("versão", default=1)
     status = models.CharField("status", max_length=20, choices=STATUS_CHOICES, default="proposto")
-    hipotese = models.TextField("hipótese(s) de padrão", blank=True)
-    principio_terapeutico = models.TextField("princípio terapêutico", blank=True)
-    pontos_sugeridos = models.JSONField("pontos e técnicas", default=list, blank=True)
-    objetivos = models.JSONField("objetivos", default=list, blank=True)
-    alertas = models.JSONField("alertas/contraindicações", default=list, blank=True)
-    texto = models.TextField("plano de tratamento", blank=True)
+    hipotese = EncryptedTextField("hipótese(s) de padrão", blank=True)
+    principio_terapeutico = EncryptedTextField("princípio terapêutico", blank=True)
+    pontos_sugeridos = EncryptedJSONField("pontos e técnicas", default=list, blank=True)
+    objetivos = EncryptedJSONField("objetivos", default=list, blank=True)
+    alertas = EncryptedJSONField("alertas/contraindicações", default=list, blank=True)
+    texto = EncryptedTextField("plano de tratamento", blank=True)
     ai_run = models.ForeignKey(
         "AIRun", on_delete=models.SET_NULL, null=True, blank=True, related_name="planos"
     )

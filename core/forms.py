@@ -165,6 +165,11 @@ class BackupSettingsForm(forms.Form):
     ftp_pass = forms.CharField(label="Senha", required=False, widget=forms.PasswordInput(render_value=False))
     ftp_path = forms.CharField(label="Diretório remoto", required=False)
     ftp_tls = forms.BooleanField(label="Usar FTPS (TLS)", required=False)
+    senha_zip = forms.CharField(
+        label="Senha do arquivo .zip (AES-256)", required=False,
+        widget=forms.PasswordInput(render_value=False),
+        help_text="Deixe em branco para manter a atual. Sem senha = zip aberto.",
+    )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -193,7 +198,14 @@ class BackupSettingsForm(forms.Form):
             "ftp_pass": "",
             "ftp_path": Setting.get("BACKUP_FTP_PATH", ""),
             "ftp_tls": Setting.get("BACKUP_FTP_TLS", "") == "1",
+            "senha_zip": "",
         }
+
+    def clean_senha_zip(self):
+        senha = self.cleaned_data.get("senha_zip", "").strip()
+        if senha and len(senha) < 8:
+            raise forms.ValidationError("Use ao menos 8 caracteres.")
+        return senha
 
     def save(self):
         cd = self.cleaned_data
@@ -215,3 +227,5 @@ class BackupSettingsForm(forms.Form):
             Setting.set("BACKUP_FTP_PASS", cd["ftp_pass"], descricao="FTP: senha", sensivel=True)
         Setting.set("BACKUP_FTP_PATH", cd["ftp_path"].strip(), descricao="FTP: diretório remoto")
         Setting.set("BACKUP_FTP_TLS", "1" if cd["ftp_tls"] else "0", descricao="FTP: FTPS")
+        if cd["senha_zip"]:
+            Setting.set("BACKUP_SENHA", cd["senha_zip"], descricao="Senha do backup zip", sensivel=True)

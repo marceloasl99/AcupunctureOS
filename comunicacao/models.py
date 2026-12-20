@@ -1,6 +1,7 @@
 from django.db import models
 from django.utils import timezone
 
+from core.crypto import EncryptedTextField
 from pacientes.models import Patient
 
 
@@ -30,7 +31,7 @@ class Message(models.Model):
     )
     canal = models.CharField("canal", max_length=20, choices=CANAL_CHOICES, default="whatsapp")
     tipo = models.CharField("tipo", max_length=20, choices=TIPO_CHOICES, default="personalizada")
-    corpo = models.TextField("mensagem")
+    corpo = EncryptedTextField("mensagem")
     status = models.CharField("status", max_length=20, choices=STATUS_CHOICES, default="pendente")
     agendado_para = models.DateTimeField("enviar em", null=True, blank=True)
     criado_em = models.DateTimeField("criado em", default=timezone.now)

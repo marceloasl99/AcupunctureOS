@@ -1,6 +1,8 @@
 from django.db import models
 from django.utils import timezone
 
+from core.crypto import EncryptedCharField, EncryptedTextField, idx_telefone
+
 
 class Patient(models.Model):
     SEXO_CHOICES = [
@@ -11,25 +13,29 @@ class Patient(models.Model):
     ]
 
     nome = models.CharField("nome", max_length=200)
-    telefone = models.CharField("telefone (WhatsApp)", max_length=20, unique=True)
-    email = models.EmailField("e-mail", blank=True)
+    telefone = EncryptedCharField("telefone (WhatsApp)", blank=True)
+    telefone_idx = models.CharField(
+        "índice cego do telefone", max_length=64, unique=True,
+        null=True, blank=True,
+    )
+    email = EncryptedCharField("e-mail", blank=True)
     nascimento = models.DateField("data de nascimento", null=True, blank=True)
     sexo = models.CharField("sexo", max_length=1, choices=SEXO_CHOICES, blank=True)
 
-    # Dados para nota fiscal
-    documento = models.CharField(
-        "CPF/CNPJ", max_length=20, blank=True, help_text="Somente números"
+    # Dados para nota fiscal (criptografados — decriptados na hora de emitir)
+    documento = EncryptedCharField(
+        "CPF/CNPJ", blank=True, help_text="Somente números"
     )
-    nome_fiscal = models.CharField(
-        "nome completo / razão social (NF)", max_length=200, blank=True
+    nome_fiscal = EncryptedCharField(
+        "nome completo / razão social (NF)", blank=True
     )
-    cep = models.CharField("CEP", max_length=9, blank=True)
-    endereco = models.CharField("logradouro", max_length=200, blank=True)
-    numero = models.CharField("número", max_length=20, blank=True)
-    complemento = models.CharField("complemento", max_length=100, blank=True)
-    bairro = models.CharField("bairro", max_length=100, blank=True)
-    cidade = models.CharField("cidade", max_length=100, blank=True)
-    uf = models.CharField("UF", max_length=2, blank=True)
+    cep = EncryptedCharField("CEP", blank=True)
+    endereco = EncryptedCharField("logradouro", blank=True)
+    numero = EncryptedCharField("número", blank=True)
+    complemento = EncryptedCharField("complemento", blank=True)
+    bairro = EncryptedCharField("bairro", blank=True)
+    cidade = EncryptedCharField("cidade", blank=True)
+    uf = EncryptedCharField("UF", blank=True)
 
     GESTANTE_CHOICES = [
         ("", "Não informado"),
@@ -44,7 +50,7 @@ class Patient(models.Model):
     )
     usa_anticoagulante = models.BooleanField("usa anticoagulante", default=False)
     tem_marcapasso = models.BooleanField("marcapasso", default=False)
-    alertas_saude = models.TextField(
+    alertas_saude = EncryptedTextField(
         "outros alertas de saúde",
         blank=True,
         help_text="Ex.: alergia a materiais, infecção de pele, cirurgias recentes",
@@ -59,7 +65,7 @@ class Patient(models.Model):
         help_text="Deixe vazio para usar a estimativa automática (insumos + rateio de fixos)",
     )
 
-    observacoes = models.TextField("observações", blank=True)
+    observacoes = EncryptedTextField("observações", blank=True)
     tags = models.CharField("tags", max_length=300, blank=True, help_text="Separadas por vírgula")
     ativo = models.BooleanField("ativo", default=True)
     criado_em = models.DateTimeField("criado em", default=timezone.now)
@@ -76,6 +82,10 @@ class Patient(models.Model):
     def codigo(self):
         """ID legível e único exibido na interface (PAC-0001)."""
         return f"PAC-{self.pk:04d}" if self.pk else "PAC-????"
+
+    def save(self, *args, **kwargs):
+        self.telefone_idx = idx_telefone(self.telefone) or None
+        super().save(*args, **kwargs)
 
     @property
     def idade(self):

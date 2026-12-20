@@ -1,6 +1,7 @@
 from django.db import models
 from django.utils import timezone
 
+from core.crypto import EncryptedCharField, EncryptedTextField
 from agenda.models import Appointment, SessionPackage
 from pacientes.models import Patient
 
@@ -41,7 +42,7 @@ class Transaction(models.Model):
 
     tipo = models.CharField("tipo", max_length=10, choices=TIPO_CHOICES)
     categoria = models.CharField("categoria", max_length=30)
-    descricao = models.CharField("descrição", max_length=300)
+    descricao = EncryptedCharField("descrição", blank=True)
     valor = models.DecimalField("valor (R$)", max_digits=10, decimal_places=2)
     taxa = models.DecimalField(
         "taxa/custo do meio (R$)", max_digits=10, decimal_places=2, default=0
@@ -73,7 +74,7 @@ class Transaction(models.Model):
         blank=True,
         related_name="transacoes",
     )
-    observacoes = models.TextField("observações", blank=True)
+    observacoes = EncryptedTextField("observações", blank=True)
     criado_em = models.DateTimeField("criado em", default=timezone.now)
 
     class Meta:

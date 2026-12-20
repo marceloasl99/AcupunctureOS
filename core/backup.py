@@ -39,6 +39,14 @@ def backup_ativo() -> bool:
     return _setting("BACKUP_ATIVO", "0") == "1"
 
 
+def backup_senha() -> str:
+    """Senha do zip de backup (AES-256). Setting ou env BACKUP_SENHA."""
+    return (
+        _setting("BACKUP_SENHA", "").strip()
+        or os.environ.get("BACKUP_SENHA", "").strip()
+    )
+
+
 def _pg_env():
     db = dj_settings.DATABASES["default"]
     env = dict(os.environ)
@@ -286,9 +294,22 @@ def run_backup(incluir_media: bool | None = None) -> BackupRun:
             while zip_path.exists():
                 zip_path = BACKUP_DIR / f"acuos-backup-{modo}-{ts}-{n}.zip"
                 n += 1
-            with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
-                for nome, p in partes:
-                    z.write(p, nome)
+            senha = backup_senha()
+            if senha:
+                import pyzipper
+
+                with pyzipper.AESZipFile(
+                    zip_path, "w",
+                    compression=pyzipper.ZIP_DEFLATED,
+                    encryption=pyzipper.WZ_AES,
+                ) as z:
+                    z.pwd = senha.encode("utf-8")
+                    for nome, p in partes:
+                        z.write(p, nome)
+            else:
+                with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
+                    for nome, p in partes:
+                        z.write(p, nome)
 
         tamanho_mb = zip_path.stat().st_size / 1_048_576
         run.arquivo = zip_path.name
@@ -404,8 +425,26 @@ def _executar_restore(origem: BackupRun):
     db, env = _pg_env()
     with tempfile.TemporaryDirectory(prefix="restore_", dir=str(BACKUP_DIR)) as tmp:
         work = Path(tmp)
-        with zipfile.ZipFile(zip_path) as z:
-            z.extractall(work)
+        senha = backup_senha()
+        try:
+            if senha:
+                import pyzipper
+
+                with pyzipper.AESZipFile(zip_path) as z:
+                    z.pwd = senha.encode("utf-8")
+                    z.extractall(work)
+            else:
+                with zipfile.ZipFile(zip_path) as z:
+                    z.extractall(work)
+        except Exception as e:
+            msg = str(e).lower()
+            if ("password" in msg or "encrypt" in msg
+                    or not zipfile.is_zipfile(zip_path)):
+                raise RuntimeError(
+                    "Backup criptografado e senha incorreta/ausente — "
+                    "verifique a senha do backup (Ajustes → 💾 Backup)"
+                ) from e
+            raise
 
         dump_gz = work / "dump.sql.gz"
         if not dump_gz.exists():
