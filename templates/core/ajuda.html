@@ -38,6 +38,7 @@
   <a href="#fiscal">Fiscal</a>
   <a href="#estoque">Estoque e custos</a>
   <a href="#mensagens">Mensagens</a>
+  <a href="#backup">Backup</a>
   <a href="#ajustes">Ajustes</a>
   <a href="#seguranca">Segurança e LGPD</a>
 </nav>
@@ -237,15 +238,113 @@
   </ul>
 </div>
 
+<div class="ajuda-sec" id="backup">
+  <h5>💾 Backup e restauração</h5>
+  <p>O backup está em <strong>Ajustes → 💾 Backup</strong>. Ele gera um arquivo
+  <code>.zip</code> contendo o <strong>dump completo do banco de dados</strong>
+  (pacientes, agenda, prontuário, planos de tratamento, anamnese, sessões,
+  financeiro, fiscal, estoque, configurações — tudo) e, opcionalmente, os
+  <strong>arquivos de mídia</strong> (PDFs de recibos, imagens). Os modelos de
+  IA (Whisper, ~140 MB) <strong>nunca</strong> entram — são rebaixados
+  automaticamente se necessário.</p>
+
+  <h6>Os dois tipos de backup</h6>
+  <p>Na configuração há dois cartões para escolher o tipo:</p>
+  <ul>
+    <li><strong>🗄️ Completo</strong> — banco + arquivos de mídia. Use para o backup
+    principal (FTP ou local). Tamanho estimado aparece no cartão (~50 KB hoje,
+    cresce conforme o uso — o número é medido do último backup real gerado).</li>
+    <li><strong>📄 Simples</strong> — só os dados do banco, sem mídia. Arquivo de
+    ~40 KB, <strong>recomendado para envio por e-mail</strong> (limite típico de
+    ~25 MB). Restaura o sistema por completo — só não traz PDFs/imagens.</li>
+  </ul>
+  <p class="text-muted small">O tamanho estimado em cada cartão é dinâmico: usa o
+  último backup real daquele tipo (ou estima pelos volumes atuais do banco e da
+  mídia). O rodapé mostra os volumes de hoje — banco e mídia em MB.</p>
+
+  <h6>Backup automático</h6>
+  <ul>
+    <li>Interruptor <strong>"Ativar backup automático"</strong> — desligado, nada roda sozinho.</li>
+    <li><strong>Frequência</strong>: Diário ou Semanal (domingo).</li>
+    <li><strong>Horário</strong>: hora do dia (minuto fixo :17, fora do pico).</li>
+    <li><strong>Retenção</strong>: "Manter backups diários por N dias" (padrão 30).
+    A política completa: <em>todos</em> os backups dos últimos N dias ficam no
+    servidor; backups mais antigos têm <strong>1 por mês</strong> guardado como
+    arquivo histórico (tag "mensal" no histórico). O backup mais recente
+    <strong>nunca</strong> é apagado. Ex.: daqui 1 ano, o servidor terá ~30 diários
+    recentes + 12 mensais.</li>
+    <li><strong>Tipo de backup</strong>: define se o agendado gera completo ou simples.</li>
+    <li>Quando ativo, aparece <strong>"⏰ Próximo backup: …"</strong> com a data/hora exata da próxima execução.</li>
+  </ul>
+
+  <h6>Backup manual</h6>
+  <ul>
+    <li>Select <strong>Completo/Simples</strong> + botão <strong>"⬇️ Gerar backup agora"</strong> — gera na hora, ignorando a configuração de tipo (útil para um backup pontual).</li>
+    <li>O arquivo fica salvo no servidor e aparece no <strong>histórico</strong> com botão <strong>⬇</strong> para download.</li>
+  </ul>
+
+  <h6>Envio para fora do servidor (destinos)</h6>
+  <p>Dois destinos independentes, ligáveis por interruptor — <strong>pode usar os dois ao mesmo tempo</strong>:</p>
+  <ul>
+    <li><strong>✉️ E-mail</strong> — anexa o .zip ao e-mail. Use o tipo <strong>Simples</strong>
+    (~40 KB) para garantir que passe no limite de anexo (~25 MB no Gmail/Outlook).
+    O servidor já tem Postfix local configurado; para enviar a Gmail/Outlook use
+    senha de app SMTP. Botão <strong>"Testar e-mail"</strong> dispara uma mensagem
+    de teste na hora (usa a configuração <em>salva</em>).</li>
+    <li><strong>🔌 FTP/FTPS</strong> — servidor, porta (21 ou 990 p/ FTPS), usuário,
+    senha, diretório remoto e opção TLS. Serve qualquer hospedagem com FTP —
+    inclusive FTP→Google Drive/OneDrive via rclone. Sem limite de tamanho como o
+    e-mail. Botão <strong>"Testar FTP"</strong> conecta e lista o diretório sem enviar nada.</li>
+    <li>Senha do FTP em branco ao salvar <strong>mantém a senha atual</strong>.</li>
+  </ul>
+  <div class="alert alert-warning small">
+    <strong>⚠️ LGPD:</strong> o backup contém <strong>todos os dados de pacientes</strong> e
+    <strong>não é criptografado</strong>. Prefira FTPS ou e-mail para destino seguro e
+    mantenha as credenciais fortes. Considere também guardar cópia em local seguro.
+  </div>
+
+  <h6>Histórico de backups</h6>
+  <p>Tabela com as últimas 10 execuções. Colunas:</p>
+  <ul>
+    <li><strong>Tipo</strong>: badges <span class="badge bg-primary">completo</span>,
+    <span class="badge bg-info text-dark">simples</span>,
+    <span class="badge bg-secondary">mensal</span> (arquivo de longo prazo),
+    <span class="badge bg-warning text-dark">restore</span> (restauração executada).</li>
+    <li><strong>Status</strong>: ok / erro / em andamento.</li>
+    <li><strong>Destinos</strong>: badges de para onde o arquivo foi —
+    ✉️ e-mail, FTP, local — verdes se enviou, vermelhos se falhou (o motivo aparece ao passar o mouse).</li>
+    <li>Backups <strong>antigos</strong> (anteriores à correção dos modelos Whisper)
+    podem mostrar ~127 MB — são válidos e restauráveis normalmente.</li>
+  </ul>
+
+  <h6>Restauração (↩️)</h6>
+  <ol>
+    <li>Na linha do backup desejado (só os <strong>concluídos</strong>), clique no botão <strong>↩️</strong>.</li>
+    <li>Um aviso vermelho explica que <strong>todos os dados atuais serão substituídos</strong> — para confirmar, digite <code>RESTAURAR</code>.</li>
+    <li>A restauração roda <strong>em segundo plano</strong> (pode levar alguns minutos em bases maiores). Um aviso amarelo aparece enquanto isso — <strong>evite usar o sistema</strong> durante o processo.</li>
+    <li>O que acontece: conexões ativas são encerradas → dump é reaplicado no banco
+    (inclui <code>DROP IF EXISTS</code>, então substitui tudo) → mídia é extraída →
+    <strong>migrations pendentes rodam automaticamente</strong> (caso o backup seja de
+    uma versão mais antiga do sistema) → resultado registrado no histórico.</li>
+    <li>Durante o restore, registros de andamento são controlados por marker fora do
+    banco (já que o próprio banco está sendo substituído) — se o servidor cair no meio,
+    o marker expira sozinho em 1h.</li>
+  </ol>
+  <p class="text-muted small"><strong>Dica:</strong> para testar restauração sem risco,
+  restaure num ambiente separado (ou aceite que o backup de hoje restaura os mesmos dados).
+  O botão ↩️ só aparece em backups do tipo <em>backup</em> concluídos — nunca em restores.</p>
+</div>
+
 <div class="ajuda-sec" id="ajustes">
   <h5>⚙️ Ajustes</h5>
-  <p>Cinco abas:</p>
+  <p>Seis abas:</p>
   <ul>
     <li><strong>🤖 Provedor de IA</strong> — credenciais, múltiplas chaves, modelos, testes, ativar/excluir (ver seção IA).</li>
     <li><strong>🎙️ Transcrição</strong> — provedor de áudio (Groq/Whisper local), retenção de áudios.</li>
     <li><strong>💬 WhatsApp do escritório</strong> — número, nome de exibição, assinatura e modelos de mensagem.</li>
     <li><strong>📅 Preferências</strong> — nome do consultório, duração de sessão, grade da agenda,
       dias para sugerir retorno, imposto provisionado.</li>
+    <li><strong>💾 Backup</strong> — backups automáticos/manuais, envio por e-mail/FTP, restauração (ver seção Backup).</li>
     <li><strong>📊 Consumo e logs de IA</strong> — histórico de chamadas, tokens, custo estimado, erros.</li>
   </ul>
 </div>
@@ -258,7 +357,7 @@
     <li>Todo uso de IA fica registrado (log de auditoria com decisão do profissional).</li>
     <li>Áudios brutos podem ser apagados automaticamente após transcrição (configurável).</li>
     <li>Termo de consentimento LGPD é gerado na ficha do paciente.</li>
-    <li>Backup: automático (diário/semanal) e manual em <strong>Ajustes → 💾 Backup</strong>, com envio opcional por e-mail ou FTP e restauração pelo histórico (botão ↩️ — substitui todos os dados, exige confirmação).</li>
+    <li>Backup automático e manual em <strong>Ajustes → 💾 Backup</strong> — retenção de 30 dias + 1/mês, envio por e-mail/FTP, restauração pelo histórico (ver seção Backup).</li>
   </ul>
 </div>
 
