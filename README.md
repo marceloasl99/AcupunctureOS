@@ -127,6 +127,7 @@ A tela inicial responde *"o que preciso fazer agora?"*:
 - **Banner de atendimento aberto** — aviso no topo quando há sessão em aberto, com opção de encerrar.
 - **Lembretes para amanhã** — consultas do dia seguinte com botão 💬 que abre o WhatsApp com a mensagem pronta.
 - **Barra lateral** (em todas as telas) — widgets: consultas de hoje, total a receber, **pacientes para reativar** (sem sessão há `RETORNO_DIAS`, padrão 30, com link wa.me), pacotes acabando (≤2 sessões), **estoque para repor** e resumo geral.
+- **Indicadores de processamento** — badges "🤖 IA processando…" (roxo) e "🎙️ Whisper transcrevendo…" (âmbar) acendem no menu enquanto tasks rodam no worker, atualizados a cada 3s.
 
 ### 📅 4.2 Agenda (`/agenda/`)
 
@@ -204,7 +205,9 @@ Caixa retrátil na anamnese e no atendimento:
 - Plano vigente: hipóteses MTC, princípio de tratamento, pontos com justificativa e alertas.
 - Decisão do profissional: **seguiu o plano** / **ajustou** / **improvisou** (justificativa obrigatória nos dois últimos).
 - Após cada sessão, a IA propõe ajuste do plano — só vale após aprovação.
+- **Revisão do plano:** botões **Aprovar** (direto) e **Pedir ajustes à IA** (campo de instruções → a IA reescreve e gera `versao+1`, mantendo a anterior para comparação). Respostas fora do schema JSON são registradas como erro em vez de gerar plano vazio.
 - Todo plano passa por **assinatura humana**.
+- **Manual de uso:** página **❓ Ajuda** (`/ajuda/`) no menu — guia detalhado de cada tela e recurso.
 
 ### 💵 4.5 Financeiro (`/financeiro/`)
 
@@ -399,11 +402,18 @@ docker stats                                        # consumo de recursos
 
 ### 💾 Backup
 
-```bash
-# Exemplo: dump diário criptografado → Backblaze B2
-docker compose exec db pg_dump -U acuos acuos | gzip | age -r <chave> > backup-$(date +%F).sql.gz.age
-# + enviar ao B2 e testar restore periodicamente
-```
+Backup **automático e manual** integrado (Ajustes → 💾 Backup):
+
+- **Conteúdo:** dump completo do Postgres (`dump.sql.gz`, schema + dados) + arquivos de mídia/áudios (`media.tar.gz`), empacotados em `acuos-backup-<data>.zip`
+- **Manual:** botão "Gerar backup agora" — o `.zip` fica disponível para download na própria aba
+- **Automático:** agendamento via django-q — diário ou semanal na hora configurada (padrão: diário às 03:17, fora do pico)
+- **Destinos externos (opcionais, combináveis):**
+  - **E-mail** — anexo do `.zip` via SMTP (Postfix local ou Gmail/Outlook com app password)
+  - **FTP/FTPS** — upload para qualquer servidor FTP (ex.: hospedagem compartilhada, FTP do Google Drive via rclone na ponta)
+- **Retenção local:** mantém os últimos N backups (padrão 14) no volume `backups` — os antigos são apagados automaticamente
+- **Histórico:** cada execução registra status, tamanho, destinos e erro (se houver) na aba Backup
+
+⚠️ **Importante:** backup local no mesmo servidor não protege contra perda do servidor — configure **pelo menos um destino externo** (e-mail ou FTP). E-mails têm limite de anexo (~25 MB no Gmail) — para backups grandes prefira FTP ou reduza o intervalo de retenção.
 
 🎯 **RPO alvo:** diário · **RTO alvo:** < 1h · testar restore antes de confiar.
 

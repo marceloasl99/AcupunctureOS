@@ -8,13 +8,15 @@ class ProntuarioConfig(AppConfig):
     def ready(self):
         # Verifica a cada 15 min se há atendimento aberto sem acesso há 2h+
         try:
+            from django_q.models import Schedule
             from django_q.tasks import schedule
 
+            Schedule.objects.filter(name="encerrar_atendimentos").delete()
             schedule(
                 "prontuario.tasks.encerrar_inativos",
-                "*/15 * * * *",
+                schedule_type=Schedule.MINUTES,
+                minutes=15,
                 name="encerrar_atendimentos",
-                repeats=15,
             )
         except Exception:  # noqa: BLE001
             pass  # banco pode ainda não existir (migrate inicial)

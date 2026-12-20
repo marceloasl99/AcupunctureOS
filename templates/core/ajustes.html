@@ -89,6 +89,7 @@
   <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-whatsapp" type="button">💬 WhatsApp do escritório</button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-prefs" type="button">📅 Preferências</button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-logs" type="button">📊 Consumo e logs de IA</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-backup" type="button">💾 Backup</button></li>
 </ul>
 
 <div class="tab-content">
@@ -547,6 +548,121 @@
                 {% endfor %}
               </tbody>
             </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ================= BACKUP ================= #}
+  <div class="tab-pane fade" id="tab-backup">
+    <div class="row g-3">
+      <div class="col-lg-7">
+        <div class="card mb-4">
+          <div class="aj-card-head"><span class="dot" style="background:#0ea5e9"></span>Backup manual</div>
+          <div class="card-body">
+            <p class="text-muted small">Gera agora um <code>.zip</code> com o <strong>dump completo do banco</strong>
+            (pacientes, agenda, prontuário, planos, fiscal, financeiro, estoque — tudo) + arquivos de mídia.
+            O arquivo fica salvo no servidor e pode ser baixado ou enviado aos destinos configurados abaixo.</p>
+            <form method="post" action="{% url 'backup_gerar' %}">
+              {% csrf_token %}
+              <button class="btn btn-primary">⬇️ Gerar backup agora</button>
+            </form>
+            {% with ultimo=backup_runs.0 %}
+            {% if ultimo %}
+            <div class="mt-3 small">
+              <strong>Último backup:</strong>
+              {{ ultimo.criado_em|date:"d/m/Y H:i" }} —
+              {% if ultimo.status == 'concluido' %}
+                <span class="badge bg-success">concluído</span>
+              {% elif ultimo.status == 'erro' %}
+                <span class="badge bg-danger">erro</span>
+              {% else %}
+                <span class="badge bg-warning text-dark">em andamento</span>
+              {% endif %}
+              {% if ultimo.tamanho_mb %}{{ ultimo.tamanho_mb }} MB{% endif %}
+              {% if ultimo.arquivo %}
+                <a class="btn btn-sm btn-outline-primary ms-2" href="{% url 'backup_download' ultimo.pk %}">Baixar {{ ultimo.arquivo }}</a>
+              {% endif %}
+              {% if ultimo.erro %}<div class="text-danger mt-1">{{ ultimo.erro }}</div>{% endif %}
+            </div>
+            {% endif %}
+            {% endwith %}
+          </div>
+        </div>
+
+        <div class="card mb-4">
+          <div class="aj-card-head"><span class="dot" style="background:#10b981"></span>Histórico de backups</span></div>
+          <div class="card-body p-0">
+            <table class="table table-sm table-hover mb-0">
+              <thead class="table-light"><tr><th>Data</th><th>Arquivo</th><th>Tamanho</th><th>Status</th><th>Destinos</th><th></th></tr></thead>
+              <tbody>
+                {% for b in backup_runs %}
+                <tr>
+                  <td class="text-nowrap">{{ b.criado_em|date:"d/m/Y H:i" }}</td>
+                  <td><code class="small">{{ b.arquivo|default:"—" }}</code></td>
+                  <td>{{ b.tamanho_mb|floatformat:1 }} MB</td>
+                  <td>
+                    {% if b.status == 'concluido' %}<span class="badge bg-success">ok</span>
+                    {% elif b.status == 'erro' %}<span class="badge bg-danger">erro</span>
+                    {% else %}<span class="badge bg-warning text-dark">…</span>{% endif %}
+                  </td>
+                  <td class="small text-muted">{{ b.destinos|default:"—" }}</td>
+                  <td class="text-end">
+                    {% if b.arquivo %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'backup_download' b.pk %}">⬇</a>{% endif %}
+                  </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-muted p-3">Nenhum backup executado ainda.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="card mb-4">
+          <div class="aj-card-head"><span class="dot" style="background:#8b5cf6"></span>Backup automático</div>
+          <div class="card-body">
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="acao" value="salvar">
+              <div class="aj-field">
+                {% for field in form %}
+                  {% if field.field.grupo == "backup" %}
+                  <div class="row mb-3">
+                    <label class="col-sm-5 col-form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    <div class="col-sm-7">
+                      {{ field }}
+                      {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                      {% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                    </div>
+                  </div>
+                  {% endif %}
+                {% endfor %}
+              </div>
+              <button type="submit" class="btn btn-primary">Salvar backup</button>
+              {% if backup_ativo %}
+                <span class="badge bg-success ms-2">agendamento ativo — {{ backup_frequencia }} às {{ backup_hora }}h</span>
+              {% else %}
+                <span class="badge bg-secondary ms-2">desativado</span>
+              {% endif %}
+            </form>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="aj-card-head"><span class="dot" style="background:#f59e0b"></span>💡 Como deixar à prova de falhas</div>
+          <div class="card-body small">
+            <ul class="mb-0">
+              <li><strong>3-2-1:</strong> 3 cópias, 2 mídias, 1 fora do servidor → use <strong>e-mail</strong> ou <strong>FTP</strong> como destino externo.</li>
+              <li><strong>E-mail:</strong> funciona já (Postfix local). Envie para um Gmail/Outlook seu — o anexo sai em até ~25 MB; acima disso prefira FTP.</li>
+              <li><strong>FTP/FTPS:</strong> qualquer hospedagem com FTP serve (Hostinger, Locaweb…). Prefira FTPS (porta 990 ou TLS na 21).</li>
+              <li><strong>Nuvem:</strong> sem cliente pronto, mas você pode montar FTP→Google Drive via rclone no próprio servidor depois.</li>
+              <li><strong>⚠️ Segurança:</strong> o backup contém <strong>todos os dados de pacientes</strong> (LGPD). Mantenha a senha do FTP forte e o e-mail de destino seguro. O zip não é criptografado — para sigilo extra, guarde também cópia em local seguro.</li>
+              <li><strong>Teste de restauração:</strong> para restaurar, suba um Postgres limpo e rode <code>pg_restore/psql &lt; dump.sql</code> (dentro do zip vem <code>dump.sql.gz</code>).</li>
+            </ul>
           </div>
         </div>
       </div>

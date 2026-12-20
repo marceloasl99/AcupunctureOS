@@ -12,13 +12,15 @@ class IaConfig(AppConfig):
     def ready(self):
         # Expurgo diário de áudios brutos já processados (retenção configurável)
         try:
+            from django_q.models import Schedule
             from django_q.tasks import schedule
 
+            Schedule.objects.filter(name="purgar_audios").delete()
             schedule(
                 "ia.services.purgar_audios_antigos",
-                "0 3 * * *",
+                schedule_type=Schedule.CRON,
+                cron="0 3 * * *",
                 name="purgar_audios",
-                repeats=24 * 60,  # diário, em minutos
             )
         except Exception as e:  # noqa: BLE001
             # banco pode ainda não existir (migrate inicial)

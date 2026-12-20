@@ -11,3 +11,4 @@ faster-whisper>=1.1,<2
 av>=11,<19
 reportlab>=4.0
 segno>=1.6
+croniter>=2,<7

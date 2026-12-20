@@ -39,6 +39,7 @@ services:
       - "8000:8000"
     volumes:
       - media:/app/media
+      - backups:/app/backups
     logging:
       driver: json-file
       options:
@@ -57,6 +58,7 @@ services:
     command: python manage.py qcluster
     volumes:
       - media:/app/media
+      - backups:/app/backups
     deploy:
       resources:
         limits:
@@ -70,3 +72,4 @@ services:
 volumes:
   pgdata:
   media:
+  backups:

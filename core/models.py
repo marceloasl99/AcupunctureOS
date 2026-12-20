@@ -30,3 +30,27 @@ class Setting(models.Model):
             defaults={"valor": valor, "descricao": descricao, "sensivel": sensivel},
         )
         return obj
+
+
+class BackupRun(models.Model):
+    STATUS_CHOICES = [
+        ("rodando", "Em andamento"),
+        ("concluido", "Concluído"),
+        ("erro", "Erro"),
+    ]
+
+    status = models.CharField("status", max_length=12, choices=STATUS_CHOICES, default="rodando")
+    arquivo = models.CharField("arquivo", max_length=255, blank=True)
+    tamanho_mb = models.FloatField("tamanho (MB)", default=0)
+    destinos = models.CharField("destinos", max_length=500, blank=True)
+    erro = models.TextField("erro", blank=True)
+    criado_em = models.DateTimeField("iniciado em", auto_now_add=True)
+    concluido_em = models.DateTimeField("concluído em", null=True, blank=True)
+
+    class Meta:
+        ordering = ["-criado_em"]
+        verbose_name = "execução de backup"
+        verbose_name_plural = "execuções de backup"
+
+    def __str__(self):
+        return f"Backup {self.criado_em:%d/%m %H:%M} — {self.get_status_display()}"

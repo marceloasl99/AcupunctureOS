@@ -6,5 +6,7 @@ urlpatterns = [
     path("", views.dashboard, name="dashboard"),
     path("ajustes/", views.ajustes, name="ajustes"),
     path("ajuda/", views.ajuda, name="ajuda"),
+    path("backup/gerar/", views.backup_gerar, name="backup_gerar"),
+    path("backup/<int:pk>/download/", views.backup_download, name="backup_download"),
     path("status-processamento/", views.processamento_status, name="processamento_status"),
 ]

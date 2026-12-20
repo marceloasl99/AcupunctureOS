@@ -4,7 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q, Sum
 from django.http import JsonResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from agenda.models import Appointment
@@ -13,7 +13,7 @@ from pacientes.models import Patient
 from prontuario.models import AIRun, Anamnesis
 
 from .forms import KNOWN_SETTINGS, SettingsForm
-from .models import Setting
+from .models import BackupRun, Setting
 
 
 def _semana_consultas():
@@ -331,6 +331,9 @@ def ajustes(request):
         form = SettingsForm(request.POST)
         if form.is_valid():
             form.save()
+            from .backup import sincronizar_agendamento
+
+            sincronizar_agendamento()
             messages.success(request, "Configurações salvas.")
             return redirect("ajustes")
     elif request.method == "GET" or acao != "salvar":
@@ -417,8 +420,46 @@ def ajustes(request):
         "media_mb": round(media_bytes / 1_048_576, 1),
         "audio_count": audio_count,
         "audio_mb": round(audio_bytes / 1_048_576, 1),
+        "backup_runs": BackupRun.objects.all()[:10],
+        "backup_ativo": Setting.get("BACKUP_ATIVO", "0") == "1",
+        "backup_frequencia": Setting.get("BACKUP_FREQ", "diario"),
+        "backup_hora": Setting.get("BACKUP_HORA", "3"),
+        "backup_retencao": Setting.get("BACKUP_RETENCAO", "14"),
+        "backup_email": Setting.get("BACKUP_EMAIL", "0") == "1",
+        "backup_ftp_host": Setting.get("BACKUP_FTP_HOST", ""),
     }
     return render(request, "core/ajustes.html", context)
+
+
+@login_required
+def backup_gerar(request):
+    """Gera backup manual agora (síncrono) e volta para os Ajustes."""
+    from .backup import run_backup
+
+    run = run_backup()
+    if run.status == "concluido":
+        messages.success(
+            request,
+            f"Backup gerado: {run.arquivo} ({run.tamanho_mb} MB) — {run.destinos}.",
+        )
+    else:
+        messages.error(request, f"Backup falhou: {run.erro}")
+    return redirect("ajustes")
+
+
+@login_required
+def backup_download(request, pk):
+    """Baixa o arquivo .zip de uma execução de backup."""
+    from django.http import FileResponse
+
+    from .backup import BACKUP_DIR
+
+    run = get_object_or_404(BackupRun, pk=pk)
+    path = BACKUP_DIR / run.arquivo
+    if not path.exists():
+        messages.error(request, "Arquivo de backup não encontrado no servidor.")
+        return redirect("ajustes")
+    return FileResponse(open(path, "rb"), as_attachment=True, filename=run.arquivo)
 
 
 @login_required

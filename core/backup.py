@@ -1,0 +1,266 @@
+"""Backup do sistema: dump do Postgres + arquivos de mídia.
+
+Gera um .zip em /app/backups (volume persistente), aplica retenção local e
+distribui para os destinos configurados (e-mail via SMTP local, FTP/FTPS via
+ftplib). Agendado via django-q conforme BACKUP_FREQ/BACKUP_HORA.
+"""
+
+import ftplib
+import gzip
+import io
+import logging
+import os
+import shutil
+import subprocess
+import tempfile
+import zipfile
+from pathlib import Path
+
+from django.conf import settings as dj_settings
+from django.core.mail import EmailMessage, get_connection
+from django.utils import timezone
+
+from .models import BackupRun, Setting
+
+logger = logging.getLogger(__name__)
+
+BACKUP_DIR = Path(os.environ.get("BACKUP_DIR", "/app/backups"))
+MEDIA_DIR = Path(dj_settings.MEDIA_ROOT)
+
+CRON_NAMES = "backup_site"
+
+
+def _setting(chave, default=""):
+    return Setting.get(chave, default)
+
+
+def backup_ativo() -> bool:
+    return _setting("BACKUP_ATIVO", "0") == "1"
+
+
+def _pg_env():
+    db = dj_settings.DATABASES["default"]
+    env = dict(os.environ)
+    env["PGPASSWORD"] = db.get("PASSWORD") or ""
+    return db, env
+
+
+def _dump_postgres(dest: Path):
+    """pg_dump completo (schema + dados) compactado em gzip."""
+    db, env = _pg_env()
+    sql_path = dest / "dump.sql"
+    with open(sql_path, "wb") as f:
+        subprocess.run(
+            [
+                "pg_dump",
+                "-h", db["HOST"],
+                "-p", str(db["PORT"] or 5432),
+                "-U", db["USER"],
+                "-d", db["NAME"],
+                "--no-owner",
+                "--clean",
+                "--if-exists",
+            ],
+            stdout=f,
+            stderr=subprocess.PIPE,
+            env=env,
+            check=True,
+        )
+    gz_path = dest / "dump.sql.gz"
+    with open(sql_path, "rb") as src, gzip.open(gz_path, "wb") as dst:
+        shutil.copyfileobj(src, dst)
+    sql_path.unlink()
+    return gz_path
+
+
+def _pack_media(dest: Path):
+    """Compacta /app/media (áudios, uploads) em tar.gz."""
+    if not MEDIA_DIR.exists():
+        return None
+    out = dest / "media.tar.gz"
+    shutil.make_archive(str(dest / "media"), "gztar", root_dir=str(MEDIA_DIR.parent), base_dir=MEDIA_DIR.name)
+    return out
+
+
+def _enviar_email(anexo_path: Path, tamanho_mb: float):
+    destino = _setting("BACKUP_EMAIL_PARA", "").strip()
+    if not destino:
+        return False, "BACKUP_EMAIL_PARA vazio"
+    try:
+        port = int(_setting("EMAIL_PORT", "25") or 25)
+    except ValueError:
+        port = 25
+    conn = get_connection(
+        host=_setting("EMAIL_HOST", "172.18.0.1"),
+        port=port,
+        username=_setting("EMAIL_HOST_USER", "") or None,
+        password=_setting("EMAIL_HOST_PASSWORD", "") or None,
+        use_tls=_setting("EMAIL_USE_TLS", "") == "1",
+        fail_silently=False,
+    )
+    msg = EmailMessage(
+        subject=f"AcupunctureOS — backup {timezone.now():%d/%m/%Y %H:%M}",
+        body=(
+            f"Backup automático do AcupunctureOS.\n\n"
+            f"Arquivo: {anexo_path.name}\nTamanho: {tamanho_mb:.1f} MB\n"
+            f"Contém: dump completo do banco (pacientes, agenda, prontuário, "
+            f"fiscal, financeiro) + arquivos de mídia.\n\n"
+            f"Para restaurar: ver seção 'Backup' nos Ajustes / README."
+        ),
+        from_email=_setting("EMAIL_FROM", "") or None,
+        to=[destino],
+        connection=conn,
+    )
+    msg.attach(
+        anexo_path.name,
+        anexo_path.read_bytes(),
+        "application/zip",
+    )
+    msg.send(fail_silently=False)
+    return True, "enviado"
+
+
+def _enviar_ftp(anexo_path: Path):
+    host = _setting("BACKUP_FTP_HOST", "").strip()
+    if not host:
+        return False, "BACKUP_FTP_HOST vazio"
+    user = _setting("BACKUP_FTP_USER", "")
+    password = _setting("BACKUP_FTP_PASS", "")
+    path = _setting("BACKUP_FTP_PATH", "/").strip() or "/"
+    try:
+        port = int(_setting("BACKUP_FTP_PORT", "21") or 21)
+    except ValueError:
+        port = 21
+    use_tls = _setting("BACKUP_FTP_TLS", "") == "1"
+
+    ftp_cls = ftplib.FTP_TLS if use_tls else ftplib.FTP
+    ftp = ftp_cls()
+    try:
+        ftp.connect(host, port, timeout=30)
+        if use_tls:
+            ftp.prot_p()
+        ftp.login(user, password)
+        # garante diretório remoto
+        try:
+            ftp.cwd(path)
+        except ftplib.error_perm:
+            partes = [p for p in path.split("/") if p]
+            for p in partes:
+                try:
+                    ftp.mkd(p)
+                except ftplib.error_perm:
+                    pass
+                ftp.cwd(p)
+        with open(anexo_path, "rb") as f:
+            ftp.storbinary(f"STOR {anexo_path.name}", f)
+        return True, f"enviado para ftp://{host}{path}"
+    finally:
+        try:
+            ftp.quit()
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def _aplicar_retencao(manter: int):
+    zips = sorted(BACKUP_DIR.glob("acuos-backup-*.zip"), key=lambda p: p.stat().st_mtime)
+    for antigo in zips[: max(0, len(zips) - manter)]:
+        try:
+            antigo.unlink()
+        except OSError:
+            pass
+
+
+def run_backup() -> BackupRun:
+    """Executa o backup completo. Retorna o BackupRun registrado."""
+    BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+    run = BackupRun.objects.create(status="rodando")
+    destinos = []
+    try:
+        ts = timezone.now().strftime("%Y%m%d-%H%M%S")
+        with tempfile.TemporaryDirectory(prefix="bkp_", dir=str(BACKUP_DIR)) as tmp:
+            work = Path(tmp)
+            dump = _dump_postgres(work)
+            partes = [(dump.name, dump)]
+            if _setting("BACKUP_INCLUIR_MEDIA", "1") == "1":
+                media = _pack_media(work)
+                if media:
+                    partes.append((media.name, media))
+            zip_path = BACKUP_DIR / f"acuos-backup-{ts}.zip"
+            with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
+                for nome, p in partes:
+                    z.write(p, nome)
+
+        tamanho_mb = zip_path.stat().st_size / 1_048_576
+        run.arquivo = zip_path.name
+        run.tamanho_mb = round(tamanho_mb, 2)
+
+        # distribuição
+        if _setting("BACKUP_EMAIL", "0") == "1":
+            try:
+                ok, det = _enviar_email(zip_path, tamanho_mb)
+                destinos.append(f"email:{det}")
+            except Exception as e:  # noqa: BLE001
+                destinos.append(f"email:ERRO {str(e)[:150]}")
+        if _setting("BACKUP_FTP_HOST", ""):
+            try:
+                ok, det = _enviar_ftp(zip_path)
+                destinos.append(f"ftp:{det}")
+            except Exception as e:  # noqa: BLE001
+                destinos.append(f"ftp:ERRO {str(e)[:150]}")
+
+        run.destinos = ", ".join(destinos) or "somente local"
+        try:
+            manter = int(_setting("BACKUP_RETENCAO", "14") or 14)
+        except ValueError:
+            manter = 14
+        _aplicar_retencao(manter)
+
+        run.status = "concluido"
+        run.concluido_em = timezone.now()
+        run.save()
+        return run
+    except Exception as e:  # noqa: BLE001
+        logger.exception("Backup falhou")
+        run.status = "erro"
+        run.erro = str(e)[:500]
+        run.concluido_em = timezone.now()
+        run.destinos = ", ".join(destinos) or "—"
+        run.save()
+        return run
+
+
+def backup_agendado():
+    """Task django-q: roda o backup (chamada pelo agendamento)."""
+    if not backup_ativo():
+        logger.info("Backup agendado ignorado: BACKUP_ATIVO != 1")
+        return None
+    return run_backup().pk
+
+
+def sincronizar_agendamento():
+    """Cria/atualiza/remove o Schedule do django-q conforme os ajustes."""
+    from django_q.models import Schedule
+    from django_q.tasks import schedule as q_schedule
+
+    Schedule.objects.filter(name=CRON_NAMES).delete()
+    if not backup_ativo():
+        return
+    freq = _setting("BACKUP_FREQ", "diario")
+    try:
+        hora = int(_setting("BACKUP_HORA", "3") or 3)
+    except ValueError:
+        hora = 3
+    hora = max(0, min(23, hora))
+    minuto = 17  # minuto fixo fora do pico
+    cron = f"{minuto} {hora} * * *" if freq == "diario" else f"{minuto} {hora} * * 0"
+    q_schedule(
+        "core.backup.backup_agendado",
+        schedule_type=Schedule.CRON,
+        cron=cron,
+        name=CRON_NAMES,
+    )
+    logger.info("Backup agendado: cron=%s", cron)
+
+
+def backup_dir_tem_arquivos() -> bool:
+    return BACKUP_DIR.exists() and any(BACKUP_DIR.glob("acuos-backup-*.zip"))

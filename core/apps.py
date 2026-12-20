@@ -11,6 +11,11 @@ class CoreConfig(AppConfig):
         import sys
 
         if "qcluster" in sys.argv:
+            from .backup import sincronizar_agendamento
             from .processamento import zerar_tudo
 
             zerar_tudo()
+            try:
+                sincronizar_agendamento()
+            except Exception:
+                pass

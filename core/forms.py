@@ -44,6 +44,20 @@ KNOWN_SETTINGS = [
     ("AGENDA_MOSTRAR_FDS", "Agenda: mostrar sábado/domingo (1=sim, 0=não)", False, "preferencias"),
     ("RETORNO_DIAS", "Reativação: dias sem sessão p/ sugerir retorno", False, "preferencias"),
     ("FINANCEIRO_IMPOSTO_PCT", "Imposto provisionado s/ entradas (%)", False, "preferencias"),
+    # --- Backup ---
+    ("BACKUP_ATIVO", "Backup automático ativo (1=sim, 0=não)", False, "backup"),
+    ("BACKUP_FREQ", "Frequência do backup", False, "backup"),
+    ("BACKUP_HORA", "Hora do backup (0-23)", False, "backup"),
+    ("BACKUP_RETENCAO", "Manter últimos N backups no servidor", False, "backup"),
+    ("BACKUP_INCLUIR_MEDIA", "Incluir arquivos de mídia/áudios (1=sim, 0=não)", False, "backup"),
+    ("BACKUP_EMAIL", "Enviar backup por e-mail (1=sim, 0=não)", False, "backup"),
+    ("BACKUP_EMAIL_PARA", "E-mail de destino do backup", False, "backup"),
+    ("BACKUP_FTP_HOST", "FTP: servidor (ex: ftp.seuservidor.com)", False, "backup"),
+    ("BACKUP_FTP_PORT", "FTP: porta (padrão 21)", False, "backup"),
+    ("BACKUP_FTP_USER", "FTP: usuário", False, "backup"),
+    ("BACKUP_FTP_PASS", "FTP: senha", True, "backup"),
+    ("BACKUP_FTP_PATH", "FTP: diretório remoto (ex: /backups)", False, "backup"),
+    ("BACKUP_FTP_TLS", "FTP: usar FTPS/TLS (1=sim, 0=não)", False, "backup"),
 ]
 
 GRUPOS = [
@@ -51,6 +65,7 @@ GRUPOS = [
     ("transcricao", "Transcrição de áudio"),
     ("whatsapp", "WhatsApp do escritório"),
     ("preferencias", "Preferências"),
+    ("backup", "Backup"),
 ]
 
 CHOICES_LLM_PROVIDER = [
@@ -67,9 +82,15 @@ CHOICES_TRANSCRICAO = [
     ("local", "Whisper local (faster-whisper — sem API, roda no servidor)"),
 ]
 
+CHOICES_BACKUP_FREQ = [
+    ("diario", "Diário"),
+    ("semanal", "Semanal (domingo)"),
+]
+
 CHOICES_POR_CAMPO = {
     "LLM_PROVIDER": CHOICES_LLM_PROVIDER,
     "TRANSCRICAO_PROVIDER": CHOICES_TRANSCRICAO,
+    "BACKUP_FREQ": CHOICES_BACKUP_FREQ,
 }
 
 
