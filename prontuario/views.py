@@ -27,6 +27,12 @@ from .roteiro import (
 
 
 @login_required
+def index(request):
+    """Prontuário não tem página própria — vive dentro da ficha do paciente."""
+    return redirect("patient_list")
+
+
+@login_required
 def anamnesis_list(request, patient_pk):
     patient = get_object_or_404(Patient, pk=patient_pk)
     return render(
