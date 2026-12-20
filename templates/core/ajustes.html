@@ -663,6 +663,11 @@
                       {% if b.status == 'concluido' %}
                         <button class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#modal-restaurar" data-run="{{ b.pk }}" data-arquivo="{{ b.arquivo }}">↩️</button>
                       {% endif %}
+                      <form method="post" action="{% url 'backup_excluir' b.pk %}" class="d-inline"
+                            onsubmit="return confirm('Excluir o backup {{ b.arquivo }} do servidor? Esta ação não pode ser desfeita.')">
+                        {% csrf_token %}
+                        <button class="btn btn-sm btn-outline-danger" title="Excluir backup do servidor">🗑</button>
+                      </form>
                     {% endif %}
                   </td>
                 </tr>

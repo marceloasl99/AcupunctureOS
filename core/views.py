@@ -599,6 +599,29 @@ def backup_restaurar(request, pk):
 
 
 @login_required
+def backup_excluir(request, pk):
+    """Exclui um backup do servidor (arquivo .zip + registro no histórico)."""
+    from .backup import BACKUP_DIR, restauracao_em_andamento
+
+    run = get_object_or_404(BackupRun, pk=pk, tipo="backup")
+    if request.method != "POST":
+        return redirect("ajustes")
+    if restauracao_em_andamento():
+        messages.error(request, "Aguarde a restauração em andamento terminar antes de excluir backups.")
+        return redirect("ajustes")
+    if run.arquivo:
+        try:
+            (BACKUP_DIR / run.arquivo).unlink(missing_ok=True)
+        except OSError as e:
+            messages.error(request, f"Não foi possível apagar o arquivo: {e}")
+            return redirect("ajustes")
+    nome = run.arquivo or f"backup #{run.pk}"
+    run.delete()
+    messages.success(request, f"Backup excluído do servidor: {nome}")
+    return redirect("ajustes")
+
+
+@login_required
 def backup_download(request, pk):
     """Baixa o arquivo .zip de uma execução de backup."""
     from django.http import FileResponse
