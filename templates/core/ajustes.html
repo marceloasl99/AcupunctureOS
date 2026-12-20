@@ -35,6 +35,17 @@
   }
   .aj-field .form-text { font-size:.75rem; }
 
+  /* ===== Backup: escolha do tipo ===== */
+  .bkp-tipo { display:flex; flex-direction:column; gap:8px; }
+  .bkp-tipo-opt {
+    display:flex; align-items:flex-start; gap:10px; padding:10px 12px;
+    border:2px solid #e5e7eb; border-radius:10px; cursor:pointer;
+    font-size:.85rem; color:#374151; transition:all .15s; margin:0;
+  }
+  .bkp-tipo-opt:hover { border-color:#a5b4fc; }
+  .bkp-tipo-opt.sel { border-color:#4f46e5; background:#eef2ff; }
+  .bkp-tipo-opt input[type=radio] { margin-top:3px; accent-color:#4f46e5; }
+
   /* ===== WhatsApp ===== */
   .wa-badge {
     display:inline-flex; align-items:center; gap:6px; font-size:.75rem; font-weight:600;
@@ -562,10 +573,15 @@
           <div class="aj-card-head"><span class="dot" style="background:#0ea5e9"></span>Backup manual</div>
           <div class="card-body">
             <p class="text-muted small">Gera agora um <code>.zip</code> com o <strong>dump completo do banco</strong>
-            (pacientes, agenda, prontuário, planos, fiscal, financeiro, estoque — tudo) + arquivos de mídia.
+            (pacientes, agenda, prontuário, planos, fiscal, financeiro, estoque — tudo).
+            Escolha se inclui os arquivos de mídia ou gera o <strong>backup simples</strong> (só dados, ~40 KB — ideal para e-mail).
             O arquivo fica salvo no servidor e pode ser baixado ou enviado aos destinos configurados abaixo.</p>
-            <form method="post" action="{% url 'backup_gerar' %}">
+            <form method="post" action="{% url 'backup_gerar' %}" class="d-flex gap-2 align-items-center flex-wrap">
               {% csrf_token %}
+              <select name="tipo_backup" class="form-select form-select-sm" style="width:auto">
+                <option value="completo">Completo (dados + mídia)</option>
+                <option value="simples">Simples (só dados — ~40 KB)</option>
+              </select>
               <button class="btn btn-primary">⬇️ Gerar backup agora</button>
             </form>
             {% with ultimo=backup_runs.0 %}
@@ -658,19 +674,22 @@
                   {{ backup_form.hora }}
                 </div>
               </div>
-              <div class="row g-2 mb-3">
+              <div class="row g-2 mb-2">
                 <div class="col-6">
                   <label class="form-label small text-muted mb-1">{{ backup_form.retencao.label }}</label>
                   {{ backup_form.retencao }}
                 </div>
-                <div class="col-6 d-flex align-items-end">
-                  <div class="form-check">
-                    {{ backup_form.incluir_media }}
-                    <label class="form-check-label small" for="{{ backup_form.incluir_media.id_for_label }}">Mídia/PDFs</label>
-                  </div>
-                </div>
               </div>
-              <div class="form-text mb-2">Desmarcado = <strong>backup simples</strong> (só dados: pacientes, agenda, planos, financeiro — ideal p/ e-mail). Modelos de IA nunca entram no backup.</div>
+              <label class="form-label small text-muted mb-1">{{ backup_form.tipo_backup.label }}</label>
+              <div class="bkp-tipo mb-2">
+                {% for radio in backup_form.tipo_backup %}
+                  <label class="bkp-tipo-opt{% if radio.data.value == backup_form.tipo_backup.value %} sel{% endif %}">
+                    {{ radio.tag }}
+                    <span>{{ radio.choice_label }}</span>
+                  </label>
+                {% endfor %}
+              </div>
+              <div class="form-text mb-2">Modelos de IA (Whisper) nunca entram no backup — são rebaixados automaticamente.</div>
               {% if backup_proximo %}
                 <div class="small text-success mb-2">⏰ Próximo backup: <strong>{{ backup_proximo }}</strong></div>
               {% elif backup_ativo %}
@@ -811,6 +830,14 @@ document.querySelectorAll('.wa-ph').forEach(function(chip){
     area.value = area.value.slice(0, start) + ph + area.value.slice(start);
     area.focus();
     area.selectionStart = area.selectionEnd = start + ph.length;
+  });
+});
+
+// Escolha do tipo de backup: destaque visual ao clicar
+document.querySelectorAll('.bkp-tipo-opt input[type=radio]').forEach(function(r){
+  r.addEventListener('change', function(){
+    document.querySelectorAll('.bkp-tipo-opt').forEach(function(o){ o.classList.remove('sel'); });
+    r.closest('.bkp-tipo-opt').classList.add('sel');
   });
 });
 

@@ -489,7 +489,9 @@ def backup_gerar(request):
     """Gera backup manual agora (síncrono) e volta para os Ajustes."""
     from .backup import run_backup
 
-    run = run_backup()
+    tipo = request.POST.get("tipo_backup", "")
+    incluir_media = {"completo": True, "simples": False}.get(tipo)
+    run = run_backup(incluir_media=incluir_media)
     if run.status == "concluido":
         messages.success(
             request,

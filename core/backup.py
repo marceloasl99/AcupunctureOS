@@ -226,8 +226,12 @@ def _aplicar_retencao(manter: int):
             pass
 
 
-def run_backup() -> BackupRun:
-    """Executa o backup completo. Retorna o BackupRun registrado."""
+def run_backup(incluir_media: bool | None = None) -> BackupRun:
+    """Executa o backup completo. Retorna o BackupRun registrado.
+
+    incluir_media=None → usa a configuração; True/False → força o modo
+    (usado pelo "Gerar backup agora" com escolha na hora).
+    """
     BACKUP_DIR.mkdir(parents=True, exist_ok=True)
     run = BackupRun.objects.create(status="rodando")
     destinos = []
@@ -237,11 +241,17 @@ def run_backup() -> BackupRun:
             work = Path(tmp)
             dump = _dump_postgres(work)
             partes = [(dump.name, dump)]
-            if _setting("BACKUP_INCLUIR_MEDIA", "1") == "1":
+            quer_media = (
+                _setting("BACKUP_INCLUIR_MEDIA", "1") == "1"
+                if incluir_media is None
+                else incluir_media
+            )
+            if quer_media:
                 media = _pack_media(work)
                 if media:
                     partes.append((media.name, media))
-            zip_path = BACKUP_DIR / f"acuos-backup-{ts}.zip"
+            sufixo = "" if quer_media else "-simples"
+            zip_path = BACKUP_DIR / f"acuos-backup{sufixo}-{ts}.zip"
             with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
                 for nome, p in partes:
                     z.write(p, nome)

@@ -146,9 +146,13 @@ class BackupSettingsForm(forms.Form):
     freq = forms.ChoiceField(label="Frequência", choices=CHOICES_BACKUP_FREQ)
     hora = forms.ChoiceField(label="Horário", choices=CHOICES_BACKUP_HORA)
     retencao = forms.IntegerField(label="Manter últimos N backups no servidor", min_value=1, max_value=365)
-    incluir_media = forms.BooleanField(
-        label="Incluir arquivos de mídia (fotos, PDFs) — desmarque p/ backup simples só de dados",
-        required=False,
+    tipo_backup = forms.ChoiceField(
+        label="Tipo de backup",
+        choices=[
+            ("completo", "Completo — dados + arquivos de mídia (fotos, PDFs de recibos)"),
+            ("simples", "Simples — só dados do banco (pacientes, agenda, planos, fiscal). Ideal p/ e-mail"),
+        ],
+        widget=forms.RadioSelect,
     )
     email = forms.BooleanField(label="Enviar por e-mail", required=False)
     email_para = forms.EmailField(label="E-mail de destino", required=False)
@@ -177,7 +181,7 @@ class BackupSettingsForm(forms.Form):
             "freq": Setting.get("BACKUP_FREQ", "diario") or "diario",
             "hora": str(int(Setting.get("BACKUP_HORA", "3") or 3)),
             "retencao": int(Setting.get("BACKUP_RETENCAO", "14") or 14),
-            "incluir_media": Setting.get("BACKUP_INCLUIR_MEDIA", "1") == "1",
+            "tipo_backup": "completo" if Setting.get("BACKUP_INCLUIR_MEDIA", "1") == "1" else "simples",
             "email": Setting.get("BACKUP_EMAIL", "0") == "1",
             "email_para": Setting.get("BACKUP_EMAIL_PARA", ""),
             "ftp": Setting.get("BACKUP_FTP", "0") == "1",
@@ -195,7 +199,10 @@ class BackupSettingsForm(forms.Form):
         Setting.set("BACKUP_FREQ", cd["freq"], descricao="Frequência do backup")
         Setting.set("BACKUP_HORA", str(cd["hora"]), descricao="Hora do backup")
         Setting.set("BACKUP_RETENCAO", str(cd["retencao"]), descricao="Retenção de backups")
-        Setting.set("BACKUP_INCLUIR_MEDIA", "1" if cd["incluir_media"] else "0", descricao="Backup inclui mídia")
+        Setting.set(
+            "BACKUP_INCLUIR_MEDIA", "1" if cd["tipo_backup"] == "completo" else "0",
+            descricao="Backup inclui mídia",
+        )
         Setting.set("BACKUP_EMAIL", "1" if cd["email"] else "0", descricao="Enviar backup por e-mail")
         Setting.set("BACKUP_EMAIL_PARA", cd["email_para"].strip(), descricao="E-mail de destino do backup")
         Setting.set("BACKUP_FTP", "1" if cd["ftp"] else "0", descricao="Enviar backup por FTP")
