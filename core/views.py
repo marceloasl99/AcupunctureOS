@@ -422,6 +422,11 @@ def ajustes(request):
 
 
 @login_required
+def ajuda(request):
+    return render(request, "core/ajuda.html")
+
+
+@login_required
 def processamento_status(request):
     """JSON: tarefas de IA/Whisper em execução agora (para o indicador do menu)."""
     from .processamento import contagem

@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+{% block title %}Ajuda — AcupunctureOS{% endblock %}
+{% block content %}
+<style>
+  .ajuda-nav { position: sticky; top: 0; background:#f6f7f9; padding: 8px 0 12px; z-index: 5; }
+  .ajuda-nav a { display:inline-block; font-size:.8rem; margin: 2px 6px 2px 0; padding: 3px 10px;
+    background:#fff; border:1px solid #e5e7eb; border-radius: 20px; color:#374151; text-decoration:none; }
+  .ajuda-nav a:hover { border-color:#6366f1; color:#4f46e5; }
+  .ajuda-sec { background:#fff; border-radius:12px; box-shadow:0 1px 3px rgba(0,0,0,.08);
+    padding: 18px 22px; margin-bottom: 14px; }
+  .ajuda-sec h5 { font-weight:700; margin-bottom: 10px; }
+  .ajuda-sec h6 { font-size:.9rem; font-weight:600; margin: 14px 0 4px; color:#1f2937; }
+  .ajuda-sec p, .ajuda-sec li { font-size:.88rem; color:#374151; line-height:1.55; }
+  .ajuda-sec ul { padding-left: 20px; margin-bottom: 8px; }
+  .ajuda-sec code { background:#f1f5f9; padding:1px 6px; border-radius:4px; font-size:.82rem; }
+  .ajuda-sec .dica { background:#eff6ff; border-left:3px solid #3b82f6; border-radius:0 8px 8px 0;
+    padding:8px 12px; font-size:.85rem; margin:10px 0; }
+  .ajuda-sec .aviso { background:#fffbeb; border-left:3px solid #f59e0b; border-radius:0 8px 8px 0;
+    padding:8px 12px; font-size:.85rem; margin:10px 0; }
+  details.resumo summary { cursor:pointer; font-weight:600; font-size:.9rem; color:#4f46e5; }
+  kbd { background:#e5e7eb; border-radius:4px; padding:1px 6px; font-size:.78rem; }
+</style>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h4 class="mb-0">❓ Ajuda — Manual de uso</h4>
+    <small class="text-muted">Guia completo de cada tela e recurso do AcupunctureOS.</small>
+  </div>
+</div>
+
+<nav class="ajuda-nav mb-3">
+  <a href="#inicio">Início</a>
+  <a href="#pacientes">Pacientes</a>
+  <a href="#agenda">Agenda</a>
+  <a href="#prontuario">Prontuário</a>
+  <a href="#ia">IA e planos</a>
+  <a href="#financeiro">Financeiro</a>
+  <a href="#fiscal">Fiscal</a>
+  <a href="#estoque">Estoque e custos</a>
+  <a href="#mensagens">Mensagens</a>
+  <a href="#ajustes">Ajustes</a>
+  <a href="#seguranca">Segurança e LGPD</a>
+</nav>
+
+<div class="ajuda-sec" id="inicio">
+  <h5>🏠 Visão geral</h5>
+  <p>O AcupunctureOS é o sistema de gestão do consultório: agenda, pacientes, prontuário,
+  financeiro, fiscal e estoque em um só lugar. O acesso é <strong>somente pelo seu computador
+  conectado à VPN WireGuard</strong> — não existe site público.</p>
+  <h6>Menu lateral</h6>
+  <ul>
+    <li><strong>Dashboard</strong> — visão do dia: consultas, mensagens pendentes, lembretes para amanhã, avisos.</li>
+    <li><strong>Pacientes</strong> — cadastro e ficha clínica de cada paciente.</li>
+    <li><strong>Agenda</strong> — marcação de consultas em 3 visões (dia, semana, mês).</li>
+    <li><strong>Mensagens</strong> — rascunhos de WhatsApp prontos para enviar.</li>
+    <li><strong>Financeiro</strong> — entradas/saídas e fluxo de caixa.</li>
+    <li><strong>Fiscal</strong> — recibos, NFS-e e documentos emitidos.</li>
+    <li><strong>Estoque</strong> — materiais de uso (agulhas, moxa…) com previsão de reposição.</li>
+    <li><strong>Ajustes</strong> — provedores de IA, transcrição, WhatsApp, preferências.</li>
+    <li><strong>❓ Ajuda</strong> — esta página.</li>
+  </ul>
+  <h6>Indicadores no menu</h6>
+  <ul>
+    <li><strong>🤖 IA processando…</strong> (roxo) — acende quando uma tarefa de IA está rodando (plano, ajuste, estruturação de anamnese). Atualiza a cada 3s.</li>
+    <li><strong>🎙️ Whisper transcrevendo…</strong> (âmbar) — acende durante a transcrição de áudio de anamnese.</li>
+    <li>Cards laterais: consultas de hoje, valor a receber, estoque para repor, pacientes para reativar, pacotes acabando.</li>
+  </ul>
+</div>
+
+<div class="ajuda-sec" id="pacientes">
+  <h5>👥 Pacientes</h5>
+  <h6>Cadastro</h6>
+  <p>Cada paciente recebe um código automático <code>PAC-0001</code>, <code>PAC-0002</code>… A lista permite
+  <strong>busca sem acentos</strong> (digitar "jose" encontra "José") e filtros por pacote, retorno e status.</p>
+  <h6>Ficha do paciente</h6>
+  <p>Clique no nome para abrir a ficha completa: dados pessoais, histórico, <strong>alertas de segurança</strong>
+  (gestante, anticoagulante, marcapasso — aparecem em banner vermelho no topo e na tela de atendimento),
+  anamnese, sessões com <strong>EVA de dor</strong> e gráfico de evolução, planos de tratamento e custo estimado por sessão.</p>
+  <h6>Campos de segurança (em "Ajustar")</h6>
+  <ul>
+    <li><strong>Gestante</strong> — não / sim / não sabe. Se "sim", o sistema sinaliza pontos proibidos.</li>
+    <li><strong>Usa anticoagulante</strong> — afeta escolha de pontos e técnicas.</li>
+    <li><strong>Marcapasso</strong> — contraindica eletroacupuntura.</li>
+    <li><strong>Outros alertas de saúde</strong> — texto livre (alergias, infecções etc.).</li>
+  </ul>
+  <div class="dica">💡 Esses alertas são enviados à IA — os planos gerados respeitam as contraindicações automaticamente.</div>
+  <h6>Pacotes de sessões</h6>
+  <p>Cadastre pacotes (ex.: 10 sessões) na ficha; o contador <code>2/10</code> aparece na lista.
+  Quando o pacote está acabando, o card lateral "Pacotes acabando" avisa.</p>
+</div>
+
+<div class="ajuda-sec" id="agenda">
+  <h5>📅 Agenda</h5>
+  <p>Três visões no topo: <strong>Dia</strong>, <strong>Semana</strong> e <strong>Mês</strong> (este ocupa a tela toda,
+  com todos os agendamentos visíveis e dias passados em cinza).</p>
+  <h6>Cores dos agendamentos</h6>
+  <ul>
+    <li><strong>Azul</strong> — consulta agendada</li>
+    <li><strong>Verde</strong> — confirmada</li>
+    <li><strong>Amarelo</strong> — em atendimento / compareceu</li>
+    <li><strong>Cinza riscado</strong> — cancelada ou falta</li>
+  </ul>
+  <h6>Agendar consulta</h6>
+  <p>Botão <strong>+ Agendar</strong>. Campos: paciente, data, horário, duração, local (consultório ou domicílio),
+  observações e <strong>"Repetir semanalmente"</strong> — cria uma série de sessões semanais de uma vez
+  (ex.: 10 sessões). Conflitos de horário são pulados automaticamente e listados no aviso.</p>
+  <div class="dica">💡 Domicílio: marque o local como "domicílio" — o custo de deslocamento entra no cálculo de custo do paciente.</div>
+  <h6>Configurações de agenda</h6>
+  <p>Expediente (hora inicial/final do grid), exibir sábado/domingo e duração padrão ficam em
+  <strong>Ajustes → Preferências</strong>.</p>
+</div>
+
+<div class="ajuda-sec" id="prontuario">
+  <h5>🩺 Prontuário</h5>
+  <h6>Anamnese</h6>
+  <p>Duas formas de registrar:</p>
+  <ul>
+    <li><strong>Roteiro guiado</strong> — perguntas estruturadas passo a passo (ideal para primeira consulta).</li>
+    <li><strong>Áudio + IA</strong> — grave ou envie o áudio da consulta; o Whisper transcreve e a IA estrutura
+      as respostas automaticamente (queixa, histórico, sinais MTC, segurança). Você revisa e pode editar antes de salvar.</li>
+  </ul>
+  <h6>Sessão de atendimento</h6>
+  <p>Botão <strong>Iniciar atendimento</strong> no dashboard ou na agenda abre a tela de sessão:
+  pontos utilizados, técnicas (moxa, ventosa…), avaliação, <strong>EVA de dor (0–10)</strong> e decisão
+  (seguiu o plano / ajustou / improvisou). A tela se encerra sozinha após 2h sem atividade.
+  O gráfico de EVA aparece na ficha do paciente mostrando a evolução da dor.</p>
+  <h6>Planos de tratamento</h6>
+  <p>A IA propõe planos baseados na anamnese (padrões MTC, pontos, técnicas, alertas).
+  Veja a seção <a href="#ia">IA e planos</a> abaixo para o fluxo completo de revisão.</p>
+</div>
+
+<div class="ajuda-sec" id="ia">
+  <h5>🤖 IA e planos de tratamento</h5>
+  <h6>Gerar um plano</h6>
+  <p>Na ficha do paciente → "Planos de tratamento" → <strong>Gerar plano com IA</strong>.
+  A IA lê a anamnese e o histórico e propõe: hipóteses de padrão (MTC), princípio terapêutico,
+  pontos com justificativa, técnicas complementares, objetivos, frequência e alertas.
+  O plano fica como <strong>"Proposto pela IA"</strong> até você aprovar.</p>
+  <h6>Revisar um plano</h6>
+  <p>Abra o plano → dois botões:</p>
+  <ul>
+    <li><strong>Aprovar</strong> — registra sua aprovação (fica no prontuário com data e seu nome).</li>
+    <li><strong>Pedir ajustes à IA</strong> — abre um campo onde você escreve o que mudar
+      ("troque B23 por VG23", "reduza a frequência"). A IA reescreve o plano e gera uma
+      <strong>nova versão</strong> — a anterior fica salva para comparação.</li>
+  </ul>
+  <div class="aviso">⚠️ A IA é copiloto, não decisora: sempre revise pontos e contraindicações antes de aprovar.</div>
+  <h6>Transcrição de áudio</h6>
+  <p>Configure em <strong>Ajustes → Transcrição</strong>: Groq Whisper (API, rápido) ou Whisper local
+  (faster-whisper no servidor, sem custo de API mas mais lento). O áudio bruto pode ser apagado
+  automaticamente após transcrever (configurável).</p>
+  <h6>Provedores de IA</h6>
+  <p>Suportados: <strong>Claude, Groq, OpenRouter, OpenAI, NVIDIA NIM, Ollama (local)</strong>.
+  Em <strong>Ajustes → Provedor de IA</strong> você pode:</p>
+  <ul>
+    <li>Cadastrar <strong>múltiplas chaves de API</strong> do mesmo provedor (ex.: 4 contas OpenRouter)
+      — se uma falhar por limite, a próxima é usada automaticamente;</li>
+    <li>Ativar/desativar cada chave individualmente;</li>
+    <li><strong>Ativar</strong> um provedor com 1 clique ou <strong>Excluir</strong> um cadastro inteiro;</li>
+    <li><strong>Listar modelos</strong> disponíveis e escolher com "Usar este";</li>
+    <li><strong>Testar</strong> as credenciais antes de usar;</li>
+    <li>No OpenRouter, filtrar para mostrar <strong>só modelos gratuitos</strong> (IDs <code>:free</code>).</li>
+  </ul>
+  <p>Todas as chamadas geram log em <strong>Ajustes → Consumo e logs de IA</strong>
+  (tokens, custo estimado, erros).</p>
+</div>
+
+<div class="ajuda-sec" id="financeiro">
+  <h5>💰 Financeiro</h5>
+  <p>Registre entradas (sessões pagas, pacotes) e saídas. O dashboard mostra o
+  <strong>valor a receber</strong> e o fluxo de caixa. O imposto provisionado
+  (percentual configurável em Ajustes → Preferências) é considerado nos cálculos.</p>
+</div>
+
+<div class="ajuda-sec" id="fiscal">
+  <h5>🧾 Fiscal — Recibos e NFS-e</h5>
+  <p>Para MEI, a emissão de NFS-e é gratuita e feita no portal gov.br/nfse.
+  O AcupunctureOS gerencia todo o ciclo:</p>
+  <h6>Emitir recibo</h6>
+  <p>A partir de uma consulta/pagamento → emite <strong>recibo em PDF</strong>
+  (com QR Code PIX se configurado). Para cliente pessoa física, o recibo é suficiente.</p>
+  <h6>NFS-e</h6>
+  <ul>
+    <li>O sistema gera o <strong>rascunho com todos os dados</strong> prontos para copiar;</li>
+    <li>Você emite no portal do Emissor Nacional (botão "Portal" abre direto); depois registra
+      <strong>número, chave de acesso e código de verificação</strong> aqui;</li>
+    <li><strong>Cancelar</strong> é em 2 etapas: solicita aqui → cancela no portal → confirma aqui;</li>
+    <li>A listagem mostra todas as notas com status e e-mail de envio.</li>
+  </ul>
+  <h6>QR Code PIX no recibo</h6>
+  <p>Em <strong>Fiscal → Configuração</strong>, preencha a chave PIX (CPF, CNPJ, e-mail, telefone
+  ou aleatória), nome do recebedor, banco e cidade. Todo recibo sai com QR Code que já preenche
+  <strong>o valor exato</strong> no app do banco do paciente.</p>
+  <h6>E-mail</h6>
+  <p>Recibos podem ser enviados por e-mail — o servidor SMTP local está configurado
+  (Postfix no próprio servidor). Ajustes de remetente em Fiscal → Configuração.</p>
+</div>
+
+<div class="ajuda-sec" id="estoque">
+  <h5>📦 Estoque e custos</h5>
+  <h6>Materiais</h6>
+  <p>Cadastre insumos (agulhas, moxa, álcool, papel de maca…) com categoria, unidade,
+  <strong>consumo médio por semana</strong>, estoque mínimo, fornecedor, prazo de entrega e custo.</p>
+  <p>O sistema calcula automaticamente: <strong>dias até acabar</strong>, data de zerar e
+  <strong>último dia para pedir</strong> (considerando o prazo do fornecedor).</p>
+  <ul>
+    <li>Status <strong>ok</strong> / <strong>atenção</strong> / <strong>comprar já</strong> / <strong>zerado</strong></li>
+    <li>Movimentações: entrada (compra), saída (uso), ajuste de inventário</li>
+    <li>Widget "Estoque p/ repor" aparece no menu quando algo precisa de reposição</li>
+  </ul>
+  <h6>Painel de custos — /estoque/custos/</h6>
+  <p>Cadastre os <strong>custos fixos</strong> do consultório:</p>
+  <ul>
+    <li><strong>Fixo mensal</strong> (aluguel, luz, internet, contador) — rateado entre as sessões do mês;</li>
+    <li><strong>Por domicílio</strong> (deslocamento) — só soma em atendimentos domiciliares.</li>
+  </ul>
+  <p>O painel mostra o <strong>custo estimado por sessão</strong>: insumos + rateio dos fixos
+  (+ deslocamento se domicílio). Esse valor aparece na ficha de cada paciente.</p>
+  <h6>Custo por paciente</h6>
+  <p>Na ficha, o card "Custo estimado por sessão" detalha insumos/fixos/deslocamento.
+  Se um paciente tiver custo variável, edite o campo <strong>"custo por sessão"</strong>
+  em Ajustar — o valor manual substitui a estimativa.</p>
+</div>
+
+<div class="ajuda-sec" id="mensagens">
+  <h5>💬 Mensagens (WhatsApp)</h5>
+  <p>O sistema não envia WhatsApp sozinho — ele <strong>gera links prontos</strong> (wa.me)
+  com mensagens-modelo preenchidas (confirmação, lembrete, retorno, pagamento).
+  Você revisa e envia pelo seu WhatsApp normalmente.</p>
+  <ul>
+    <li><strong>Lembretes do dia</strong> — card no dashboard com consultas de amanhã e botão "Lembrar";</li>
+    <li><strong>Régua de retorno</strong> — pacientes sem sessão há X dias (configurável)
+      aparecem no menu lateral com botão 💬 que abre a mensagem de retorno pronta;</li>
+    <li>Os modelos são editáveis em <strong>Ajustes → WhatsApp do escritório</strong>,
+      com placeholders <code>{nome}</code> <code>{data}</code> <code>{hora}</code> <code>{clinica}</code>
+      <code>{assinatura}</code> <code>{link}</code> — clique nos chips para inserir.</li>
+  </ul>
+</div>
+
+<div class="ajuda-sec" id="ajustes">
+  <h5>⚙️ Ajustes</h5>
+  <p>Cinco abas:</p>
+  <ul>
+    <li><strong>🤖 Provedor de IA</strong> — credenciais, múltiplas chaves, modelos, testes, ativar/excluir (ver seção IA).</li>
+    <li><strong>🎙️ Transcrição</strong> — provedor de áudio (Groq/Whisper local), retenção de áudios.</li>
+    <li><strong>💬 WhatsApp do escritório</strong> — número, nome de exibição, assinatura e modelos de mensagem.</li>
+    <li><strong>📅 Preferências</strong> — nome do consultório, duração de sessão, grade da agenda,
+      dias para sugerir retorno, imposto provisionado.</li>
+    <li><strong>📊 Consumo e logs de IA</strong> — histórico de chamadas, tokens, custo estimado, erros.</li>
+  </ul>
+</div>
+
+<div class="ajuda-sec" id="seguranca">
+  <h5>🔒 Segurança e LGPD</h5>
+  <ul>
+    <li>O sistema só é acessível via <strong>VPN WireGuard</strong> — não há acesso público.</li>
+    <li>Dados do paciente são <strong>pseudonimizados antes de ir à IA</strong> (sem nome, CPF ou contato).</li>
+    <li>Todo uso de IA fica registrado (log de auditoria com decisão do profissional).</li>
+    <li>Áudios brutos podem ser apagados automaticamente após transcrição (configurável).</li>
+    <li>Termo de consentimento LGPD é gerado na ficha do paciente.</li>
+    <li>Backup: dump do Postgres agendado — veja README/seção Operação.</li>
+  </ul>
+</div>
+
+{% endblock %}
