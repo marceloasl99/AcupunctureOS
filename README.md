@@ -576,7 +576,7 @@ Backup **automático e manual** integrado (Ajustes → 💾 Backup):
 
 | 💬 Mensagens | 🧾 Fiscal | 🩺 Prontuário |
 |---|---|---|
-| ![Mensagens](docs/img/mensagens.png) | ![Fiscal](docs/img/fiscal.png) | ![Prontuário](docs/img/prontuario.png) |
+| ![Mensagens](docs/img/mensagens.png) | ![Fiscal](docs/img/fiscal.png) | ![Prontuário](docs/img/prontuario_plano.png) |
 
 ---
 
