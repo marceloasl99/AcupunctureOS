@@ -666,10 +666,11 @@
                 <div class="col-6 d-flex align-items-end">
                   <div class="form-check">
                     {{ backup_form.incluir_media }}
-                    <label class="form-check-label small" for="{{ backup_form.incluir_media.id_for_label }}">Incluir mídia/áudios</label>
+                    <label class="form-check-label small" for="{{ backup_form.incluir_media.id_for_label }}">Mídia/PDFs</label>
                   </div>
                 </div>
               </div>
+              <div class="form-text mb-2">Desmarcado = <strong>backup simples</strong> (só dados: pacientes, agenda, planos, financeiro — ideal p/ e-mail). Modelos de IA nunca entram no backup.</div>
               {% if backup_proximo %}
                 <div class="small text-success mb-2">⏰ Próximo backup: <strong>{{ backup_proximo }}</strong></div>
               {% elif backup_ativo %}

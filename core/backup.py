@@ -74,12 +74,26 @@ def _dump_postgres(dest: Path):
     return gz_path
 
 
+# diretórios de mídia que NÃO entram no backup (cache/modelos rebaixáveis)
+MEDIA_EXCLUIR = {"whisper_models", ".locks"}
+MEDIA_EXCLUIR_FILES = {"CACHEDIR.TAG"}
+
+
 def _pack_media(dest: Path):
-    """Compacta /app/media (áudios, uploads) em tar.gz."""
+    """Compacta /app/media em tar.gz, excluindo caches e modelos de IA
+    (whisper_models são rebaixados automaticamente — não são dado do usuário)."""
     if not MEDIA_DIR.exists():
         return None
     out = dest / "media.tar.gz"
-    shutil.make_archive(str(dest / "media"), "gztar", root_dir=str(MEDIA_DIR.parent), base_dir=MEDIA_DIR.name)
+    base = MEDIA_DIR.parent
+    with tarfile.open(out, "w:gz") as tar:
+        for root, dirs, files in os.walk(MEDIA_DIR):
+            dirs[:] = [d for d in dirs if d not in MEDIA_EXCLUIR]
+            for fname in files:
+                if fname in MEDIA_EXCLUIR_FILES:
+                    continue
+                full = Path(root) / fname
+                tar.add(full, arcname=str(full.relative_to(base)))
     return out
 
 

@@ -147,7 +147,8 @@ class BackupSettingsForm(forms.Form):
     hora = forms.ChoiceField(label="Horário", choices=CHOICES_BACKUP_HORA)
     retencao = forms.IntegerField(label="Manter últimos N backups no servidor", min_value=1, max_value=365)
     incluir_media = forms.BooleanField(
-        label="Incluir arquivos de mídia e áudios (.zip maior, backup completo)", required=False
+        label="Incluir arquivos de mídia (fotos, PDFs) — desmarque p/ backup simples só de dados",
+        required=False,
     )
     email = forms.BooleanField(label="Enviar por e-mail", required=False)
     email_para = forms.EmailField(label="E-mail de destino", required=False)

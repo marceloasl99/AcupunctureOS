@@ -404,7 +404,8 @@ docker stats                                        # consumo de recursos
 
 Backup **automático e manual** integrado (Ajustes → 💾 Backup):
 
-- **Conteúdo:** dump completo do Postgres (`dump.sql.gz`, schema + dados) + arquivos de mídia/áudios (`media.tar.gz`), empacotados em `acuos-backup-<data>.zip`
+- **Conteúdo:** dump completo do Postgres (`dump.sql.gz`, schema + dados) + arquivos de mídia (`media.tar.gz`), empacotados em `acuos-backup-<data>.zip`. Modelos de IA (whisper) e caches **nunca** entram no backup — são rebaixados automaticamente
+- **Backup simples:** desmarque "Incluir arquivos de mídia" — gera `.zip` de ~40 KB só com os dados (pacientes, agenda, planos, fiscal, financeiro), ideal para envio por e-mail (limite ~25 MB)
 - **Manual:** botão "Gerar backup agora" — o `.zip` fica disponível para download na própria aba
 - **Automático:** agendamento via django-q — diário ou semanal na hora configurada (padrão: diário às 03:17, fora do pico)
 - **Destinos externos (opcionais, combináveis):**
