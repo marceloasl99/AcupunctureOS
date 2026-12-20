@@ -24,6 +24,11 @@ class MessageForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["patient"].queryset = Patient.objects.filter(ativo=True)
+        for nome, field in self.fields.items():
+            css = "form-select form-select-sm" if nome in (
+                "patient", "appointment", "tipo"
+            ) else "form-control form-control-sm"
+            field.widget.attrs.setdefault("class", css)
 
 
 @login_required
@@ -80,6 +85,7 @@ def message_list(request):
                 direction="entrada", status="recebido"
             ).count(),
             "status_choices": Message.STATUS_CHOICES,
+            "form": MessageForm(),
         },
     )
 
