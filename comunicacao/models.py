@@ -23,6 +23,7 @@ class Message(models.Model):
         ("pendente", "Pendente de envio"),
         ("enviado", "Enviado"),
         ("recebido", "Recebida"),
+        ("respondido", "Respondida"),
         ("cancelado", "Cancelado"),
     ]
     DIRECAO_CHOICES = [
@@ -45,6 +46,7 @@ class Message(models.Model):
     remetente = EncryptedCharField("remetente", max_length=30, blank=True)
     remetente_idx = models.CharField("índice cego do remetente", max_length=64, blank=True)
     wa_id = models.CharField("id WhatsApp (Meta)", max_length=120, blank=True)
+    urgente = models.BooleanField("requer atenção prioritária", default=False)
     agendado_para = models.DateTimeField("enviar em", null=True, blank=True)
     criado_em = models.DateTimeField("criado em", default=timezone.now)
     enviado_em = models.DateTimeField("enviado em", null=True, blank=True)

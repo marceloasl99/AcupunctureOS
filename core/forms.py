@@ -42,6 +42,9 @@ KNOWN_SETTINGS = [
     ("WHATSAPP_APP_SECRET", "App Secret (assinatura do webhook)", True, "whatsapp"),
     ("WHATSAPP_VERIFY_TOKEN", "Verify Token do webhook (string sua)", False, "whatsapp"),
     ("WHATSAPP_AUTO_REPLY", "Resposta automática p/ msgs recebidas (vazio = só registra)", False, "whatsapp"),
+    ("WHATSAPP_BOT_MENU", "Menu interativo do bot (1=sim, 0=não)", False, "whatsapp"),
+    ("WHATSAPP_PRECOS", "Bot: tabela de preços (opção 3 do menu)", False, "whatsapp"),
+    ("WHATSAPP_LOCAIS", "Bot: locais/horários de atendimento (opção 4)", False, "whatsapp"),
     # --- Preferências ---
     ("NOME_CONSULTORIO", "Nome do consultório", False, "preferencias"),
     ("SITE_WHATSAPP_NUMBER", "WhatsApp do site (legado)", False, "preferencias"),
@@ -153,6 +156,7 @@ DEFAULTS_POR_CAMPO = {
     "RETORNO_DIAS": "30",
     "FINANCEIRO_IMPOSTO_PCT": "0",
     "LEMBRETE_ANTECEDENCIA_H": "24",
+    "WHATSAPP_BOT_MENU": "1",
 }
 
 CHOICES_POR_CAMPO = {
@@ -164,6 +168,7 @@ CHOICES_POR_CAMPO = {
     "AUDIO_RETENCAO_DIAS": CHOICES_RETENCAO_DIAS,
     "BACKUP_FREQ": CHOICES_BACKUP_FREQ,
     "WHATSAPP_API_ATIVO": CHOICES_SIM_NAO,
+    "WHATSAPP_BOT_MENU": CHOICES_SIM_NAO,
     "LEMBRETE_ANTECEDENCIA_H": CHOICES_LEMBRETE_H,
     "SESSAO_DURACAO_MIN": CHOICES_SESSAO_MIN,
     "INTERVALO_ENTRE_SESSOES_MIN": CHOICES_INTERVALO_MIN,
@@ -205,7 +210,7 @@ class SettingsForm(forms.Form):
                 self.fields[field_name] = forms.CharField(
                     widget=forms.PasswordInput(render_value=True), **kwargs_field
                 )
-            elif chave.startswith("MSG_") or chave in ("WHATSAPP_NOME", "WHATSAPP_AUTO_REPLY"):
+            elif chave.startswith("MSG_") or chave in ("WHATSAPP_NOME", "WHATSAPP_AUTO_REPLY", "WHATSAPP_PRECOS", "WHATSAPP_LOCAIS"):
                 self.fields[field_name] = forms.CharField(
                     widget=forms.Textarea(attrs={"rows": 2}), **kwargs_field
                 )

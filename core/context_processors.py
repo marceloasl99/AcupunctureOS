@@ -78,6 +78,7 @@ def sidebar_stats(request):
             if m.status in ("comprar_ja", "atencao", "zerado")
         ][:4]
 
+        fila = Message.objects.filter(direction="entrada", status="recebido")
         return {
             "side_estoque": estoque_repor,
             "side_retorno": reativar,
@@ -86,6 +87,8 @@ def sidebar_stats(request):
             "side_pacotes": pacotes_acabando,
             "side_pacientes": Patient.objects.count(),
             "side_msgs": Message.objects.filter(status="pendente").count(),
+            "side_msgs_pendentes": fila.count(),
+            "side_msgs_urgentes": fila.filter(urgente=True).count(),
         }
     except Exception:
         return {}

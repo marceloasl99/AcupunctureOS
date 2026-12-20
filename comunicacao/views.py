@@ -28,15 +28,49 @@ class MessageForm(forms.ModelForm):
 
 @login_required
 def message_list(request):
-    status = request.GET.get("status", "pendente")
+    status = request.GET.get("status", "")
+    direcao = request.GET.get("direcao", "")
+    urgente = request.GET.get("urgente", "") == "1"
+    data_de = request.GET.get("data_de", "")
+    data_ate = request.GET.get("data_ate", "")
+
     qs = Message.objects.select_related("patient").all()
     if status in dict(Message.STATUS_CHOICES):
         qs = qs.filter(status=status)
+    if direcao in ("entrada", "saida"):
+        qs = qs.filter(direction=direcao)
+    if urgente:
+        qs = qs.filter(urgente=True)
+    # entrada pendente de resposta primeiro, depois urgentes, mais recentes
+    qs = qs.order_by("-urgente", "-criado_em")
+    if data_de:
+        qs = qs.filter(criado_em__date__gte=data_de)
+    if data_ate:
+        qs = qs.filter(criado_em__date__lte=data_ate)
     return render(
         request,
         "comunicacao/list.html",
-        {"messages": qs, "status": status, "status_choices": Message.STATUS_CHOICES},
+        {
+            "messages": qs[:200],
+            "status": status,
+            "direcao": direcao,
+            "urgente": urgente,
+            "data_de": data_de,
+            "data_ate": data_ate,
+            "status_choices": Message.STATUS_CHOICES,
+        },
     )
+
+
+@login_required
+def message_respondida(request, pk):
+    """Marca uma mensagem recebida como respondida (sai da fila de atenção)."""
+    msg = get_object_or_404(Message, pk=pk, direction="entrada")
+    if request.method == "POST":
+        msg.status = "respondido"
+        msg.save(update_fields=["status"])
+        messages.success(request, "Mensagem marcada como respondida.")
+    return redirect("message_list")
 
 
 @login_required

@@ -45,7 +45,13 @@
         <li><a class="nav-link" href="{% url 'dashboard' %}">📊 Dashboard</a></li>
         <li><a class="nav-link" href="{% url 'patient_list' %}">👥 Pacientes</a></li>
         <li><a class="nav-link" href="{% url 'agenda' %}">📅 Agenda</a></li>
-        <li><a class="nav-link" href="{% url 'message_list' %}">💬 Mensagens</a></li>
+        <li><a class="nav-link d-flex justify-content-between align-items-center" href="{% url 'message_list' %}">
+          <span>💬 Mensagens</span>
+          <span class="d-flex gap-1">
+            <span class="badge bg-danger" id="badgeMsgUrg" style="display:none">0</span>
+            <span class="badge bg-warning text-dark" id="badgeMsgPend" style="display:none">0</span>
+          </span>
+        </a></li>
         <li><a class="nav-link" href="{% url 'financeiro_dashboard' %}">💰 Financeiro</a></li>
         <li><a class="nav-link" href="{% url 'fiscal_dashboard' %}">🧾 Fiscal</a></li>
         <li><a class="nav-link" href="{% url 'estoque_list' %}">📦 Estoque</a></li>
@@ -140,6 +146,16 @@
       .then(function (d) {
         iaEl.classList.toggle('on', d.ia > 0);
         whEl.classList.toggle('on', d.whisper > 0);
+        var urg = document.getElementById('badgeMsgUrg');
+        var pend = document.getElementById('badgeMsgPend');
+        if (urg) {
+          urg.textContent = d.msgs_urgentes || 0;
+          urg.style.display = d.msgs_urgentes > 0 ? '' : 'none';
+        }
+        if (pend) {
+          pend.textContent = d.msgs_pendentes || 0;
+          pend.style.display = d.msgs_pendentes > 0 ? '' : 'none';
+        }
       })
       .catch(function () {});
   }

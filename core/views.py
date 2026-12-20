@@ -676,7 +676,14 @@ def ajuda(request):
 def processamento_status(request):
     """JSON: tarefas de IA/Whisper em execução agora (para o indicador do menu)."""
     from .processamento import contagem
+    from comunicacao.models import Message
 
+    fila = Message.objects.filter(direction="entrada", status="recebido")
     return JsonResponse(
-        {"ia": contagem("PROC_IA"), "whisper": contagem("PROC_WHISPER")}
+        {
+            "ia": contagem("PROC_IA"),
+            "whisper": contagem("PROC_WHISPER"),
+            "msgs_pendentes": fila.count(),
+            "msgs_urgentes": fila.filter(urgente=True).count(),
+        }
     )

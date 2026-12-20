@@ -79,8 +79,8 @@ def _telefone_e164(digitos: str) -> str:
     return "55" + d
 
 
-def enviar_texto(digitos: str, texto: str) -> dict | None:
-    """Envia mensagem de texto via Cloud API. Retorna a resposta da Meta ou None."""
+def _post_payload(digitos: str, payload: dict) -> dict | None:
+    """POST genérico na Cloud API. Retorna a resposta da Meta ou None."""
     c = _cfg()
     if not (c["ativo"] and c["phone_number_id"] and c["token"]):
         return None
@@ -88,12 +88,7 @@ def enviar_texto(digitos: str, texto: str) -> dict | None:
         r = httpx.post(
             f"{GRAPH_BASE}/{c['phone_number_id']}/messages",
             headers=_headers(),
-            json={
-                "messaging_product": "whatsapp",
-                "to": _telefone_e164(digitos),
-                "type": "text",
-                "text": {"body": texto},
-            },
+            json={"messaging_product": "whatsapp", "to": _telefone_e164(digitos), **payload},
             timeout=20,
         )
         if r.status_code >= 400:
@@ -103,6 +98,150 @@ def enviar_texto(digitos: str, texto: str) -> dict | None:
     except Exception as e:  # noqa: BLE001
         logger.warning("WhatsApp API falhou: %s", e)
         return None
+
+
+def enviar_texto(digitos: str, texto: str) -> dict | None:
+    """Envia mensagem de texto via Cloud API."""
+    return _post_payload(digitos, {"type": "text", "text": {"body": texto}})
+
+
+def enviar_menu(digitos: str) -> dict | None:
+    """Envia o menu interativo (list message — até 10 opções)."""
+    opcoes = _menu_opcoes()
+    rows = [
+        {"id": str(o["id"]), "title": o["titulo"][:24], "description": o.get("desc", "")[:72]}
+        for o in opcoes
+    ]
+    return _post_payload(digitos, {
+        "type": "interactive",
+        "interactive": {
+            "type": "list",
+            "body": {"text": "Olá! Como posso ajudar? Escolha uma opção:"},
+            "action": {
+                "button": "Ver opções",
+                "sections": [{"title": "Menu", "rows": rows}],
+            },
+        },
+    })
+
+
+# Menu interativo do bot — opções fixas (máx. 10, limite da Cloud API).
+# urgente=True → marca a mensagem para prioridade na tela do profissional.
+MENU_BOT = [
+    {"id": 1, "titulo": "Agendamento", "desc": "Marcar consulta",
+     "urgente": True,
+     "resposta": "Para agendar, me envie: nome completo, data e horário desejado. "
+                 "O profissional confirma a disponibilidade em breve. ✅"},
+    {"id": 2, "titulo": "Reagendar / desmarcar", "desc": "Alterar consulta",
+     "urgente": True,
+     "resposta": "Para reagendar ou desmarcar, me informe a data da consulta atual "
+                 "e o novo horário desejado. O profissional confirma em breve. ✅"},
+    {"id": 3, "titulo": "Preços", "desc": "Tabela de valores",
+     "urgente": False, "resposta_key": "precos"},
+    {"id": 4, "titulo": "Locais de atendimento", "desc": "Endereços e horários",
+     "urgente": False, "resposta_key": "locais"},
+    {"id": 5, "titulo": "Falar com o profissional", "desc": "Atendimento direto",
+     "urgente": True,
+     "resposta": "Certo! Já avisei o profissional — ele responde por aqui assim que puder. 🙏"},
+    {"id": 6, "titulo": "Enviar documento/atestado", "desc": "Foto ou PDF",
+     "urgente": False,
+     "resposta": "Envie o documento em foto ou PDF por aqui mesmo. "
+                 "O profissional analisa e responde em breve."},
+    {"id": 7, "titulo": "Resultados de exame", "desc": "Foto ou PDF",
+     "urgente": False,
+     "resposta": "Envie foto ou PDF dos exames por aqui. "
+                 "O profissional avalia na próxima consulta."},
+    {"id": 8, "titulo": "Urgência", "desc": "Ajuda imediata",
+     "urgente": True,
+     "resposta": "Se for uma urgência, procure o pronto atendimento mais próximo "
+                 "ou ligue 192 (SAMU). Para casos de acupuntura, "
+                 "remova as agulhas e procure atendimento médico."},
+    {"id": 9, "titulo": "Outros assuntos", "desc": "Dúvidas gerais",
+     "urgente": False,
+     "resposta": "Descreva sua mensagem que o profissional responde por aqui em breve."},
+    {"id": 10, "titulo": "Reclamação / sugestão", "desc": "Feedback",
+     "urgente": True,
+     "resposta": "Obrigado pelo retorno! Registrei sua mensagem com prioridade "
+                 "para o profissional avaliar."},
+]
+
+_SAUDACOES = ("oi", "olá", "ola", "bom dia", "boa tarde", "boa noite",
+              "opa", "eae", "e ai", "hey", "hello", "menu", "ajuda", "inicio", "início")
+
+
+def _menu_opcoes() -> list:
+    precos = Setting.get("WHATSAPP_PRECOS", "").strip() or (
+        "Consulte a tabela de preços diretamente com o profissional."
+    )
+    locais = Setting.get("WHATSAPP_LOCAIS", "").strip() or (
+        "Endereço e horários disponíveis: consulte o profissional."
+    )
+    extra = {"precos": precos, "locais": locais}
+    return [
+        {**o, "resposta": extra.get(o.get("resposta_key"), o.get("resposta", ""))}
+        for o in MENU_BOT
+    ]
+
+
+def _bot_ativo() -> bool:
+    return Setting.get("WHATSAPP_BOT_MENU", "1") != "0"
+
+
+def _selecao(msg: dict, texto: str) -> int | None:
+    """Extrai a opção escolhida: list_reply/button_reply ou dígito solto."""
+    inter = msg.get("interactive") or {}
+    rid = (inter.get("list_reply") or {}).get("id") or (inter.get("button_reply") or {}).get("id")
+    if rid and rid.isdigit():
+        return int(rid)
+    t = (texto or "").strip().lower()
+    if t.isdigit() and 1 <= int(t) <= len(MENU_BOT):
+        return int(t)
+    if t.startswith(("opção", "opcao", "menu ")) and t[-1:].isdigit():
+        return int(t[-1])
+    return None
+
+
+def _e_saudacao(texto: str) -> bool:
+    t = (texto or "").strip().lower().rstrip("!.? ")
+    return any(t == s or t.startswith(s + " ") for s in _SAUDACOES)
+
+
+def _registrar_saida(digitos, from_num, patient, texto, urgente=False) -> Message:
+    resp = enviar_texto(digitos, texto)
+    wa_id = ((resp or {}).get("messages") or [{}])[0].get("id", "")
+    return Message.objects.create(
+        patient=patient, direction="saida", canal="whatsapp",
+        tipo="personalizada", status="enviado" if resp else "pendente",
+        corpo=texto, remetente=from_num, urgente=urgente,
+        enviado_em=timezone.now() if resp else None, wa_id=wa_id,
+    )
+
+
+def _bot_atender(msg: dict, digitos: str, from_num: str, patient, texto: str, entrada: Message):
+    """Menu interativo: saudação → lista; seleção → resposta da opção."""
+    opcao = _selecao(msg, texto)
+    if opcao is not None:
+        item = next((o for o in _menu_opcoes() if o["id"] == opcao), None)
+        if not item:
+            return
+        if item["urgente"] and not entrada.urgente:
+            entrada.urgente = True
+            entrada.save(update_fields=["urgente"])
+        _registrar_saida(digitos, from_num, patient, item["resposta"], urgente=item["urgente"])
+        return
+    if _e_saudacao(texto):
+        resp = enviar_menu(digitos)
+        wa_id = ((resp or {}).get("messages") or [{}])[0].get("id", "")
+        Message.objects.create(
+            patient=patient, direction="saida", canal="whatsapp",
+            tipo="personalizada", status="enviado" if resp else "pendente",
+            corpo="[menu interativo]", remetente=from_num, wa_id=wa_id,
+            enviado_em=timezone.now() if resp else None,
+        )
+        return
+    reply = _cfg()["auto_reply"]
+    if reply:
+        _registrar_saida(digitos, from_num, patient, reply)
 
 
 def _paciente_por_telefone(digitos: str):
@@ -148,19 +287,25 @@ def _processar_mensagem(msg: dict):
     wa_id = msg.get("id", "")
     if wa_id and Message.objects.filter(wa_id=wa_id).exists():
         return  # dedup — a Meta pode reenviar
-    if msg.get("type") != "text":
-        return  # por ora só texto; mídia/outros tipos são ignorados
+    mtype = msg.get("type")
+    if mtype == "text":
+        texto = (msg.get("text") or {}).get("body", "")
+    elif mtype == "interactive":
+        inter = msg.get("interactive") or {}
+        lr = inter.get("list_reply") or inter.get("button_reply") or {}
+        texto = lr.get("title") or lr.get("id") or ""
+    else:
+        return  # mídia/sticker/etc. ignorados por ora
+    if not texto.strip():
+        return
 
     from_num = msg.get("from", "")
     digitos = "".join(c for c in from_num if c.isdigit())
     if not digitos:
         return
-    texto = (msg.get("text") or {}).get("body", "")
-    if not texto.strip():
-        return
 
     patient = _paciente_por_telefone(digitos)
-    Message.objects.create(
+    entrada = Message.objects.create(
         patient=patient,
         direction="entrada",
         canal="whatsapp",
@@ -172,22 +317,8 @@ def _processar_mensagem(msg: dict):
         wa_id=wa_id,
     )
 
-    reply = _cfg()["auto_reply"]
-    if not reply:
-        return
-    resp = enviar_texto(digitos, reply)
-    wa_resp_id = ((resp or {}).get("messages") or [{}])[0].get("id", "")
-    Message.objects.create(
-        patient=patient,
-        direction="saida",
-        canal="whatsapp",
-        tipo="personalizada",
-        status="enviado" if resp else "pendente",
-        corpo=reply,
-        remetente=from_num,
-        enviado_em=timezone.now() if resp else None,
-        wa_id=wa_resp_id,
-    )
+    if _bot_ativo():
+        _bot_atender(msg, digitos, from_num, patient, texto, entrada)
 
 
 def testar_conexao() -> tuple[bool, str]:

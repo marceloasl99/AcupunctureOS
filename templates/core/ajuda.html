@@ -239,6 +239,30 @@
       com placeholders <code>{nome}</code> <code>{data}</code> <code>{hora}</code> <code>{clinica}</code>
       <code>{assinatura}</code> <code>{link}</code> — clique nos chips para inserir.</li>
   </ul>
+
+  <h6>Inbox de mensagens recebidas (com a API ativada)</h6>
+  <p>Com a <a href="#whatsapp-api">API oficial</a> ligada, as mensagens que o paciente
+  envia pelo WhatsApp aparecem aqui com badge <span class="badge bg-info text-dark">entrada</span>:</p>
+  <ul>
+    <li><strong>Fila de atenção:</strong> mensagens recebidas ficam com status
+      <em>Recebida</em> até você clicar em <strong>✓ respondida</strong> — aí viram
+      <em>Respondida</em> e saem da fila.</li>
+    <li><strong>🔥 Urgentes:</strong> quando o paciente escolhe no menu do bot
+      <em>Agendamento</em>, <em>Reagendar</em>, <em>Falar com o profissional</em>,
+      <em>Urgência</em> ou <em>Reclamação</em>, a mensagem fica amarela com badge
+      vermelho e <strong>sobe ao topo da lista</strong>. Use o filtro "🔥 só urgentes".</li>
+    <li><strong>Menu do bot:</strong> quando o paciente manda "oi", o sistema responde
+      com um menu de até 10 opções (agendamento, preços, locais, documentos…).
+      O bot <strong>não coleta dados pessoais</strong> em etapas — só registra a
+      escolha; todo pedido de consulta fica pendente para você revisar e responder
+      (LGPD). Textos de preços e locais são editáveis em Ajustes → WhatsApp.</li>
+    <li><strong>Badges no menu lateral:</strong> ao lado de "Mensagens" aparecem dois
+      contadores ao vivo (atualizam a cada 3s) — âmbar = recebidas aguardando resposta,
+      vermelho = urgentes. O WhatsApp do paciente é vinculado ao cadastro
+      automaticamente quando o telefone bate.</li>
+    <li><strong>Filtros:</strong> por status, direção (recebidas/enviadas), período
+      (data inicial/final) e somente urgentes.</li>
+  </ul>
 </div>
 
 <div class="ajuda-sec" id="whatsapp-api">
@@ -295,6 +319,15 @@
     <li>Em <strong>Resposta automática</strong> escreva o que o robô deve responder
       (ex.: "Olá! Recebi sua mensagem. Retorno em breve.") — vazio = só registra
       a mensagem no histórico, sem responder.</li>
+    <li><strong>Menu interativo do bot</strong> (Sim por padrão): quando o paciente
+      manda "oi", o sistema responde com um menu de até 10 opções — Agendamento,
+      Reagendar, Preços, Locais, Falar com o profissional, Enviar documento,
+      Resultados de exame, Urgência, Outros assuntos e Reclamação. Opções como
+      <em>Agendamento</em> e <em>Urgência</em> marcam a mensagem como
+      <strong>🔥 urgente</strong> e ela sobe ao topo da tela Mensagens. Os textos de
+      <strong>Preços</strong> e <strong>Locais</strong> são editáveis nos campos
+      abaixo — o bot nunca coleta dados pessoais em etapas (só registra a escolha;
+      a resposta final é sempre sua, por LGPD).</li>
     <li>Ative <strong>"API oficial: integração ativa"</strong> → Sim → <strong>Salvar WhatsApp</strong>.</li>
     <li>Botão <strong>"Testar conexão com a Meta"</strong> — deve mostrar o número e nome verificado.</li>
     <li>Na Meta (<em>WhatsApp → Configuration → Webhook</em>): cole a URL do webhook,
