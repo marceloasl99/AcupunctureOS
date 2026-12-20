@@ -14,11 +14,15 @@ Agenda · Pacientes · Prontuário com IA · Planos de tratamento · Financeiro 
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 ![License](https://img.shields.io/badge/Gratuito-para%20uso-success)
 
-**v1.01** — Uso exclusivo do profissional · VPS própria · Acesso via VPN WireGuard · Dados nunca saem do seu servidor
+**v1.30.1** — Uso exclusivo do profissional · VPS própria · Acesso via VPN WireGuard · Dados nunca saem do seu servidor
 
 > 💛 **O AcupunctureOS é gratuito para uso.** Se precisar de ajuda para instalar,
 > configurar ou usar o sistema, entre em contato com o desenvolvedor
 > (**Marcelo — marceloasl99** no GitHub).
+
+> 🏷️ **Versionamento:** a cada alteração no sistema, o patch é incrementado
+> (1.30.1 → 1.30.2 → 1.30.3 → …). A versão aparece no rodapé da tela de login
+> e neste README.
 
 </div>
 
@@ -114,7 +118,7 @@ WireGuard VPN
   ```
 
 - **Sessão:** expira após 10 horas de uso.
-- 🔑 A tela de login mostra o comando de recuperação de senha via SSH em fonte pequena e o rodapé *"AcupunctureOS v1.01 — Todos os direitos reservados"*.
+- 🔑 A tela de login mostra o comando de recuperação de senha via SSH em fonte pequena e o rodapé *"AcupunctureOS v1.30.1 — Todos os direitos reservados"*.
 
 ---
 
@@ -570,10 +574,14 @@ Backup **automático e manual** integrado (Ajustes → 💾 Backup):
 |---|---|
 | ![Estoque](docs/img/estoque.png) | ![Custos](docs/img/custos.png) |
 
+| 💬 Mensagens | 🧾 Fiscal | 🩺 Prontuário |
+|---|---|---|
+| ![Mensagens](docs/img/mensagens.png) | ![Fiscal](docs/img/fiscal.png) | ![Prontuário](docs/img/prontuario.png) |
+
 ---
 
 <div align="center">
 
-**AcupunctureOS v1.01** — Todos os direitos reservados · Uso interno do consultório
+**AcupunctureOS v1.30.1** — Todos os direitos reservados · Uso interno do consultório
 
 </div>
