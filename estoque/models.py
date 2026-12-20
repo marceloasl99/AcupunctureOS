@@ -75,6 +75,11 @@ class Material(models.Model):
         return f"{self.nome} ({self.estoque_atual} {self.get_unidade_display()})"
 
     @property
+    def unidade_contavel(self):
+        """Unidades de contagem (não dá para usar 'meia agulha'); g/kg/l/ml/m admitem fração."""
+        return self.unidade in ("un", "cx", "pct")
+
+    @property
     def custo_sessao(self):
         """Custo estimado deste material por sessão (None se faltar dado)."""
         if self.custo_unitario is None or not self.uso_por_sessao:

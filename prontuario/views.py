@@ -477,16 +477,19 @@ def atendimento(request, patient_pk):
                 if request.POST.get(f"insumo_{m.pk}"):
                     raw_q = request.POST.get(f"insumo_qtd_{m.pk}", "")
                     try:
-                        # insumos são sempre unidades inteiras (não existe "meia agulha")
-                        qtd = int(Decimal(str(raw_q).replace(",", ".")))
+                        qtd = Decimal(str(raw_q).replace(",", "."))
                     except (InvalidOperation, ValueError):
-                        qtd = 0
+                        qtd = Decimal("0")
+                    if m.unidade_contavel:
+                        qtd = qtd.quantize(Decimal("1"))  # unidades inteiras
+                    else:
+                        qtd = qtd.quantize(Decimal("0.01"))
                     if qtd <= 0:
                         continue
                     insumos.append({
                         "material": m.pk,
                         "nome": m.nome,
-                        "qtd": str(qtd),
+                        "qtd": str(qtd.normalize() if qtd == qtd.to_integral() else qtd),
                         "unidade": m.get_unidade_display(),
                     })
             insumos_outros = [
@@ -582,6 +585,9 @@ def atendimento(request, patient_pk):
         if cat_label != atual_cat:
             insumos_grupos.append({"categoria": cat_label, "materiais": []})
             atual_cat = cat_label
+        # str(Decimal) usa ponto — {{ }} localizada renderizaria "12,00" e o
+        # input type=number rejeitaria (campo apareceria vazio)
+        m.qtd_padrao = str(m.uso_por_sessao) if m.uso_por_sessao else "1"
         insumos_grupos[-1]["materiais"].append(m)
 
     return render(
