@@ -1,8 +1,12 @@
+import functools
 import hashlib
 import json
 import logging
 
 from django.utils import timezone
+
+from core.processamento import finalizar as _proc_finalizar
+from core.processamento import iniciar as _proc_iniciar
 
 from pacientes.models import Patient
 from prontuario.models import AIRun
@@ -14,6 +18,23 @@ from .providers import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _processando(chave):
+    """Marca a task como em processamento para o indicador do menu."""
+
+    def deco(fn):
+        @functools.wraps(fn)
+        def wrapper(*args, **kwargs):
+            _proc_iniciar(chave)
+            try:
+                return fn(*args, **kwargs)
+            finally:
+                _proc_finalizar(chave)
+
+        return wrapper
+
+    return deco
 
 
 def pseudonimizar_paciente(patient: Patient) -> dict:
@@ -67,6 +88,7 @@ def registrar_erro(patient, finalidade, erro_msg, provider=""):
     )
 
 
+@_processando("PROC_WHISPER")
 def transcrever_e_estruturar_anamnese(anamnesis_id: int):
     """Task assíncrona: transcreve áudio (se houver) e estrutura a anamnese via LLM."""
     from prontuario.models import Anamnesis
@@ -160,6 +182,7 @@ def _mesclar_payload(base: dict, novo: dict) -> dict:
     return base
 
 
+@_processando("PROC_IA")
 def gerar_ajuste_pos_sessao(session_note_id: int):
     """Task: após uma sessão, propõe nova versão do plano considerando a evolução."""
     from prontuario.models import Anamnesis, SessionNote, TreatmentPlan
@@ -236,6 +259,7 @@ def gerar_ajuste_pos_sessao(session_note_id: int):
     return plano.pk
 
 
+@_processando("PROC_IA")
 def gerar_plano_tratamento(patient_id: int, anamnesis_id: int | None = None):
     """Task: propõe plano de tratamento a partir da anamnese estruturada."""
     from prontuario.models import Anamnesis, TreatmentPlan
@@ -289,6 +313,7 @@ def gerar_plano_tratamento(patient_id: int, anamnesis_id: int | None = None):
     return plano.pk
 
 
+@_processando("PROC_IA")
 def gerar_ajuste_plano_manual(plano_id: int, instrucoes: str):
     """Task: reescreve um plano conforme instruções livres do profissional.
 

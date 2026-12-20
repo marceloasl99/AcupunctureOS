@@ -3,6 +3,7 @@ import datetime
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q, Sum
+from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
 
@@ -418,3 +419,13 @@ def ajustes(request):
         "audio_mb": round(audio_bytes / 1_048_576, 1),
     }
     return render(request, "core/ajustes.html", context)
+
+
+@login_required
+def processamento_status(request):
+    """JSON: tarefas de IA/Whisper em execução agora (para o indicador do menu)."""
+    from .processamento import contagem
+
+    return JsonResponse(
+        {"ia": contagem("PROC_IA"), "whisper": contagem("PROC_WHISPER")}
+    )

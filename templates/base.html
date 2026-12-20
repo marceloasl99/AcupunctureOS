@@ -23,6 +23,14 @@
     .side-line { display: flex; justify-content: space-between; align-items: center; font-size: .8rem; color: #e5e7eb; padding: 1px 0; }
     .side-line a { color: #e5e7eb; text-decoration: none; }
     .side-line a:hover { color: #93c5fd; }
+    .proc-badge {
+      display: none; align-items: center; gap: 8px;
+      background: #312e81; border: 1px solid #6366f1; border-radius: 8px;
+      padding: 8px 12px; margin-bottom: 10px; font-size: .8rem; color: #e0e7ff;
+    }
+    .proc-badge.on { display: flex; }
+    .proc-dot { width: 8px; height: 8px; border-radius: 50%; background: #818cf8; animation: pulse 1.2s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
   </style>
 </head>
 <body>
@@ -48,6 +56,8 @@
       </ul>
 
       <div class="mt-4">
+        <div class="proc-badge" id="procIA"><span class="proc-dot"></span> IA processando…</div>
+        <div class="proc-badge" id="procWhisper" style="background:#3f2d0a;border-color:#d97706"><span class="proc-dot" style="background:#fbbf24"></span> 🎙️ Whisper transcrevendo…</div>
         <div class="side-card">
           <div class="side-card-title">Hoje</div>
           <div class="side-big">{{ side_consultas_hoje|default:0 }} <span class="side-small">consulta(s)</span></div>
@@ -118,6 +128,24 @@
   </div>
 </div>
 {% block extra_js %}{% endblock %}
+<script>
+(function () {
+  var iaEl = document.getElementById('procIA');
+  var whEl = document.getElementById('procWhisper');
+  if (!iaEl || !whEl) return;
+  function poll() {
+    fetch('{% url "processamento_status" %}', {headers: {'X-Requested-With': 'XMLHttpRequest'}})
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        iaEl.classList.toggle('on', d.ia > 0);
+        whEl.classList.toggle('on', d.whisper > 0);
+      })
+      .catch(function () {});
+  }
+  poll();
+  setInterval(poll, 3000);
+})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
