@@ -477,9 +477,12 @@ def atendimento(request, patient_pk):
                 if request.POST.get(f"insumo_{m.pk}"):
                     raw_q = request.POST.get(f"insumo_qtd_{m.pk}", "")
                     try:
-                        qtd = Decimal(str(raw_q).replace(",", "."))
+                        # insumos são sempre unidades inteiras (não existe "meia agulha")
+                        qtd = int(Decimal(str(raw_q).replace(",", ".")))
                     except (InvalidOperation, ValueError):
-                        qtd = Decimal("0")
+                        qtd = 0
+                    if qtd <= 0:
+                        continue
                     insumos.append({
                         "material": m.pk,
                         "nome": m.nome,
