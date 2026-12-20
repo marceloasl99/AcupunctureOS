@@ -35,6 +35,7 @@
   <a href="#prontuario">Prontuário</a>
   <a href="#ia">IA e planos</a>
   <a href="#financeiro">Financeiro</a>
+  <a href="#pagamentos">Pagamentos</a>
   <a href="#fiscal">Fiscal</a>
   <a href="#estoque">Estoque e custos</a>
   <a href="#mensagens">Mensagens</a>
@@ -211,6 +212,46 @@
   lançar gastos pontuais vinculados à consulta — ex.: corrida de app/Uber em
   atendimento a domicílio. Cada custo vira uma transação de saída no financeiro
   (categoria Transporte etc.), aparece no extrato e pode ser excluído ali mesmo.</p>
+  <h6>💳 Simular taxas de cartão</h6>
+  <p>No topo do <strong>Resumo</strong> há um simulador: digite o valor bruto
+  (ex.: R$ 100,00) e veja <strong>quanto cai na conta</strong> em cada gateway
+  e meio (crédito, débito, Pix) — taxa total e líquido lado a lado.</p>
+</div>
+
+<div class="ajuda-sec" id="pagamentos">
+  <h5>💳 Gateways de pagamento (cartão, Pix)</h5>
+  <p>O AcupunctureOS <strong>calcula e registra</strong> os recebimentos por cartão —
+  a cobrança em si acontece no gateway que você escolher (a integração de checkout
+  automático está no roadmap). Os 3 gateways configurados:</p>
+  <table class="table table-sm">
+    <thead><tr><th>Gateway</th><th>Por que</th><th>Facilidade de integração</th><th>Docs</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Mercado Pago</strong></td><td>Sem mensalidade, aprovação imediata, dominante no BR</td><td>⭐ Checkout Pro / Link de pagamento — links prontos sem programar</td><td><a href="https://www.mercadopago.com.br/developers" target="_blank">developers.mercadopago</a></td></tr>
+      <tr><td><strong>Stripe</strong></td><td>Melhor API e documentação do mercado; cobra internacional</td><td>⭐⭐ Checkout Sessions via API — exige desenvolvimento</td><td><a href="https://stripe.com/br" target="_blank">stripe.com/br</a></td></tr>
+      <tr><td><strong>PagSeguro</strong></td><td>Popular no BR, checkout transparente, sem mensalidade</td><td>⭐ Link de pagamento / checkout pronto</td><td><a href="https://dev.pagseguro.uol.com.br" target="_blank">dev.pagseguro</a></td></tr>
+    </tbody>
+  </table>
+  <h6>Taxas de referência (nov/2025 — mudam, confira os sites)</h6>
+  <ul>
+    <li><strong>Mercado Pago:</strong> crédito D0 4,98% / D30 ~3,99% · débito 1,99% · Pix 0,99%</li>
+    <li><strong>Stripe:</strong> crédito 3,99% + R$ 0,39 fixo · Pix 1,19%</li>
+    <li><strong>PagSeguro:</strong> crédito ~4,99% · consulte a tabela vigente</li>
+    <li><strong>Alternativa:</strong> Asaas é forte para <em>cobrança recorrente</em> (mensalidades de pacote de sessões).</li>
+  </ul>
+  <h6>Como usar hoje</h6>
+  <ol>
+    <li>Cadastre-se no gateway escolhido e gere um <strong>link de pagamento</strong>
+      (Mercado Pago e PagSeguro permitem criar na hora, sem código);</li>
+    <li>Envie o link ao paciente pelo WhatsApp (mensagem de pagamento já existe);</li>
+    <li>Ao confirmar o recebimento, lance a transação em <strong>Financeiro → + Transação</strong>
+      com método Cartão/Pix e preencha o campo <strong>taxa</strong> — o simulador mostra
+      o valor exato;</li>
+    <li>Ajuste os percentuais em <strong>Ajustes → 💳 Pagamentos</strong> se sua conta tiver
+      condições diferentes (formato <code>pct;fixo</code>).</li>
+  </ol>
+  <p class="text-muted small">Exemplo: receber R$ 100,00 no crédito Stripe = taxa
+  R$ 4,38 (3,99% + R$ 0,39) → líquido <strong>R$ 95,62</strong>. No Mercado Pago D30
+  (~3,99%) = líquido ~R$ 96,01. Pix sai sempre mais barato (~R$ 99).</p>
 </div>
 
 <div class="ajuda-sec" id="fiscal">

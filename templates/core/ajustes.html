@@ -109,6 +109,7 @@
   <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-ia" type="button">🤖 Provedor de IA</button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-transcricao" type="button">🎙️ Transcrição</button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-whatsapp" type="button">💬 WhatsApp do escritório</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-pagamentos" type="button">💳 Pagamentos</button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-prefs" type="button">📅 Preferências</button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-logs" type="button">📊 Consumo e logs de IA</button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-backup" type="button">💾 Backup</button></li>
@@ -488,6 +489,47 @@
   </div>
 
   {# ================= PREFERÊNCIAS ================= #}
+  {# ================= PAGAMENTOS ================= #}
+  <div class="tab-pane fade" id="tab-pagamentos">
+    <div class="card">
+      <div class="aj-card-head"><span class="dot" style="background:#10b981"></span>Taxas dos gateways de pagamento</div>
+      <div class="card-body">
+        <p class="text-muted small">Configure as tarifas que <strong>você</strong> paga em cada gateway —
+        usadas no <a href="{% url 'financeiro_dashboard' %}">simulador do Financeiro</a> e como referência ao lançar
+        a <em>taxa</em> de cada transação. Formato: <code>percentual;fixo</code> — ex.: <code>3.99;0.39</code>
+        = 3,99% + R$ 0,39 por transação. Taxas mudam: confira a tabela oficial de cada gateway.</p>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="acao" value="salvar">
+          <div class="aj-field">
+            {% for field in form %}
+              {% if field.field.grupo == "pagamentos" %}
+              <div class="row mb-2">
+                <label class="col-sm-5 col-form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                <div class="col-sm-4">
+                  {{ field }}
+                </div>
+              </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+          <button type="submit" class="btn btn-primary">Salvar taxas</button>
+        </form>
+        <hr>
+        <div class="small text-muted">
+          <strong>Comparativo (nov/2025 — confira os sites oficiais):</strong><br>
+          💚 <strong>Mercado Pago</strong> — sem mensalidade, aprovação imediata; crédito D0 4,98% / D30 ~3,99%, débito 1,99%, Pix 0,99%.
+          <a href="https://www.mercadopago.com.br/developers" target="_blank">developers.mercadopago.com.br</a><br>
+          💳 <strong>Stripe</strong> — melhor API/documentação, ideal p/ integração futura; crédito 3,99% + R$ 0,39, Pix 1,19%.
+          <a href="https://stripe.com/br" target="_blank">stripe.com/br</a><br>
+          🟠 <strong>PagSeguro</strong> — popular no BR, checkout transparente; crédito ~4,99%.
+          <a href="https://dev.pagseguro.uol.com.br" target="_blank">dev.pagseguro.uol.com.br</a><br>
+          📌 <strong>Asaas</strong> — alternativa forte se um dia quiser <em>cobrança recorrente</em> (mensalidades de pacote).
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="tab-pane fade" id="tab-prefs">
     <div class="card">
       <div class="aj-card-head"><span class="dot" style="background:#f97316"></span>Preferências do consultório</div>

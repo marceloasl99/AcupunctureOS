@@ -45,6 +45,17 @@ KNOWN_SETTINGS = [
     ("WHATSAPP_BOT_MENU", "Menu interativo do bot (1=sim, 0=não)", False, "whatsapp"),
     ("WHATSAPP_PRECOS", "Bot: tabela de preços (opção 3 do menu)", False, "whatsapp"),
     ("WHATSAPP_LOCAIS", "Bot: locais/horários de atendimento (opção 4)", False, "whatsapp"),
+    # --- Gateways de pagamento ---
+    ("PAGAMENTO_MP_CREDITO", "Mercado Pago — crédito %;fixo (ex: 4.98;0)", False, "pagamentos"),
+    ("PAGAMENTO_MP_DEBITO", "Mercado Pago — débito %;fixo (ex: 1.99;0)", False, "pagamentos"),
+    ("PAGAMENTO_MP_PIX", "Mercado Pago — Pix % (ex: 0.99)", False, "pagamentos"),
+    ("PAGAMENTO_STRIPE_CREDITO", "Stripe — crédito %;fixo (ex: 3.99;0.39)", False, "pagamentos"),
+    ("PAGAMENTO_STRIPE_DEBITO", "Stripe — débito %;fixo", False, "pagamentos"),
+    ("PAGAMENTO_STRIPE_PIX", "Stripe — Pix % (ex: 1.19)", False, "pagamentos"),
+    ("PAGAMENTO_PAGSEGURO_CREDITO", "PagSeguro — crédito %;fixo", False, "pagamentos"),
+    ("PAGAMENTO_PAGSEGURO_DEBITO", "PagSeguro — débito %;fixo", False, "pagamentos"),
+    ("PAGAMENTO_PAGSEGURO_PIX", "PagSeguro — Pix %", False, "pagamentos"),
+
     # --- Preferências ---
     ("NOME_CONSULTORIO", "Nome do consultório", False, "preferencias"),
     ("SITE_WHATSAPP_NUMBER", "WhatsApp do site (legado)", False, "preferencias"),

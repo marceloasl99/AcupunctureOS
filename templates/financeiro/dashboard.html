@@ -66,6 +66,27 @@
   </div>
 </div>
 
+<div class="card p-3 mb-3">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+      <h6 class="mb-1">💳 Simular taxas de cartão</h6>
+      <div class="text-muted small">Quanto cai na conta ao receber um valor bruto em cada gateway — taxas configuráveis em Ajustes → 💳 Pagamentos.</div>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+      <div class="input-group" style="max-width:180px">
+        <span class="input-group-text">R$</span>
+        <input type="text" id="simValor" class="form-control form-control-sm" value="100,00" placeholder="100,00">
+      </div>
+    </div>
+  </div>
+  <div class="table-responsive mt-2">
+    <table class="table table-sm mb-0" id="tabTaxas">
+      <thead><tr><th>Gateway</th><th>Meio</th><th class="text-end">Taxa</th><th class="text-end">Você recebe</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</div>
+
 <div class="card p-3">
   <h6>Últimas transações</h6>
   <table class="table table-sm mb-0">
@@ -89,4 +110,44 @@
     </tbody>
   </table>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  var TAXAS = {{ taxas_js|safe }};
+  var ORDEM = ["mercadopago", "stripe", "pagseguro"];
+  var NOME = {mercadopago: "Mercado Pago", stripe: "Stripe", pagseguro: "PagSeguro"};
+  var input = document.getElementById('simValor');
+  var tbody = document.querySelector('#tabTaxas tbody');
+  function parseBR(s) {
+    s = (s || '').trim().replace(/\./g, '').replace(',', '.');
+    var v = parseFloat(s);
+    return isNaN(v) ? 0 : v;
+  }
+  function fmt(v) { return 'R$ ' + v.toFixed(2).replace('.', ','); }
+  function render() {
+    var valor = parseBR(input.value);
+    var html = '';
+    ORDEM.forEach(function (k) {
+      var t = TAXAS[k] || {};
+      [['credito','Crédito'],['debito','Débito'],['pix','Pix']].forEach(function (m) {
+        var pct, fixo = 0;
+        if (m[0] === 'pix') { pct = t.pix || 0; }
+        else { pct = (t[m[0]] || [0,0])[0]; fixo = (t[m[0]] || [0,0])[1]; }
+        var taxa = valor * pct / 100 + fixo;
+        var liq = valor - taxa;
+        html += '<tr><td>' + (m[0]==='credito'?'<strong>':'') + NOME[k] + (m[0]==='credito'?'</strong>':'') + '</td>'
+          + '<td>' + m[1] + '</td>'
+          + '<td class="text-end small">' + pct + '%'
+          + (fixo ? ' + ' + fmt(fixo) : '') + ' = ' + fmt(taxa) + '</td>'
+          + '<td class="text-end"><strong>' + fmt(liq) + '</strong></td></tr>';
+      });
+    });
+    tbody.innerHTML = html;
+  }
+  input.addEventListener('input', render);
+  render();
+})();
+</script>
 {% endblock %}

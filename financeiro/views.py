@@ -1,5 +1,6 @@
 import datetime
 import decimal
+import json
 from decimal import Decimal
 
 from django.contrib import messages
@@ -14,6 +15,7 @@ from estoque import custos as custos_svc
 from estoque.models import CustoFixo, Material, Movimentacao
 from estoque.views import CustoFixoForm
 
+from . import pagamentos
 from .forms import TransactionForm
 from .models import Transaction
 
@@ -33,6 +35,18 @@ def _periodo(mes_str):
         anterior = primeiro - datetime.timedelta(days=1)
         anterior = anterior.replace(day=1)
     return primeiro, proximo, anterior.strftime("%Y-%m"), proximo.strftime("%Y-%m")
+
+
+def _taxas_js() -> str:
+    out = {}
+    for gw in pagamentos.GATEWAYS:
+        t = pagamentos.taxas_gateway(gw)
+        out[gw["key"]] = {
+            "credito": [float(t["credito"][0]), float(t["credito"][1])],
+            "debito": [float(t["debito"][0]), float(t["debito"][1])],
+            "pix": float(t["pix"]),
+        }
+    return json.dumps(out)
 
 
 def _sums(qs):
@@ -96,6 +110,8 @@ def financeiro_dashboard(request):
         "ultimas": Transaction.objects.select_related(
             "patient", "appointment", "pacote"
         )[:15],
+        "gateways": pagamentos.GATEWAYS,
+        "taxas_js": _taxas_js(),
     }
     return render(request, "financeiro/dashboard.html", context)
 
