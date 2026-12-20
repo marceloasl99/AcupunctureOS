@@ -80,6 +80,8 @@ class SessionNoteForm(forms.ModelForm):
             "tecnicas": [
                 p.strip() for p in self.cleaned_data.get("tecnicas", "").split(",") if p.strip()
             ],
+            # preserva insumos registrados na tela de atendimento
+            "insumos": (self.instance.payload or {}).get("insumos", []),
         }
         if commit:
             instance.save()

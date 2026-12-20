@@ -9,6 +9,7 @@ from django.utils import timezone
 from django_q.tasks import async_task
 
 from agenda.models import Appointment
+from estoque.models import Material
 from pacientes.models import Patient
 
 from django.http import JsonResponse
@@ -467,6 +468,32 @@ def atendimento(request, patient_pk):
                 for p in request.POST.get("tecnicas", "").split(",")
                 if p.strip()
             ]
+            # insumos utilizados: checkboxes insumo_{pk} + qtd insumo_qtd_{pk}
+            insumos = []
+            from decimal import Decimal, InvalidOperation
+            from estoque.models import Movimentacao
+
+            for m in Material.objects.filter(ativo=True):
+                if request.POST.get(f"insumo_{m.pk}"):
+                    raw_q = request.POST.get(f"insumo_qtd_{m.pk}", "")
+                    try:
+                        qtd = Decimal(str(raw_q).replace(",", "."))
+                    except (InvalidOperation, ValueError):
+                        qtd = Decimal("0")
+                    insumos.append({
+                        "material": m.pk,
+                        "nome": m.nome,
+                        "qtd": str(qtd),
+                        "unidade": m.get_unidade_display(),
+                    })
+            insumos_outros = [
+                p.strip()
+                for p in request.POST.get("insumos_outros", "").split(",")
+                if p.strip()
+            ]
+            if insumos_outros:
+                insumos.append({"nome": "Outros: " + ", ".join(insumos_outros),
+                                "qtd": "", "unidade": ""})
             eva_raw = request.POST.get("eva_dor", "").strip()
             eva = None
             if eva_raw:
@@ -481,6 +508,7 @@ def atendimento(request, patient_pk):
                 "plano": request.POST.get("plano_sessao", "").strip(),
                 "pontos": pontos,
                 "tecnicas": tecnicas,
+                "insumos": insumos,
                 "decisao": decisao,
             }
             note = SessionNote.objects.create(
@@ -504,6 +532,22 @@ def atendimento(request, patient_pk):
                     if pacote.sessoes_usadas >= pacote.total_sessoes:
                         pacote.status = "esgotado"
                     pacote.save()
+
+            # baixa de estoque dos insumos marcados
+            for ins in insumos:
+                if ins.get("material") and ins.get("qtd"):
+                    try:
+                        q = Decimal(ins["qtd"])
+                    except Exception:
+                        continue
+                    if q > 0:
+                        Movimentacao.objects.create(
+                            material_id=ins["material"],
+                            tipo="saida",
+                            quantidade=q,
+                            motivo=f"Sessão {note.data:%d/%m/%Y} — {patient.nome}",
+                            data=note.data,
+                        )
 
             async_task("ia.services.gerar_ajuste_pos_sessao", note.pk)
 
@@ -539,6 +583,7 @@ def atendimento(request, patient_pk):
             "pontos_sugeridos": pontos_sugeridos,
             "sessao_aberta": sessao_aberta,
             "outro_aberto": outro_aberto,
+            "materiais_insumo": Material.objects.filter(ativo=True).order_by("nome"),
             "numero_sessao": (
                 sessao_aberta.numero_sessao if sessao_aberta
                 else patient.sessoes.count() + 1

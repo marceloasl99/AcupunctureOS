@@ -94,6 +94,11 @@
         </div>
         {% if s.payload.subjetivo %}<div class="small mt-1"><strong>Subj:</strong> {{ s.payload.subjetivo }}</div>{% endif %}
         {% if s.payload.pontos %}<div class="small"><strong>Pontos:</strong> {{ s.payload.pontos|join:", " }}</div>{% endif %}
+        {% if s.payload.insumos %}
+        <div class="small"><strong>Insumos:</strong>
+          {% for i in s.payload.insumos %}{{ i.qtd }} {{ i.nome }}{% if i.unidade %} ({{ i.unidade }}){% endif %}{% if not forloop.last %}; {% endif %}{% endfor %}
+        </div>
+        {% endif %}
         {% if s.seguiu_plano == False %}
         <div class="small text-warning">Desviou do plano{% if s.justificativa_desvio %}: {{ s.justificativa_desvio }}{% endif %}</div>
         {% elif s.seguiu_plano == True %}

@@ -109,6 +109,7 @@
       <div class="small border-bottom py-1">
         <strong>{{ s.data|date:"d/m/Y" }}</strong>
         {% if s.payload.pontos %}· pontos: {{ s.payload.pontos|join:", " }}{% endif %}
+        {% if s.payload.insumos %}· insumos: {{ s.payload.insumos|length }} item(ns){% endif %}
         {% if s.seguiu_plano == False %}<span class="badge bg-warning text-dark">desviou</span>{% endif %}
       </div>
       {% empty %}
@@ -189,6 +190,31 @@
                    min="0" max="10" placeholder="Ex: 6">
             <div class="form-text">Escala de dor relatada pelo paciente. Vazio = não informado.</div>
           </div>
+        </div>
+
+        <div class="mt-3">
+          <label class="form-label small fw-semibold">🧵 Insumos utilizados</label>
+          <div class="border rounded p-2" style="max-height:180px;overflow-y:auto">
+            <div class="row g-1">
+              {% for m in materiais_insumo %}
+              <div class="col-md-6 d-flex align-items-center gap-1">
+                <div class="form-check mb-0 flex-grow-1">
+                  <input class="form-check-input" type="checkbox" name="insumo_{{ m.pk }}" id="ins_{{ m.pk }}">
+                  <label class="form-check-label small" for="ins_{{ m.pk }}">{{ m.nome }}</label>
+                </div>
+                <input type="text" name="insumo_qtd_{{ m.pk }}" class="form-control form-control-sm"
+                       style="width:70px" value="{{ m.uso_por_sessao|default:'' }}" placeholder="qtd">
+                <span class="text-muted small" style="width:34px">{{ m.unidade }}</span>
+              </div>
+              {% empty %}
+              <div class="col-12 text-muted small">Nenhum material cadastrado — cadastre em Estoque.</div>
+              {% endfor %}
+            </div>
+          </div>
+          <input type="text" name="insumos_outros" class="form-control form-control-sm mt-1"
+                 placeholder="Outros insumos (separados por vírgula) — ex: copo descartável, luva">
+          <div class="form-text">Marque o que foi usado — a quantidade já vem com o uso médio por sessão.
+            Ao salvar, os itens marcados <strong>baixam do estoque</strong> automaticamente.</div>
         </div>
 
         <button class="btn btn-primary mt-2">
