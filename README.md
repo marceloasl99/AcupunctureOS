@@ -12,9 +12,13 @@ Agenda · Pacientes · Prontuário com IA · Planos de tratamento · Financeiro 
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
-![License](https://img.shields.io/badge/Licen%C3%A7a-Propriet%C3%A1ria-red)
+![License](https://img.shields.io/badge/Gratuito-para%20uso-success)
 
 **v1.01** — Uso exclusivo do profissional · VPS própria · Acesso via VPN WireGuard · Dados nunca saem do seu servidor
+
+> 💛 **O AcupunctureOS é gratuito para uso.** Se precisar de ajuda para instalar,
+> configurar ou usar o sistema, entre em contato com o desenvolvedor
+> (**Marcelo — marceloasl99** no GitHub).
 
 </div>
 
@@ -441,6 +445,7 @@ Backup **automático e manual** integrado (Ajustes → 💾 Backup):
 - **Retenção local:** mantém os últimos N backups (padrão 14) no volume `backups` — os antigos são apagados automaticamente
 - **Histórico:** cada execução registra status, tamanho, destinos e erro (se houver) na aba Backup
 - **Criptografia do zip (AES-256):** defina "Senha do arquivo .zip" na aba Backup — todo `.zip` gerado (manual, automático, e os enviados por e-mail/FTP) passa a ser criptografado com AES-256 (WinZip AE-2, via `pyzipper`). Sem senha, o zip fica aberto como antes. A senha de restore é a mesma configurada nos Ajustes — guarde-a em gerenciador de senhas: sem ela o backup é irrecuperável.
+- **Excluir:** botão 🗑 em cada linha do histórico apaga o `.zip` do servidor e o registro (com confirmação; bloqueado durante restauração em andamento).
 
 ⚠️ **Importante:** backup local no mesmo servidor não protege contra perda do servidor — configure **pelo menos um destino externo** (e-mail ou FTP). E-mails têm limite de anexo (~25 MB no Gmail) — para backups grandes prefira FTP ou reduza o intervalo de retenção.
 
