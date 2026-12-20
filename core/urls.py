@@ -8,5 +8,6 @@ urlpatterns = [
     path("ajuda/", views.ajuda, name="ajuda"),
     path("backup/gerar/", views.backup_gerar, name="backup_gerar"),
     path("backup/<int:pk>/download/", views.backup_download, name="backup_download"),
+    path("backup/<int:pk>/restaurar/", views.backup_restaurar, name="backup_restaurar"),
     path("status-processamento/", views.processamento_status, name="processamento_status"),
 ]

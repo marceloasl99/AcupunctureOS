@@ -12,7 +12,7 @@ from comunicacao.models import Message
 from pacientes.models import Patient
 from prontuario.models import AIRun, Anamnesis
 
-from .forms import KNOWN_SETTINGS, SettingsForm
+from .forms import KNOWN_SETTINGS, BackupSettingsForm, SettingsForm
 from .models import BackupRun, Setting
 
 
@@ -89,9 +89,29 @@ def dashboard(request):
     return render(request, "core/dashboard.html", context)
 
 
+def _proximo_backup() -> str:
+    """Descrição do próximo backup agendado (ex.: 'amanhã às 03:17')."""
+    if Setting.get("BACKUP_ATIVO", "0") != "1":
+        return ""
+    try:
+        hora = int(Setting.get("BACKUP_HORA", "3") or 3)
+    except ValueError:
+        hora = 3
+    agora = timezone.localtime()
+    hoje_cand = agora.replace(hour=hora, minute=17, second=0, microsecond=0)
+    if hoje_cand > agora:
+        return f"hoje às {hora:02d}:17"
+    if Setting.get("BACKUP_FREQ", "diario") == "semanal":
+        prox = hoje_cand + datetime.timedelta(days=(6 - hoje_cand.weekday()) % 7 or 7)
+        return prox.strftime("%d/%m às %H:%M")
+    return f"amanhã às {hora:02d}:17"
+
+
 @login_required
 def ajustes(request):
     from ia.providers import PROVIDERS
+
+    from . import backup as backup_mod
 
     acao = request.POST.get("acao", "salvar")
     provider_ctx = {"nome": "", "label": "", "modelos": [], "status": "", "ativo": False}
@@ -327,6 +347,36 @@ def ajustes(request):
         for t, label, chave in wa_msgs.TIPOS
     ]
 
+    backup_form = BackupSettingsForm(initial=BackupSettingsForm.initials())
+
+    if request.method == "POST" and acao == "salvar_backup":
+        backup_form = BackupSettingsForm(request.POST)
+        if backup_form.is_valid():
+            backup_form.save()
+            from .backup import sincronizar_agendamento
+
+            sincronizar_agendamento()
+            messages.success(request, "Configurações de backup salvas.")
+            return redirect("ajustes")
+        messages.error(request, "Verifique os campos de backup.")
+    elif request.method == "POST" and acao == "testar_backup":
+        destino = request.POST.get("destino", "")
+        from . import backup as backup_mod
+
+        try:
+            if destino == "email":
+                ok, det = backup_mod.testar_email()
+            elif destino == "ftp":
+                ok, det = backup_mod.testar_ftp()
+            else:
+                ok, det = False, "destino inválido"
+        except Exception as e:  # noqa: BLE001
+            ok, det = False, str(e)[:300]
+        (messages.success if ok else messages.error)(
+            request, f"Teste {destino or '?'}: {det}"
+        )
+        return redirect("ajustes")
+
     if request.method == "POST" and acao == "salvar":
         form = SettingsForm(request.POST)
         if form.is_valid():
@@ -424,9 +474,12 @@ def ajustes(request):
         "backup_ativo": Setting.get("BACKUP_ATIVO", "0") == "1",
         "backup_frequencia": Setting.get("BACKUP_FREQ", "diario"),
         "backup_hora": Setting.get("BACKUP_HORA", "3"),
-        "backup_retencao": Setting.get("BACKUP_RETENCAO", "14"),
         "backup_email": Setting.get("BACKUP_EMAIL", "0") == "1",
+        "backup_ftp": Setting.get("BACKUP_FTP", "0") == "1",
         "backup_ftp_host": Setting.get("BACKUP_FTP_HOST", ""),
+        "backup_form": backup_form,
+        "backup_proximo": _proximo_backup(),
+        "restore_em_andamento": backup_mod.restauracao_em_andamento(),
     }
     return render(request, "core/ajustes.html", context)
 
@@ -444,6 +497,34 @@ def backup_gerar(request):
         )
     else:
         messages.error(request, f"Backup falhou: {run.erro}")
+    return redirect("ajustes")
+
+
+@login_required
+def backup_restaurar(request, pk):
+    """Restaura um backup — operação destrutiva, exige digitar RESTAURAR."""
+    from django_q.tasks import async_task
+
+    from .backup import restauracao_em_andamento
+
+    origem = get_object_or_404(BackupRun, pk=pk, tipo="backup", status="concluido")
+    if not origem.arquivo:
+        messages.error(request, "Este backup não possui arquivo para restaurar.")
+        return redirect("ajustes")
+    if request.method != "POST" or request.POST.get("confirmar", "").strip().upper() != "RESTAURAR":
+        messages.error(request, "Restauração cancelada — é preciso digitar RESTAURAR para confirmar.")
+        return redirect("ajustes")
+    if restauracao_em_andamento():
+        messages.error(request, "Já existe uma restauração em andamento — aguarde concluir.")
+        return redirect("ajustes")
+
+    async_task("core.backup.restaurar_backup_task", origem.pk)
+    messages.warning(
+        request,
+        f"Restauração de {origem.arquivo} iniciada — os dados atuais serão "
+        "substituídos. Acompanhe o resultado no histórico abaixo. Evite usar "
+        "o sistema durante o processo.",
+    )
     return redirect("ajustes")
 
 

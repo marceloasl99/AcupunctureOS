@@ -594,12 +594,22 @@
         <div class="card mb-4">
           <div class="aj-card-head"><span class="dot" style="background:#10b981"></span>Histórico de backups</span></div>
           <div class="card-body p-0">
+            {% if restore_em_andamento %}
+              <div class="alert alert-warning small m-3 mb-0">⏳ Restauração em andamento — os dados estão sendo substituídos. Evite usar o sistema.</div>
+            {% endif %}
             <table class="table table-sm table-hover mb-0">
-              <thead class="table-light"><tr><th>Data</th><th>Arquivo</th><th>Tamanho</th><th>Status</th><th>Destinos</th><th></th></tr></thead>
+              <thead class="table-light"><tr><th>Data</th><th>Tipo</th><th>Arquivo</th><th>Tamanho</th><th>Status</th><th>Detalhes</th><th></th></tr></thead>
               <tbody>
                 {% for b in backup_runs %}
                 <tr>
                   <td class="text-nowrap">{{ b.criado_em|date:"d/m/Y H:i" }}</td>
+                  <td>
+                    {% if b.tipo == 'restauracao' %}
+                      <span class="badge bg-warning text-dark">restore</span>
+                    {% else %}
+                      <span class="badge bg-info text-dark">backup</span>
+                    {% endif %}
+                  </td>
                   <td><code class="small">{{ b.arquivo|default:"—" }}</code></td>
                   <td>{{ b.tamanho_mb|floatformat:1 }} MB</td>
                   <td>
@@ -607,13 +617,18 @@
                     {% elif b.status == 'erro' %}<span class="badge bg-danger">erro</span>
                     {% else %}<span class="badge bg-warning text-dark">…</span>{% endif %}
                   </td>
-                  <td class="small text-muted">{{ b.destinos|default:"—" }}</td>
-                  <td class="text-end">
-                    {% if b.arquivo %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'backup_download' b.pk %}">⬇</a>{% endif %}
+                  <td class="small text-muted">{{ b.destinos|default:"—" }}{% if b.erro %}<div class="text-danger">{{ b.erro }}</div>{% endif %}</td>
+                  <td class="text-end text-nowrap">
+                    {% if b.arquivo and b.tipo == 'backup' %}
+                      <a class="btn btn-sm btn-outline-secondary" href="{% url 'backup_download' b.pk %}">⬇</a>
+                      {% if b.status == 'concluido' %}
+                        <button class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#modal-restaurar" data-run="{{ b.pk }}" data-arquivo="{{ b.arquivo }}">↩️</button>
+                      {% endif %}
+                    {% endif %}
                   </td>
                 </tr>
                 {% empty %}
-                <tr><td colspan="6" class="text-muted p-3">Nenhum backup executado ainda.</td></tr>
+                <tr><td colspan="7" class="text-muted p-3">Nenhum backup executado ainda.</td></tr>
                 {% endfor %}
               </tbody>
             </table>
@@ -622,35 +637,116 @@
       </div>
 
       <div class="col-lg-5">
-        <div class="card mb-4">
-          <div class="aj-card-head"><span class="dot" style="background:#8b5cf6"></span>Backup automático</div>
-          <div class="card-body">
-            <form method="post">
-              {% csrf_token %}
-              <input type="hidden" name="acao" value="salvar">
-              <div class="aj-field">
-                {% for field in form %}
-                  {% if field.field.grupo == "backup" %}
-                  <div class="row mb-3">
-                    <label class="col-sm-5 col-form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
-                    <div class="col-sm-7">
-                      {{ field }}
-                      {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
-                      {% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
-                    </div>
-                  </div>
-                  {% endif %}
-                {% endfor %}
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="acao" value="salvar_backup">
+
+          <div class="card mb-4">
+            <div class="aj-card-head"><span class="dot" style="background:#8b5cf6"></span>Backup automático</div>
+            <div class="card-body">
+              <div class="form-check form-switch mb-3">
+                {{ backup_form.ativo }}
+                <label class="form-check-label fw-semibold" for="{{ backup_form.ativo.id_for_label }}">{{ backup_form.ativo.label }}</label>
               </div>
-              <button type="submit" class="btn btn-primary">Salvar backup</button>
-              {% if backup_ativo %}
-                <span class="badge bg-success ms-2">agendamento ativo — {{ backup_frequencia }} às {{ backup_hora }}h</span>
+              <div class="row g-2 mb-3">
+                <div class="col-6">
+                  <label class="form-label small text-muted mb-1">Frequência</label>
+                  {{ backup_form.freq }}
+                </div>
+                <div class="col-6">
+                  <label class="form-label small text-muted mb-1">Horário</label>
+                  {{ backup_form.hora }}
+                </div>
+              </div>
+              <div class="row g-2 mb-3">
+                <div class="col-6">
+                  <label class="form-label small text-muted mb-1">{{ backup_form.retencao.label }}</label>
+                  {{ backup_form.retencao }}
+                </div>
+                <div class="col-6 d-flex align-items-end">
+                  <div class="form-check">
+                    {{ backup_form.incluir_media }}
+                    <label class="form-check-label small" for="{{ backup_form.incluir_media.id_for_label }}">Incluir mídia/áudios</label>
+                  </div>
+                </div>
+              </div>
+              {% if backup_proximo %}
+                <div class="small text-success mb-2">⏰ Próximo backup: <strong>{{ backup_proximo }}</strong></div>
+              {% elif backup_ativo %}
+                <div class="small text-success mb-2">⏰ Backup automático ativo</div>
               {% else %}
-                <span class="badge bg-secondary ms-2">desativado</span>
+                <div class="small text-muted mb-2">Backup automático desativado</div>
               {% endif %}
-            </form>
+            </div>
           </div>
-        </div>
+
+          <div class="card mb-4">
+            <div class="aj-card-head"><span class="dot" style="background:#25d366"></span>Enviar por e-mail</div>
+            <div class="card-body">
+              <div class="form-check form-switch mb-2">
+                {{ backup_form.email }}
+                <label class="form-check-label fw-semibold" for="{{ backup_form.email.id_for_label }}">{{ backup_form.email.label }}</label>
+              </div>
+              <label class="form-label small text-muted mb-1">{{ backup_form.email_para.label }}</label>
+              {{ backup_form.email_para }}
+              <div class="form-text">Anexa o .zip ao e-mail. Limite típico de ~25 MB — acima disso prefira FTP.</div>
+              <button form="frm-teste-email" class="btn btn-sm btn-outline-success mt-2" type="submit">✉️ Testar e-mail</button>
+            </div>
+          </div>
+
+          <div class="card mb-4">
+            <div class="aj-card-head"><span class="dot" style="background:#0ea5e9"></span>Enviar por FTP / FTPS</div>
+            <div class="card-body">
+              <div class="form-check form-switch mb-2">
+                {{ backup_form.ftp }}
+                <label class="form-check-label fw-semibold" for="{{ backup_form.ftp.id_for_label }}">{{ backup_form.ftp.label }}</label>
+              </div>
+              <div class="row g-2">
+                <div class="col-8">
+                  <label class="form-label small text-muted mb-1">Servidor</label>
+                  {{ backup_form.ftp_host }}
+                </div>
+                <div class="col-4">
+                  <label class="form-label small text-muted mb-1">Porta</label>
+                  {{ backup_form.ftp_port }}
+                </div>
+              </div>
+              <div class="row g-2 mt-1">
+                <div class="col-6">
+                  <label class="form-label small text-muted mb-1">Usuário</label>
+                  {{ backup_form.ftp_user }}
+                </div>
+                <div class="col-6">
+                  <label class="form-label small text-muted mb-1">Senha</label>
+                  {{ backup_form.ftp_pass }}
+                </div>
+              </div>
+              <div class="row g-2 mt-1 align-items-center">
+                <div class="col-7">
+                  <label class="form-label small text-muted mb-1">Diretório remoto</label>
+                  {{ backup_form.ftp_path }}
+                </div>
+                <div class="col-5">
+                  <div class="form-check mt-4">
+                    {{ backup_form.ftp_tls }}
+                    <label class="form-check-label small" for="{{ backup_form.ftp_tls.id_for_label }}">Usar FTPS (TLS)</label>
+                  </div>
+                </div>
+              </div>
+              <div class="form-text">Servidor FTP de hospedagem, FTP da nuvem ou FTP→Google Drive via rclone.</div>
+              <button form="frm-teste-ftp" class="btn btn-sm btn-outline-primary mt-2" type="submit">🔌 Testar FTP</button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100 mb-3">💾 Salvar configuração de backup</button>
+        </form>
+
+        <form id="frm-teste-email" method="post" class="d-none">
+          {% csrf_token %}<input type="hidden" name="acao" value="testar_backup"><input type="hidden" name="destino" value="email">
+        </form>
+        <form id="frm-teste-ftp" method="post" class="d-none">
+          {% csrf_token %}<input type="hidden" name="acao" value="testar_backup"><input type="hidden" name="destino" value="ftp">
+        </form>
 
         <div class="card">
           <div class="aj-card-head"><span class="dot" style="background:#f59e0b"></span>💡 Como deixar à prova de falhas</div>
@@ -661,7 +757,8 @@
               <li><strong>FTP/FTPS:</strong> qualquer hospedagem com FTP serve (Hostinger, Locaweb…). Prefira FTPS (porta 990 ou TLS na 21).</li>
               <li><strong>Nuvem:</strong> sem cliente pronto, mas você pode montar FTP→Google Drive via rclone no próprio servidor depois.</li>
               <li><strong>⚠️ Segurança:</strong> o backup contém <strong>todos os dados de pacientes</strong> (LGPD). Mantenha a senha do FTP forte e o e-mail de destino seguro. O zip não é criptografado — para sigilo extra, guarde também cópia em local seguro.</li>
-              <li><strong>Teste de restauração:</strong> para restaurar, suba um Postgres limpo e rode <code>pg_restore/psql &lt; dump.sql</code> (dentro do zip vem <code>dump.sql.gz</code>).</li>
+              <li><strong>Teste de restauração:</strong> use o botão <strong>↩️</strong> ao lado de um backup — ele substitui <strong>todos</strong> os dados atuais pelos do arquivo. Para testar sem risco, restaure num ambiente separado.</li>
+              <li><strong>Restauração:</strong> roda em segundo plano (pode levar alguns minutos). O histórico mostra o progresso; evite usar o sistema durante o processo.</li>
             </ul>
           </div>
         </div>
@@ -669,6 +766,36 @@
     </div>
   </div>
 
+</div>
+
+{# Modal de confirmação de restauração #}
+<div class="modal fade" id="modal-restaurar" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form method="post" id="frm-restaurar">
+        {% csrf_token %}
+        <div class="modal-header bg-danger text-white">
+          <h5 class="modal-title">⚠️ Restaurar backup</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p>Você vai restaurar o backup:</p>
+          <p class="mb-2"><code id="restore-arquivo" class="fw-bold"></code></p>
+          <div class="alert alert-danger small mb-3">
+            <strong>Isso substitui TODOS os dados atuais</strong> (pacientes, agenda,
+            prontuário, financeiro, fiscal) pelos do backup escolhido, e restaura os
+            arquivos de mídia. <strong>Não é possível desfazer.</strong>
+          </div>
+          <p class="small">Para confirmar, digite <code>RESTAURAR</code>:</p>
+          <input type="text" name="confirmar" class="form-control" autocomplete="off" placeholder="RESTAURAR">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="btn btn-danger">Restaurar definitivamente</button>
+        </div>
+      </form>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -683,6 +810,14 @@ document.querySelectorAll('.wa-ph').forEach(function(chip){
     area.value = area.value.slice(0, start) + ph + area.value.slice(start);
     area.focus();
     area.selectionStart = area.selectionEnd = start + ph.length;
+  });
+});
+
+// Modal de restauração: aponta o form para o backup clicado
+document.querySelectorAll('[data-bs-target="#modal-restaurar"]').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    document.getElementById('restore-arquivo').textContent = btn.dataset.arquivo;
+    document.getElementById('frm-restaurar').action = '/backup/' + btn.dataset.run + '/restaurar/';
   });
 });
 </script>

@@ -87,6 +87,8 @@ CHOICES_BACKUP_FREQ = [
     ("semanal", "Semanal (domingo)"),
 ]
 
+CHOICES_BACKUP_HORA = [(h, f"{h:02d}:17") for h in range(24)]
+
 CHOICES_POR_CAMPO = {
     "LLM_PROVIDER": CHOICES_LLM_PROVIDER,
     "TRANSCRICAO_PROVIDER": CHOICES_TRANSCRICAO,
@@ -135,3 +137,71 @@ class SettingsForm(forms.Form):
             if sensivel and not valor:
                 continue
             Setting.set(chave, valor, descricao=label, sensivel=sensivel)
+
+
+class BackupSettingsForm(forms.Form):
+    """Form dedicado da aba Backup — checkboxes e campos condicionais."""
+
+    ativo = forms.BooleanField(label="Ativar backup automático", required=False)
+    freq = forms.ChoiceField(label="Frequência", choices=CHOICES_BACKUP_FREQ)
+    hora = forms.ChoiceField(label="Horário", choices=CHOICES_BACKUP_HORA)
+    retencao = forms.IntegerField(label="Manter últimos N backups no servidor", min_value=1, max_value=365)
+    incluir_media = forms.BooleanField(
+        label="Incluir arquivos de mídia e áudios (.zip maior, backup completo)", required=False
+    )
+    email = forms.BooleanField(label="Enviar por e-mail", required=False)
+    email_para = forms.EmailField(label="E-mail de destino", required=False)
+    ftp = forms.BooleanField(label="Enviar por FTP/FTPS", required=False)
+    ftp_host = forms.CharField(label="Servidor", required=False)
+    ftp_port = forms.IntegerField(label="Porta", required=False, min_value=1, max_value=65535)
+    ftp_user = forms.CharField(label="Usuário", required=False)
+    ftp_pass = forms.CharField(label="Senha", required=False, widget=forms.PasswordInput(render_value=False))
+    ftp_path = forms.CharField(label="Diretório remoto", required=False)
+    ftp_tls = forms.BooleanField(label="Usar FTPS (TLS)", required=False)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            if isinstance(field, forms.BooleanField):
+                field.widget.attrs["class"] = "form-check-input"
+            elif isinstance(field, forms.ChoiceField):
+                field.widget.attrs["class"] = "form-select form-select-sm"
+            else:
+                field.widget.attrs.setdefault("class", "form-control form-control-sm")
+
+    @classmethod
+    def initials(cls):
+        return {
+            "ativo": Setting.get("BACKUP_ATIVO", "0") == "1",
+            "freq": Setting.get("BACKUP_FREQ", "diario") or "diario",
+            "hora": str(int(Setting.get("BACKUP_HORA", "3") or 3)),
+            "retencao": int(Setting.get("BACKUP_RETENCAO", "14") or 14),
+            "incluir_media": Setting.get("BACKUP_INCLUIR_MEDIA", "1") == "1",
+            "email": Setting.get("BACKUP_EMAIL", "0") == "1",
+            "email_para": Setting.get("BACKUP_EMAIL_PARA", ""),
+            "ftp": Setting.get("BACKUP_FTP", "0") == "1",
+            "ftp_host": Setting.get("BACKUP_FTP_HOST", ""),
+            "ftp_port": int(Setting.get("BACKUP_FTP_PORT", "21") or 21),
+            "ftp_user": Setting.get("BACKUP_FTP_USER", ""),
+            "ftp_pass": "",
+            "ftp_path": Setting.get("BACKUP_FTP_PATH", ""),
+            "ftp_tls": Setting.get("BACKUP_FTP_TLS", "") == "1",
+        }
+
+    def save(self):
+        cd = self.cleaned_data
+        Setting.set("BACKUP_ATIVO", "1" if cd["ativo"] else "0", descricao="Backup automático ativo")
+        Setting.set("BACKUP_FREQ", cd["freq"], descricao="Frequência do backup")
+        Setting.set("BACKUP_HORA", str(cd["hora"]), descricao="Hora do backup")
+        Setting.set("BACKUP_RETENCAO", str(cd["retencao"]), descricao="Retenção de backups")
+        Setting.set("BACKUP_INCLUIR_MEDIA", "1" if cd["incluir_media"] else "0", descricao="Backup inclui mídia")
+        Setting.set("BACKUP_EMAIL", "1" if cd["email"] else "0", descricao="Enviar backup por e-mail")
+        Setting.set("BACKUP_EMAIL_PARA", cd["email_para"].strip(), descricao="E-mail de destino do backup")
+        Setting.set("BACKUP_FTP", "1" if cd["ftp"] else "0", descricao="Enviar backup por FTP")
+        Setting.set("BACKUP_FTP_HOST", cd["ftp_host"].strip(), descricao="FTP: servidor")
+        Setting.set("BACKUP_FTP_PORT", str(cd["ftp_port"] or 21), descricao="FTP: porta")
+        Setting.set("BACKUP_FTP_USER", cd["ftp_user"].strip(), descricao="FTP: usuário")
+        if cd["ftp_pass"]:
+            Setting.set("BACKUP_FTP_PASS", cd["ftp_pass"], descricao="FTP: senha", sensivel=True)
+        Setting.set("BACKUP_FTP_PATH", cd["ftp_path"].strip(), descricao="FTP: diretório remoto")
+        Setting.set("BACKUP_FTP_TLS", "1" if cd["ftp_tls"] else "0", descricao="FTP: FTPS")

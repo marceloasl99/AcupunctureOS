@@ -38,7 +38,12 @@ class BackupRun(models.Model):
         ("concluido", "Concluído"),
         ("erro", "Erro"),
     ]
+    TIPO_CHOICES = [
+        ("backup", "Backup"),
+        ("restauracao", "Restauração"),
+    ]
 
+    tipo = models.CharField("tipo", max_length=12, choices=TIPO_CHOICES, default="backup")
     status = models.CharField("status", max_length=12, choices=STATUS_CHOICES, default="rodando")
     arquivo = models.CharField("arquivo", max_length=255, blank=True)
     tamanho_mb = models.FloatField("tamanho (MB)", default=0)
