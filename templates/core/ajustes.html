@@ -622,6 +622,8 @@
                   <td>
                     {% if b.tipo == 'restauracao' %}
                       <span class="badge bg-warning text-dark">restore</span>
+                    {% elif b.mensal %}
+                      <span class="badge bg-secondary" title="Arquivo mensal — retenção de longo prazo">mensal</span>
                     {% else %}
                       <span class="badge bg-info text-dark">backup</span>
                     {% endif %}
@@ -633,7 +635,10 @@
                     {% elif b.status == 'erro' %}<span class="badge bg-danger">erro</span>
                     {% else %}<span class="badge bg-warning text-dark">…</span>{% endif %}
                   </td>
-                  <td class="small text-muted">{{ b.destinos|default:"—" }}{% if b.erro %}<div class="text-danger">{{ b.erro }}</div>{% endif %}</td>
+                  <td class="small">
+                    {% for bg in b.badges %}<span class="badge {{ bg.cls }} me-1" title="{{ bg.title }}">{{ bg.label }}</span>{% endfor %}
+                    {% if b.erro %}<div class="text-danger">{{ b.erro }}</div>{% endif %}
+                  </td>
                   <td class="text-end text-nowrap">
                     {% if b.arquivo and b.tipo == 'backup' %}
                       <a class="btn btn-sm btn-outline-secondary" href="{% url 'backup_download' b.pk %}">⬇</a>
@@ -772,6 +777,7 @@
           <div class="aj-card-head"><span class="dot" style="background:#f59e0b"></span>💡 Como deixar à prova de falhas</div>
           <div class="card-body small">
             <ul class="mb-0">
+              <li><strong>Retenção automática:</strong> mantém todos os backups dos últimos N dias + <strong>1 por mês</strong> para os mais antigos (arquivo histórico). O mais recente nunca é apagado.</li>
               <li><strong>3-2-1:</strong> 3 cópias, 2 mídias, 1 fora do servidor → use <strong>e-mail</strong> ou <strong>FTP</strong> como destino externo.</li>
               <li><strong>E-mail:</strong> funciona já (Postfix local). Envie para um Gmail/Outlook seu — o anexo sai em até ~25 MB; acima disso prefira FTP.</li>
               <li><strong>FTP/FTPS:</strong> qualquer hospedagem com FTP serve (Hostinger, Locaweb…). Prefira FTPS (porta 990 ou TLS na 21).</li>

@@ -89,6 +89,26 @@ def dashboard(request):
     return render(request, "core/dashboard.html", context)
 
 
+def _destinos_badges(destinos: str):
+    """Converte 'email:enviado, ftp:ERRO ...' em badges para o histórico."""
+    if not destinos or destinos == "somente local":
+        return [{"label": "local", "cls": "bg-secondary", "title": "ficou só no servidor"}]
+    badges = []
+    for parte in destinos.split(","):
+        parte = parte.strip()
+        if not parte:
+            continue
+        if parte.startswith("email:"):
+            ok = "ERRO" not in parte
+            badges.append({"label": "✉️ e-mail", "cls": "bg-success" if ok else "bg-danger", "title": parte})
+        elif parte.startswith("ftp:"):
+            ok = "ERRO" not in parte
+            badges.append({"label": "FTP", "cls": "bg-primary" if ok else "bg-danger", "title": parte})
+        elif parte.startswith("restaurado") or parte.startswith("restaurando"):
+            badges.append({"label": "↩️ restore", "cls": "bg-warning text-dark", "title": parte})
+    return badges or [{"label": destinos, "cls": "bg-secondary", "title": destinos}]
+
+
 def _proximo_backup() -> str:
     """Descrição do próximo backup agendado (ex.: 'amanhã às 03:17')."""
     if Setting.get("BACKUP_ATIVO", "0") != "1":
@@ -470,7 +490,13 @@ def ajustes(request):
         "media_mb": round(media_bytes / 1_048_576, 1),
         "audio_count": audio_count,
         "audio_mb": round(audio_bytes / 1_048_576, 1),
-        "backup_runs": BackupRun.objects.all()[:10],
+        "backup_runs": [
+            {**{f: getattr(r, f) for f in ("pk", "tipo", "status", "arquivo", "tamanho_mb", "destinos", "erro", "criado_em")},
+             "badges": _destinos_badges(r.destinos),
+             "mensal": (timezone.now() - r.criado_em).days
+                       > int(Setting.get("BACKUP_RETENCAO", "30") or 30)}
+            for r in BackupRun.objects.all()[:10]
+        ],
         "backup_ativo": Setting.get("BACKUP_ATIVO", "0") == "1",
         "backup_frequencia": Setting.get("BACKUP_FREQ", "diario"),
         "backup_hora": Setting.get("BACKUP_HORA", "3"),

@@ -217,13 +217,43 @@ def testar_ftp() -> tuple[bool, str]:
     return True, f"conectado em {host}{path} — {len(itens)} item(ns) no diretório"
 
 
-def _aplicar_retencao(manter: int):
-    zips = sorted(BACKUP_DIR.glob("acuos-backup-*.zip"), key=lambda p: p.stat().st_mtime)
-    for antigo in zips[: max(0, len(zips) - manter)]:
-        try:
-            antigo.unlink()
-        except OSError:
-            pass
+def _aplicar_retencao(dias: int):
+    """Política de retenção:
+
+    - mantém TODOS os backups dos últimos `dias` dias (diários);
+    - para backups mais antigos, mantém apenas 1 por mês (o mais recente
+      de cada mês — arquivo histórico);
+    - o backup mais recente nunca é apagado.
+    """
+    import time
+
+    zips = sorted(
+        BACKUP_DIR.glob("acuos-backup-*.zip"),
+        key=lambda p: p.stat().st_mtime,
+        reverse=True,
+    )
+    if not zips:
+        return
+    cutoff = timezone.now().timestamp() - max(1, dias) * 86400
+    manter = {zips[0]}  # o mais recente sempre fica
+    for p in zips:
+        if p.stat().st_mtime >= cutoff:
+            manter.add(p)
+    # 1 por mês entre os antigos (zips já vem do mais novo p/ o mais velho)
+    vistos_meses = set()
+    for p in zips:
+        if p in manter:
+            continue
+        mes = time.strftime("%Y-%m", time.localtime(p.stat().st_mtime))
+        if mes not in vistos_meses:
+            vistos_meses.add(mes)
+            manter.add(p)
+    for antigo in zips:
+        if antigo not in manter:
+            try:
+                antigo.unlink()
+            except OSError:
+                pass
 
 
 def run_backup(incluir_media: bool | None = None) -> BackupRun:
@@ -276,10 +306,10 @@ def run_backup(incluir_media: bool | None = None) -> BackupRun:
 
         run.destinos = ", ".join(destinos) or "somente local"
         try:
-            manter = int(_setting("BACKUP_RETENCAO", "14") or 14)
+            dias = int(_setting("BACKUP_RETENCAO", "30") or 30)
         except ValueError:
-            manter = 14
-        _aplicar_retencao(manter)
+            dias = 30
+        _aplicar_retencao(dias)
 
         run.status = "concluido"
         run.concluido_em = timezone.now()

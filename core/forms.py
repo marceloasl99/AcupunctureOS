@@ -48,7 +48,7 @@ KNOWN_SETTINGS = [
     ("BACKUP_ATIVO", "Backup automático ativo (1=sim, 0=não)", False, "backup"),
     ("BACKUP_FREQ", "Frequência do backup", False, "backup"),
     ("BACKUP_HORA", "Hora do backup (0-23)", False, "backup"),
-    ("BACKUP_RETENCAO", "Manter últimos N backups no servidor", False, "backup"),
+    ("BACKUP_RETENCAO", "Manter backups diários por N dias (mais antigos: 1 por mês)", False, "backup"),
     ("BACKUP_INCLUIR_MEDIA", "Incluir arquivos de mídia/áudios (1=sim, 0=não)", False, "backup"),
     ("BACKUP_EMAIL", "Enviar backup por e-mail (1=sim, 0=não)", False, "backup"),
     ("BACKUP_EMAIL_PARA", "E-mail de destino do backup", False, "backup"),
@@ -145,7 +145,9 @@ class BackupSettingsForm(forms.Form):
     ativo = forms.BooleanField(label="Ativar backup automático", required=False)
     freq = forms.ChoiceField(label="Frequência", choices=CHOICES_BACKUP_FREQ)
     hora = forms.ChoiceField(label="Horário", choices=CHOICES_BACKUP_HORA)
-    retencao = forms.IntegerField(label="Manter últimos N backups no servidor", min_value=1, max_value=365)
+    retencao = forms.IntegerField(
+        label="Manter backups diários por N dias", min_value=1, max_value=3650
+    )
     tipo_backup = forms.ChoiceField(
         label="Tipo de backup",
         choices=[
@@ -180,7 +182,7 @@ class BackupSettingsForm(forms.Form):
             "ativo": Setting.get("BACKUP_ATIVO", "0") == "1",
             "freq": Setting.get("BACKUP_FREQ", "diario") or "diario",
             "hora": str(int(Setting.get("BACKUP_HORA", "3") or 3)),
-            "retencao": int(Setting.get("BACKUP_RETENCAO", "14") or 14),
+            "retencao": int(Setting.get("BACKUP_RETENCAO", "30") or 30),
             "tipo_backup": "completo" if Setting.get("BACKUP_INCLUIR_MEDIA", "1") == "1" else "simples",
             "email": Setting.get("BACKUP_EMAIL", "0") == "1",
             "email_para": Setting.get("BACKUP_EMAIL_PARA", ""),
