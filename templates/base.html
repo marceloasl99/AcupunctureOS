@@ -48,8 +48,8 @@
         <li><a class="nav-link d-flex justify-content-between align-items-center" href="{% url 'message_list' %}">
           <span>💬 Mensagens</span>
           <span class="d-flex gap-1">
-            <span class="badge bg-danger" id="badgeMsgUrg" style="display:none">0</span>
-            <span class="badge bg-warning text-dark" id="badgeMsgPend" style="display:none">0</span>
+            <span class="badge bg-danger" id="badgeMsgUrg" style="display:none" title="Mensagens urgentes aguardando resposta">0</span>
+            <span class="badge bg-warning text-dark" id="badgeMsgPend" style="display:none" title="Mensagens aguardando ação (recebidas + a enviar)">0</span>
           </span>
         </a></li>
         <li><a class="nav-link" href="{% url 'financeiro_dashboard' %}">💰 Financeiro</a></li>

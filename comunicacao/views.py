@@ -33,6 +33,15 @@ def message_list(request):
     urgente = request.GET.get("urgente", "") == "1"
     data_de = request.GET.get("data_de", "")
     data_ate = request.GET.get("data_ate", "")
+    q = request.GET.get("q", "").strip()
+
+    # ação em massa: marcar todas as recebidas como respondidas
+    if request.method == "POST" and request.POST.get("acao") == "todas_respondidas":
+        n = Message.objects.filter(
+            direction="entrada", status="recebido"
+        ).update(status="respondido")
+        messages.success(request, f"{n} mensagem(ns) marcada(s) como respondida(s).")
+        return redirect(request.path)
 
     qs = Message.objects.select_related("patient").all()
     if status in dict(Message.STATUS_CHOICES):
@@ -41,6 +50,15 @@ def message_list(request):
         qs = qs.filter(direction=direcao)
     if urgente:
         qs = qs.filter(urgente=True)
+    if q:
+        from core.crypto import idx_telefone
+        from django.db.models import Q
+
+        digitos = "".join(c for c in q if c.isdigit())
+        qs = qs.filter(
+            Q(patient__nome__icontains=q)
+            | Q(remetente_idx=idx_telefone(digitos))
+        )
     # entrada pendente de resposta primeiro, depois urgentes, mais recentes
     qs = qs.order_by("-urgente", "-criado_em")
     if data_de:
@@ -57,6 +75,10 @@ def message_list(request):
             "urgente": urgente,
             "data_de": data_de,
             "data_ate": data_ate,
+            "q": q,
+            "n_recebidas": Message.objects.filter(
+                direction="entrada", status="recebido"
+            ).count(),
             "status_choices": Message.STATUS_CHOICES,
         },
     )

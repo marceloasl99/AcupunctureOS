@@ -68,3 +68,18 @@ class Message(models.Model):
         from . import msgs
 
         return msgs.wa_link(self.patient, self.corpo)
+
+    @property
+    def wa_link_remetente(self):
+        """wa.me para conversar com o remetente/paciente — sem texto pré-preenchido."""
+        if self.patient:
+            digitos = "".join(c for c in (self.patient.telefone or "") if c.isdigit())
+        else:
+            digitos = "".join(c for c in (self.remetente or "") if c.isdigit())
+        if not digitos:
+            return ""
+        if digitos.startswith("0"):
+            digitos = digitos[1:]
+        if not digitos.startswith("55") and len(digitos) <= 11:
+            digitos = "55" + digitos
+        return f"https://wa.me/{digitos}"

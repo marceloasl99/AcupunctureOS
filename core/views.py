@@ -679,11 +679,12 @@ def processamento_status(request):
     from comunicacao.models import Message
 
     fila = Message.objects.filter(direction="entrada", status="recebido")
+    fila_saida = Message.objects.filter(direction="saida", status="pendente")
     return JsonResponse(
         {
             "ia": contagem("PROC_IA"),
             "whisper": contagem("PROC_WHISPER"),
-            "msgs_pendentes": fila.count(),
+            "msgs_pendentes": fila.count() + fila_saida.count(),
             "msgs_urgentes": fila.filter(urgente=True).count(),
         }
     )

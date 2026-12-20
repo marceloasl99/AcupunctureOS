@@ -1,74 +1,108 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
-  <h4>Mensagens</h4>
-  <a href="{% url 'message_create' %}" class="btn btn-primary btn-sm">+ Nova mensagem</a>
+  <h4 class="mb-0">Mensagens</h4>
+  <div class="d-flex gap-2">
+    <a href="{% url 'message_create' %}" class="btn btn-primary btn-sm">+ Nova mensagem</a>
+  </div>
 </div>
 
 <ul class="nav nav-pills mb-2">
+  <li class="nav-item"><a class="nav-link {% if not status %}active{% endif %}" href="?direcao={{ direcao }}&urgente={% if urgente %}1{% endif %}&data_de={{ data_de }}&data_ate={{ data_ate }}&q={{ q }}">Todas</a></li>
   {% for s, label in status_choices %}
-  <li class="nav-item"><a class="nav-link {% if status == s %}active{% endif %}" href="?status={{ s }}&direcao={{ direcao }}&urgente={% if urgente %}1{% endif %}&data_de={{ data_de }}&data_ate={{ data_ate }}">{{ label }}</a></li>
+  <li class="nav-item"><a class="nav-link {% if status == s %}active{% endif %}" href="?status={{ s }}&direcao={{ direcao }}&urgente={% if urgente %}1{% endif %}&data_de={{ data_de }}&data_ate={{ data_ate }}&q={{ q }}">{{ label }}</a></li>
   {% endfor %}
 </ul>
 
-<form method="get" class="card card-body py-2 mb-3 d-flex flex-wrap gap-2 align-items-end">
-  <div>
-    <label class="form-label small text-muted mb-1">Direção</label>
-    <select name="direcao" class="form-select form-select-sm" style="width:auto">
-      <option value="">Todas</option>
-      <option value="entrada" {% if direcao == 'entrada' %}selected{% endif %}>📥 Recebidas</option>
-      <option value="saida" {% if direcao == 'saida' %}selected{% endif %}>📤 Enviadas</option>
-    </select>
+<form method="get" class="card card-body py-2 mb-3">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label small text-muted mb-1">🔍 Buscar paciente ou telefone</label>
+      <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Nome ou número…">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small text-muted mb-1">Direção</label>
+      <select name="direcao" class="form-select form-select-sm">
+        <option value="">Todas</option>
+        <option value="entrada" {% if direcao == 'entrada' %}selected{% endif %}>📥 Recebidas</option>
+        <option value="saida" {% if direcao == 'saida' %}selected{% endif %}>📤 Enviadas</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small text-muted mb-1">De</label>
+      <input type="date" name="data_de" value="{{ data_de }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small text-muted mb-1">Até</label>
+      <input type="date" name="data_ate" value="{{ data_ate }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-md-1 d-flex align-items-center">
+      <div class="form-check mb-1">
+        <input class="form-check-input" type="checkbox" name="urgente" value="1" id="f-urgente" {% if urgente %}checked{% endif %}>
+        <label class="form-check-label small" for="f-urgente">🔥 urgentes</label>
+      </div>
+    </div>
+    <div class="col-md-2 d-flex gap-1">
+      <button class="btn btn-sm btn-outline-primary flex-fill">Filtrar</button>
+      <a href="{% url 'message_list' %}" class="btn btn-sm btn-outline-secondary">Limpar</a>
+    </div>
   </div>
-  <div>
-    <label class="form-label small text-muted mb-1">De</label>
-    <input type="date" name="data_de" value="{{ data_de }}" class="form-control form-control-sm">
-  </div>
-  <div>
-    <label class="form-label small text-muted mb-1">Até</label>
-    <input type="date" name="data_ate" value="{{ data_ate }}" class="form-control form-control-sm">
-  </div>
-  <div class="form-check mb-1">
-    <input class="form-check-input" type="checkbox" name="urgente" value="1" id="f-urgente" {% if urgente %}checked{% endif %}>
-    <label class="form-check-label small" for="f-urgente">🔥 só urgentes</label>
-  </div>
-  <button class="btn btn-sm btn-outline-primary">Filtrar</button>
-  <a href="{% url 'message_list' %}" class="btn btn-sm btn-outline-secondary">Limpar</a>
 </form>
 
+{% if n_recebidas %}
+<form method="post" class="d-flex justify-content-between align-items-center mb-2">
+  {% csrf_token %}
+  <input type="hidden" name="acao" value="todas_respondidas">
+  <span class="badge bg-info text-dark">📥 {{ n_recebidas }} recebida(s) aguardando resposta</span>
+  <button class="btn btn-sm btn-outline-success" onclick="return confirm('Marcar TODAS as mensagens recebidas como respondidas?')">✓ Marcar todas como respondidas</button>
+</form>
+{% endif %}
+
 <div class="card">
-  <table class="table mb-0">
-    <thead><tr><th>Paciente / remetente</th><th>Tipo</th><th>Mensagem</th><th>Status</th><th>Data</th><th></th></tr></thead>
+  <table class="table mb-0 align-middle">
+    <thead><tr><th>De / Para</th><th>Tipo</th><th>Mensagem</th><th>Status</th><th>Data</th><th class="text-end">Ações</th></tr></thead>
     <tbody>
       {% for m in messages %}
-      <tr class="{% if m.urgente %}table-warning{% endif %}">
-        <td>{% if m.patient %}{{ m.patient.nome }}{% else %}<span class="text-muted">📱 {{ m.remetente|default:"número não cadastrado" }}</span>{% endif %}</td>
+      <tr class="{% if m.urgente %}table-warning{% elif m.direction == 'entrada' and m.status == 'recebido' %}table-info{% endif %}">
         <td>
-          {% if m.direction == 'entrada' %}<span class="badge bg-info text-dark me-1">entrada</span>{% endif %}
+          {% if m.direction == 'entrada' %}
+            {% if m.patient %}<a href="{% url 'patient_detail' m.patient.pk %}">{{ m.patient.nome }}</a>{% else %}<span class="text-muted">📱 {{ m.remetente|default:"número não cadastrado" }}</span>{% endif %}
+          {% else %}
+            {% if m.patient %}<a href="{% url 'patient_detail' m.patient.pk %}">{{ m.patient.nome }}</a>{% else %}<span class="text-muted">—</span>{% endif %}
+          {% endif %}
+        </td>
+        <td class="text-nowrap">
+          {% if m.direction == 'entrada' %}<span class="badge bg-info text-dark me-1" title="Recebida do paciente">📥</span>{% else %}<span class="badge bg-secondary me-1" title="Enviada">📤</span>{% endif %}
           {{ m.get_tipo_display }}
           {% if m.urgente %}<span class="badge bg-danger ms-1" title="Requer atenção prioritária">🔥 urgente</span>{% endif %}
         </td>
-        <td class="small" style="max-width:340px">{{ m.corpo|truncatechars:120 }}</td>
-        <td>{{ m.get_status_display }}</td>
+        <td class="small" style="max-width:380px">
+          {% if m.direction == 'entrada' %}<span class="text-primary">{{ m.corpo|truncatechars:300 }}</span>{% else %}{{ m.corpo|truncatechars:160 }}{% endif %}
+        </td>
+        <td class="text-nowrap">{{ m.get_status_display }}</td>
         <td class="text-nowrap small text-muted">{{ m.criado_em|date:"d/m H:i" }}</td>
-        <td class="text-nowrap">
-          {% if m.status == 'pendente' %}
-          <a href="{{ m.wa_link }}" target="_blank" class="btn btn-sm btn-success">WhatsApp</a>
-          <form method="post" action="{% url 'message_mark_sent' m.pk %}" class="d-inline">{% csrf_token %}
-            <button class="btn btn-sm btn-outline-secondary">Marcar enviada</button>
-          </form>
-          {% endif %}
+        <td class="text-nowrap text-end">
           {% if m.direction == 'entrada' and m.status == 'recebido' %}
-          <form method="post" action="{% url 'message_respondida' m.pk %}" class="d-inline">{% csrf_token %}
-            <button class="btn btn-sm btn-outline-success" title="Marcar como respondida">✓ respondida</button>
+            {% if m.wa_link_remetente %}
+            <a href="{{ m.wa_link_remetente }}" target="_blank" class="btn btn-sm btn-success" title="Abrir conversa no WhatsApp">💬 Responder</a>
+            {% endif %}
+            <form method="post" action="{% url 'message_respondida' m.pk %}" class="d-inline">{% csrf_token %}
+              <button class="btn btn-sm btn-outline-success" title="Marcar como respondida">✓</button>
+            </form>
+          {% endif %}
+          {% if m.status == 'pendente' %}
+          <a href="{{ m.wa_link }}" target="_blank" class="btn btn-sm btn-success" title="Enviar pelo WhatsApp">WhatsApp</a>
+          <form method="post" action="{% url 'message_mark_sent' m.pk %}" class="d-inline">{% csrf_token %}
+            <button class="btn btn-sm btn-outline-secondary" title="Marcar como enviada">✓</button>
           </form>
           {% endif %}
         </td>
       </tr>
       {% empty %}
-      <tr><td colspan="6" class="text-muted text-center py-4">Nenhuma mensagem.</td></tr>
+      <tr><td colspan="6" class="text-muted text-center py-4">Nenhuma mensagem encontrada.</td></tr>
       {% endfor %}
     </tbody>
   </table>
 </div>
+<p class="text-muted small mt-2">Mostrando as 200 mais recentes — use os filtros para refinar. Recebidas aguardando resposta ficam destacadas em azul; urgentes em amarelo no topo.</p>
 {% endblock %}
