@@ -109,6 +109,46 @@ def _destinos_badges(destinos: str):
     return badges or [{"label": destinos, "cls": "bg-secondary", "title": destinos}]
 
 
+def _estimativa_backup(media_bytes: int) -> dict:
+    """Estimativa de tamanho por modo: último backup real de cada tipo,
+    ou estimativa pelos dados atuais (banco + mídia) se ainda não houver."""
+    from django.db import connection
+
+    out = {"completo": None, "simples": None, "db_mb": 0.0, "media_mb": round(media_bytes / 1_048_576, 2)}
+    try:
+        with connection.cursor() as cur:
+            cur.execute("SELECT pg_database_size(current_database())")
+            out["db_mb"] = round(cur.fetchone()[0] / 1_048_576, 2)
+    except Exception:  # noqa: BLE001
+        pass
+    for modo in ("completo", "simples"):
+        ultimo = (
+            BackupRun.objects.filter(tipo="backup", modo=modo, status="concluido", tamanho_mb__gt=0)
+            .order_by("-criado_em")
+            .first()
+        )
+        out[modo] = ultimo.tamanho_mb if ultimo else None
+    if out["completo"] is None and out["simples"] is None:
+        # sem histórico: estima pelo volume atual (dump comprime ~10x)
+        out["simples"] = round(out["db_mb"] / 10, 2) or 0.04
+        out["completo"] = round(out["simples"] + out["media_mb"] / 3, 2)
+
+    def _fmt(mb):
+        if mb is None:
+            return "—"
+        if mb < 0.1:
+            return f"~{round(mb * 1024)} KB"
+        return f"~{mb:.1f} MB"
+
+    out["simples_txt"] = _fmt(out["simples"])
+    out["completo_txt"] = _fmt(out["completo"])
+    out["base"] = "último backup gerado" if (
+        BackupRun.objects.filter(tipo="backup", modo="simples", status="concluido").exists()
+        or BackupRun.objects.filter(tipo="backup", modo="completo", status="concluido").exists()
+    ) else "estimativa pelos dados atuais"
+    return out
+
+
 def _proximo_backup() -> str:
     """Descrição do próximo backup agendado (ex.: 'amanhã às 03:17')."""
     if Setting.get("BACKUP_ATIVO", "0") != "1":
@@ -453,7 +493,8 @@ def ajustes(request):
 
     media_root = djsettings.MEDIA_ROOT
     media_bytes = 0
-    for root, _dirs, files in os.walk(media_root):
+    for root, dirs, files in os.walk(media_root):
+        dirs[:] = [d for d in dirs if d not in ("whisper_models", ".locks")]
         for f in files:
             try:
                 media_bytes += os.path.getsize(os.path.join(root, f))
@@ -506,6 +547,7 @@ def ajustes(request):
         "backup_form": backup_form,
         "backup_proximo": _proximo_backup(),
         "restore_em_andamento": backup_mod.restauracao_em_andamento(),
+        "bkp_estimativa": _estimativa_backup(media_bytes),
     }
     return render(request, "core/ajustes.html", context)
 

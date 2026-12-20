@@ -590,8 +590,8 @@
             <form method="post" action="{% url 'backup_gerar' %}" class="d-flex gap-2 align-items-center flex-wrap">
               {% csrf_token %}
               <select name="tipo_backup" class="form-select form-select-sm" style="width:auto">
-                <option value="completo">Completo (dados + mídia)</option>
-                <option value="simples">Simples (só dados — ~40 KB)</option>
+                <option value="completo">Completo (dados + mídia) — {{ bkp_estimativa.completo_txt }}</option>
+                <option value="simples">Simples (só dados) — {{ bkp_estimativa.simples_txt }}</option>
               </select>
               <button class="btn btn-primary">⬇️ Gerar backup agora</button>
             </form>
@@ -714,19 +714,20 @@
                         <span class="d-block fw-semibold">Completo</span>
                         <span class="d-block small text-muted">Banco de dados + arquivos de mídia<br>(fotos, PDFs de recibos)</span>
                       </span>
-                      <span class="badge bg-light text-dark border">~50 KB</span>
+                      <span class="badge bg-light text-dark border" title="Tamanho estimado — {{ bkp_estimativa.base }}">{{ bkp_estimativa.completo_txt }}</span>
                     {% else %}
                       <span class="bkp-ic" style="background:#dcfce7;color:#166534">📄</span>
                       <span class="flex-grow-1">
                         <span class="d-block fw-semibold">Simples <span class="badge bg-success ms-1" style="font-size:.65rem">recomendado p/ e-mail</span></span>
                         <span class="d-block small text-muted">Só os dados do banco<br>(pacientes, agenda, planos, fiscal)</span>
                       </span>
-                      <span class="badge bg-light text-dark border">~40 KB</span>
+                      <span class="badge bg-light text-dark border" title="Tamanho estimado — {{ bkp_estimativa.base }}">{{ bkp_estimativa.simples_txt }}</span>
                     {% endif %}
                   </label>
                 {% endfor %}
               </div>
-              <div class="form-text mb-2">Ambos restauram o sistema por completo — a diferença é só se os arquivos de mídia (PDFs, imagens) entram junto. Modelos de IA nunca são incluídos.</div>
+              <div class="form-text mb-2">Ambos restauram o sistema por completo — a diferença é só se os arquivos de mídia (PDFs, imagens) entram junto. Modelos de IA nunca são incluídos.
+              Tamanho estimado pelo {{ bkp_estimativa.base }} — atualiza sozinho conforme o sistema cresce (hoje: banco {{ bkp_estimativa.db_mb }} MB + mídia {{ bkp_estimativa.media_mb }} MB).</div>
               {% if backup_proximo %}
                 <div class="small text-success mb-2">⏰ Próximo backup: <strong>{{ backup_proximo }}</strong></div>
               {% elif backup_ativo %}
