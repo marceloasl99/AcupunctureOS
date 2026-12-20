@@ -735,7 +735,11 @@
               Tamanho estimado pelo {{ bkp_estimativa.base }} — atualiza sozinho conforme o sistema cresce (hoje: banco {{ bkp_estimativa.db_mb }} MB + mídia {{ bkp_estimativa.media_mb }} MB).</div>
               <div class="mb-3">
                 <label class="form-label small text-muted mb-1" for="{{ backup_form.senha_zip.id_for_label }}">{{ backup_form.senha_zip.label }}</label>
-                {{ backup_form.senha_zip }}
+                <div class="input-group input-group-sm" style="max-width:420px">
+                  {{ backup_form.senha_zip }}
+                  <button type="button" class="btn btn-outline-secondary" id="btn-ver-senha" title="Mostrar/ocultar senha">👁</button>
+                  <button type="button" class="btn btn-success" id="btn-salvar-senha" title="Salvar somente a senha do backup">💾 Salvar senha</button>
+                </div>
                 {% if backup_senha_em %}
                   <div class="form-text text-success">🔒 Senha definida em {{ backup_senha_em|date:"d/m/Y \à\s H:i" }} — digite uma nova acima para trocar.</div>
                 {% else %}
@@ -901,5 +905,31 @@ document.querySelectorAll('[data-bs-target="#modal-restaurar"]').forEach(functio
     document.getElementById('frm-restaurar').action = '/backup/' + btn.dataset.run + '/restaurar/';
   });
 });
+
+// Senha do backup: mostrar/ocultar + salvar isolado (sem submeter o form todo)
+(function(){
+  var inp = document.getElementById('{{ backup_form.senha_zip.id_for_label }}');
+  var eye = document.getElementById('btn-ver-senha');
+  var save = document.getElementById('btn-salvar-senha');
+  if (!inp || !eye || !save) return;
+  eye.addEventListener('click', function(){
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+    eye.textContent = inp.type === 'password' ? '👁' : '🙈';
+  });
+  save.addEventListener('click', function(){
+    var v = inp.value.trim();
+    if (v.length < 8) { alert('Use ao menos 8 caracteres para a senha do backup.'); return; }
+    var csrf = document.querySelector('[name=csrfmiddlewaretoken]');
+    var body = new URLSearchParams({acao: 'salvar_senha_zip', senha_zip: v});
+    if (csrf) body.append('csrfmiddlewaretoken', csrf.value);
+    save.disabled = true;
+    fetch(location.pathname, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+      body: body.toString(),
+    }).then(function(){ location.reload(); })
+      .catch(function(){ alert('Erro ao salvar — tente novamente.'); save.disabled = false; });
+  });
+})();
 </script>
 {% endblock %}

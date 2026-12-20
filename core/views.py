@@ -409,6 +409,15 @@ def ajustes(request):
 
     backup_form = BackupSettingsForm(initial=BackupSettingsForm.initials())
 
+    if request.method == "POST" and acao == "salvar_senha_zip":
+        senha = request.POST.get("senha_zip", "").strip()
+        if len(senha) < 8:
+            messages.error(request, "Senha muito curta — use ao menos 8 caracteres.")
+        else:
+            Setting.set("BACKUP_SENHA", senha, descricao="Senha do backup zip", sensivel=True)
+            messages.success(request, "Senha do backup atualizada — vale para os próximos backups gerados.")
+        return redirect("ajustes")
+
     if request.method == "POST" and acao == "salvar_backup":
         backup_form = BackupSettingsForm(request.POST)
         if backup_form.is_valid():
