@@ -19,9 +19,12 @@ logger = logging.getLogger(__name__)
 def pseudonimizar_paciente(patient: Patient) -> dict:
     """Monta payload clínico sem identificadores diretos (LGPD)."""
     idade = patient.idade
+    alertas = patient.alertas_seguranca
     return {
         "paciente_ref": f"P#{patient.pk}",
         "sexo": patient.get_sexo_display() or None,
+        "alertas_seguranca": alertas or None,
+        "observacoes_clinicas": (patient.observacoes or "")[:800] or None,
         "faixa_etaria": (
             "<18" if idade is not None and idade < 18
             else "18-39" if idade is not None and idade < 40
