@@ -211,6 +211,14 @@ def patient_detail(request, pk):
     custo_pacote = (
         custo_sessao * pacote_ativo.sessoes_restantes if pacote_ativo else None
     )
+    # histórico de consumo por pacote (payload criptografado → filtra em Python)
+    pacote_uso = {}
+    for nota in patient.sessoes.all():
+        pk_usado = (nota.payload or {}).get("pacote_usado")
+        if pk_usado:
+            pacote_uso.setdefault(int(pk_usado), []).append(nota.data)
+    for lst in pacote_uso.values():
+        lst.sort(reverse=True)
     context = {
         "patient": patient,
         "custo_est": custo_est,
@@ -223,6 +231,7 @@ def patient_detail(request, pk):
         "planos": patient.planos.all()[:5],
         "appointments": patient.appointments.select_related("pacote").order_by("-inicio")[:15],
         "pacotes": patient.pacotes.all(),
+        "pacote_uso": pacote_uso,
         "consents": patient.consents.all(),
         "ai_runs": patient.ai_runs.all()[:10],
         "transacoes": patient.transacoes.order_by("-data")[:10],

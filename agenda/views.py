@@ -8,6 +8,7 @@ from django.urls import reverse
 from django.utils import formats, timezone
 
 from pacientes.models import Patient
+from prontuario.models import SessionNote
 
 from .models import Appointment, SessionPackage
 
@@ -525,9 +526,15 @@ def appointment_status(request, pk):
         appt.save(update_fields=["status", "atualizado_em"])
         if novo == "concluido" and anterior != "concluido" and appt.pacote:
             pacote = appt.pacote
-            pacote.sessoes_usadas += 1
-            if pacote.sessoes_usadas >= pacote.total_sessoes:
-                pacote.status = "esgotado"
-            pacote.save()
+            # não baixa de novo se o atendimento já consumiu este pacote
+            ja_usado = any(
+                (n.payload or {}).get("pacote_usado") == pacote.pk
+                for n in SessionNote.objects.filter(appointment=appt)
+            )
+            if not ja_usado:
+                pacote.sessoes_usadas += 1
+                if pacote.sessoes_usadas >= pacote.total_sessoes:
+                    pacote.status = "esgotado"
+                pacote.save()
         messages.success(request, f"Status alterado para {appt.get_status_display()}.")
     return redirect("agenda")

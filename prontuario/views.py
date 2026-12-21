@@ -539,6 +539,12 @@ def atendimento(request, patient_pk):
             )
 
             def _consumir_pacote(pac):
+                # evita baixa dupla se esta consulta já consumiu o pacote
+                # (payload é criptografado → compara em Python)
+                if appt:
+                    for n in SessionNote.objects.filter(appointment=appt).exclude(pk=note.pk):
+                        if (n.payload or {}).get("pacote_usado") == pac.pk:
+                            return
                 pac.sessoes_usadas += 1
                 if pac.sessoes_usadas >= pac.total_sessoes:
                     pac.status = "esgotado"

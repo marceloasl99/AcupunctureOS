@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load app_filters %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
   <div>
@@ -148,21 +149,40 @@
         <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalPacote">+ Pacote</button>
       </div>
       {% for pac in patient.pacotes.all %}
-      <div class="small border-bottom py-1 d-flex justify-content-between align-items-center">
-        <span>{{ pac.total_sessoes }}x — {{ pac.sessoes_usadas }} usadas · {{ pac.sessoes_restantes }} restantes
-          {% if pac.valor_total %}<span class="text-muted">· R$ {{ pac.valor_total }}</span>{% endif %}</span>
-        <span class="d-flex align-items-center gap-1">
-          <span class="badge bg-{% if pac.status == 'ativo' %}success{% elif pac.status == 'esgotado' %}secondary{% else %}warning text-dark{% endif %}">{{ pac.get_status_display }}</span>
-          {% if pac.status == "ativo" %}
-          <form method="post" action="{% url 'patient_package' patient.pk %}" class="d-inline" onsubmit="return confirm('Cancelar este pacote?')">
-            {% csrf_token %}<input type="hidden" name="acao" value="cancelar"><input type="hidden" name="pacote" value="{{ pac.pk }}">
-            <button class="btn btn-sm btn-link text-danger p-0" title="Cancelar pacote">×</button>
-          </form>
-          {% endif %}
-        </span>
+      {% with pct=pac.sessoes_usadas|floatformat:0 %}
+      <div class="border rounded p-2 mb-2 {% if pac.status != 'ativo' %}opacity-75{% endif %}">
+        <div class="d-flex justify-content-between align-items-center">
+          <strong>{{ pac.total_sessoes }}x
+            {% if pac.valor_total %}<span class="text-muted fw-normal">· R$ {{ pac.valor_total }}</span>{% endif %}
+          </strong>
+          <span class="d-flex align-items-center gap-1">
+            <span class="badge bg-{% if pac.status == 'ativo' %}success{% elif pac.status == 'esgotado' %}secondary{% else %}warning text-dark{% endif %}">{{ pac.get_status_display }}</span>
+            {% if pac.status == "ativo" %}
+            <form method="post" action="{% url 'patient_package' patient.pk %}" class="d-inline" onsubmit="return confirm('Cancelar este pacote?')">
+              {% csrf_token %}<input type="hidden" name="acao" value="cancelar"><input type="hidden" name="pacote" value="{{ pac.pk }}">
+              <button class="btn btn-sm btn-link text-danger p-0" title="Cancelar pacote">×</button>
+            </form>
+            {% endif %}
+          </span>
+        </div>
+        <div class="d-flex align-items-center gap-2 my-1">
+          <div class="progress flex-grow-1" style="height:8px">
+            <div class="progress-bar bg-success" style="width:{% widthratio pac.sessoes_usadas pac.total_sessoes 100 %}%"></div>
+          </div>
+          <span class="small text-nowrap"><strong>{{ pac.sessoes_restantes }}</strong> restantes</span>
+        </div>
+        <div class="small text-muted">{{ pac.sessoes_usadas }} usada{{ pac.sessoes_usadas|pluralize:"s" }} de {{ pac.total_sessoes }}
+          {% if pac.validade %}· válido até {{ pac.validade|date:"d/m/Y" }}{% endif %}
+        </div>
+        {% with uso=pacote_uso|get_item:pac.pk %}
+        {% if uso %}
+        <div class="small text-muted mt-1">Usada em: {% for d in uso %}{{ d|date:"d/m" }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>
+        {% endif %}
+        {% endwith %}
       </div>
+      {% endwith %}
       {% empty %}
-      <p class="text-muted small mb-0">Nenhum pacote.</p>
+      <p class="text-muted small mb-0">Nenhum pacote — o paciente paga por sessão (avulsa).</p>
       {% endfor %}
     </div>
 

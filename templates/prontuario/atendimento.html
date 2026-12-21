@@ -131,21 +131,42 @@
       <form method="post" id="formAtendimento">
         {% csrf_token %}
 
-        {% if pacotes_disponiveis %}
         <div class="mb-3">
-          <label class="form-label fw-semibold">Plano/pacote utilizado nesta sessão</label>
-          <select name="pacote_usado" class="form-select form-select-sm" style="max-width:340px">
-            <option value="">— sessão avulsa (não usa pacote) —</option>
+          <label class="form-label fw-semibold">Como esta sessão será cobrada? *</label>
+          <div class="d-flex flex-wrap gap-2">
             {% for pac in pacotes_disponiveis %}
-            <option value="{{ pac.pk }}" {% if pac.pk == pacote_appt_id %}selected{% endif %}>
-              {{ pac.total_sessoes }}x — restam {{ pac.sessoes_restantes }}{% if pac.valor_total %} · R$ {{ pac.valor_total }}{% endif %}
-            </option>
+            <label class="border rounded p-2 flex-grow-1" style="min-width:180px;cursor:pointer">
+              <div class="form-check mb-1">
+                <input class="form-check-input" type="radio" name="pacote_usado" id="pac_{{ pac.pk }}"
+                       value="{{ pac.pk }}" {% if pac.pk == pacote_appt_id %}checked{% endif %}>
+                <label class="form-check-label fw-semibold" for="pac_{{ pac.pk }}">
+                  Pacote {{ pac.total_sessoes }}x{% if pac.valor_total %} · R$ {{ pac.valor_total }}{% endif %}
+                </label>
+              </div>
+              <div class="progress mb-1" style="height:6px">
+                <div class="progress-bar bg-success" style="width:{% widthratio pac.sessoes_usadas pac.total_sessoes 100 %}%"></div>
+              </div>
+              <div class="small text-muted">restam <strong>{{ pac.sessoes_restantes }}</strong> de {{ pac.total_sessoes }}
+                {% if pac.validade %}· até {{ pac.validade|date:"d/m" }}{% endif %}</div>
+            </label>
             {% endfor %}
-          </select>
+            <label class="border rounded p-2 flex-grow-1" style="min-width:180px;cursor:pointer">
+              <div class="form-check mb-1">
+                <input class="form-check-input" type="radio" name="pacote_usado" id="pac_avulsa" value=""
+                       {% if not pacote_appt_id %}checked{% endif %}>
+                <label class="form-check-label fw-semibold" for="pac_avulsa">Sessão avulsa</label>
+              </div>
+              <div class="small text-muted">paciente paga por sessão — não consome pacote</div>
+            </label>
+          </div>
+          {% if pacotes_disponiveis %}
           <div class="form-text">Ao salvar, <strong>1 sessão é baixada</strong> do pacote escolhido
-            {% if appt and appt.pacote_id %}(o agendamento já está vinculado a um pacote — mantenha a seleção){% endif %}.</div>
+            {% if appt and appt.pacote_id %}(o agendamento já está vinculado a um pacote){% endif %}.</div>
+          {% else %}
+          <div class="form-text">Paciente sem pacote ativo — se comprou um plano, cadastre na
+            <a href="{% url 'patient_detail' patient.pk %}">ficha do paciente</a> (+ Pacote).</div>
+          {% endif %}
         </div>
-        {% endif %}
 
         <div class="mb-3">
           <label class="form-label fw-semibold">Como o tratamento foi conduzido? *</label>
