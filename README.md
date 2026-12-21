@@ -538,10 +538,14 @@ Backup **automático e manual** integrado (Ajustes → 💾 Backup):
 | ✅ | Financeiro com abas (custos fixos, insumos c/ compra integrada) | **Feito** |
 | ✅ | WhatsApp Cloud API oficial — webhook, bot menu interativo, inbox c/ urgentes | **Feito** (inativo até configurar na Meta) |
 | ✅ | Chave de API de IA configurada (Ajustes) | **Feito** |
+| ✅ | Pacotes/planos de sessões — modelos no Financeiro, compra na ficha, consumo com baixa manual no atendimento | **Feito** |
+| ✅ | Baixa financeira manual por atendimento (modal Finalizar: avulsa/pacote/convênio/cortesia) + pendências | **Feito** |
+| ✅ | Insumos por sessão com equivalência "usos → estoque" e configuração em Ajustes | **Feito** |
+| ✅ | Link de pagamento automático via API (Asaas/Mercado Pago/Stripe) no agendamento | **Feito** |
 | 🔴 Alta | 2FA/autenticação forte no login | Pendente |
 | 🟡 Média | Regras determinísticas de contraindicação além do checklist | Pendente |
 | 🟡 Média | Certificado digital e-CNPJ → NFS-e 100% via API | Pendente |
-| 🟡 Média | Gateway de pagamento — checkout API (MP/Stripe/PagSeguro) | Parcial: taxas configuráveis + simulador prontos; cobrança automática pendente |
+| 🟡 Média | Gateway de pagamento — webhook de confirmação → baixa automática da transação | Parcial: links via API prontos (Asaas/MP/Stripe); falta webhook p/ conciliar pagamento |
 | 🟢 Baixa | Relatórios anuais / exportação contábil | Pendente |
 | ⚪ Futuro | Site público para pacientes | Não planejado |
 
