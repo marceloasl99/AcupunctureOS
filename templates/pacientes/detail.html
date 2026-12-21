@@ -149,7 +149,7 @@
       </div>
       {% for pac in patient.pacotes.all %}
       <div class="small border-bottom py-1 d-flex justify-content-between align-items-center">
-        <span>{{ pac.total_sessoes }}x — {{ pac.sessoes_restantes }} restantes
+        <span>{{ pac.total_sessoes }}x — {{ pac.sessoes_usadas }} usadas · {{ pac.sessoes_restantes }} restantes
           {% if pac.valor_total %}<span class="text-muted">· R$ {{ pac.valor_total }}</span>{% endif %}</span>
         <span class="d-flex align-items-center gap-1">
           <span class="badge bg-{% if pac.status == 'ativo' %}success{% elif pac.status == 'esgotado' %}secondary{% else %}warning text-dark{% endif %}">{{ pac.get_status_display }}</span>

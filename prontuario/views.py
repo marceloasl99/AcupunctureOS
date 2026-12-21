@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from django_q.tasks import async_task
 
-from agenda.models import Appointment
+from agenda.models import Appointment, SessionPackage
 from estoque.models import Material
 from pacientes.models import Patient
 
@@ -517,6 +517,16 @@ def atendimento(request, patient_pk):
                 "insumos": insumos,
                 "decisao": decisao,
             }
+            # pacote utilizado nesta sessão (escolhido no formulário)
+            pacote_escolhido = None
+            pacote_usado_pk = request.POST.get("pacote_usado", "")
+            if pacote_usado_pk:
+                pacote_escolhido = SessionPackage.objects.filter(
+                    pk=pacote_usado_pk, patient=patient, status="ativo"
+                ).first()
+            if pacote_escolhido:
+                payload["pacote_usado"] = pacote_escolhido.pk
+
             note = SessionNote.objects.create(
                 patient=patient,
                 appointment=appt,
@@ -528,16 +538,22 @@ def atendimento(request, patient_pk):
                 justificativa_desvio=justificativa,
             )
 
+            def _consumir_pacote(pac):
+                pac.sessoes_usadas += 1
+                if pac.sessoes_usadas >= pac.total_sessoes:
+                    pac.status = "esgotado"
+                pac.save()
+
             # baixa do agendamento + consumo de pacote
             if appt and appt.status != "concluido":
                 appt.status = "concluido"
                 appt.save(update_fields=["status", "atualizado_em"])
-                if appt.pacote:
-                    pacote = appt.pacote
-                    pacote.sessoes_usadas += 1
-                    if pacote.sessoes_usadas >= pacote.total_sessoes:
-                        pacote.status = "esgotado"
-                    pacote.save()
+                if appt.pacote and (
+                    not pacote_escolhido or pacote_escolhido.pk != appt.pacote_id
+                ):
+                    _consumir_pacote(appt.pacote)
+            if pacote_escolhido:
+                _consumir_pacote(pacote_escolhido)
 
             # baixa de estoque dos insumos marcados (usos × qtd_por_uso)
             for ins in insumos:
@@ -603,6 +619,10 @@ def atendimento(request, patient_pk):
             "sessao_aberta": sessao_aberta,
             "outro_aberto": outro_aberto,
             "insumos_grupos": insumos_grupos,
+            "pacotes_disponiveis": list(
+                patient.pacotes.filter(status="ativo").order_by("-criado_em")
+            ),
+            "pacote_appt_id": appt.pacote_id if appt else None,
             "numero_sessao": (
                 sessao_aberta.numero_sessao if sessao_aberta
                 else patient.sessoes.count() + 1

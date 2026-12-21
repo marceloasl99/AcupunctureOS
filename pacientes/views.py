@@ -288,13 +288,26 @@ def patient_package(request, pk):
             timezone.datetime.strptime(validade, "%Y-%m-%d")
         except ValueError:
             validade = None
-    SessionPackage.objects.create(
+    pac = SessionPackage.objects.create(
         patient=patient,
         total_sessoes=total,
         valor_total=valor,
         validade=validade,
         observacoes=request.POST.get("observacoes", "").strip(),
     )
+    # compra do plano → entrada prevista no financeiro (confirmar recebimento depois)
+    if valor:
+        Transaction.objects.create(
+            tipo="entrada",
+            categoria="pacote",
+            descricao=f"Pacote {total} sessões — {patient.nome}",
+            valor=valor,
+            metodo="outro",
+            status="previsto",
+            data=timezone.localdate(),
+            patient=patient,
+            pacote=pac,
+        )
     messages.success(request, f"Pacote de {total} sessões criado para {patient.nome}.")
     return redirect("patient_detail", pk=pk)
 

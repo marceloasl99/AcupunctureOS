@@ -131,6 +131,22 @@
       <form method="post" id="formAtendimento">
         {% csrf_token %}
 
+        {% if pacotes_disponiveis %}
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Plano/pacote utilizado nesta sessão</label>
+          <select name="pacote_usado" class="form-select form-select-sm" style="max-width:340px">
+            <option value="">— sessão avulsa (não usa pacote) —</option>
+            {% for pac in pacotes_disponiveis %}
+            <option value="{{ pac.pk }}" {% if pac.pk == pacote_appt_id %}selected{% endif %}>
+              {{ pac.total_sessoes }}x — restam {{ pac.sessoes_restantes }}{% if pac.valor_total %} · R$ {{ pac.valor_total }}{% endif %}
+            </option>
+            {% endfor %}
+          </select>
+          <div class="form-text">Ao salvar, <strong>1 sessão é baixada</strong> do pacote escolhido
+            {% if appt and appt.pacote_id %}(o agendamento já está vinculado a um pacote — mantenha a seleção){% endif %}.</div>
+        </div>
+        {% endif %}
+
         <div class="mb-3">
           <label class="form-label fw-semibold">Como o tratamento foi conduzido? *</label>
           {% for chave, label in decisoes.items %}
