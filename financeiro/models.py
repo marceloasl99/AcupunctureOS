@@ -97,3 +97,36 @@ class Transaction(models.Model):
             self.CATEGORIA_ENTRADA if self.tipo == "entrada" else self.CATEGORIA_SAIDA
         )
         return dict(choices).get(self.categoria, self.categoria)
+
+
+class Plano(models.Model):
+    """Modelo comercial de pacote de sessões (ex.: 'Pacote 4 sessões').
+
+    Usado para pré-preencher a criação de pacotes na ficha do paciente.
+    tipo=convenio marca planos de saúde/convênios (reembolso) — o
+    profissional ainda precisa estar credenciado no convênio para atender.
+    """
+
+    TIPO_CHOICES = [
+        ("particular", "Particular"),
+        ("convenio", "Convênio / plano de saúde"),
+    ]
+
+    nome = models.CharField("nome do plano", max_length=100)
+    tipo = models.CharField("tipo", max_length=15, choices=TIPO_CHOICES, default="particular")
+    total_sessoes = models.PositiveIntegerField("nº de sessões")
+    valor = models.DecimalField(
+        "valor (R$)", max_digits=10, decimal_places=2, null=True, blank=True
+    )
+    observacao = models.CharField("observação", max_length=200, blank=True)
+    ordem = models.PositiveIntegerField("ordem", default=0)
+    ativo = models.BooleanField("ativo", default=True)
+    criado_em = models.DateTimeField("criado em", default=timezone.now)
+
+    class Meta:
+        ordering = ["ordem", "total_sessoes", "nome"]
+        verbose_name = "plano de sessões"
+        verbose_name_plural = "planos de sessões"
+
+    def __str__(self):
+        return f"{self.nome} ({self.total_sessoes}x)"

@@ -3,6 +3,7 @@ import decimal
 import json
 from decimal import Decimal
 
+from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q, Sum
@@ -17,7 +18,7 @@ from estoque.views import CustoFixoForm
 
 from . import pagamentos
 from .forms import TransactionForm
-from .models import Transaction
+from .models import Plano, Transaction
 
 
 def _periodo(mes_str):
@@ -354,3 +355,67 @@ def cobranca_link(request, pk):
         return JsonResponse({"ok": False, "erro": str(e)})
     except Exception as e:  # noqa: BLE001
         return JsonResponse({"ok": False, "erro": f"Erro inesperado: {e}"})
+
+
+class PlanoForm(forms.ModelForm):
+    class Meta:
+        model = Plano
+        fields = ["nome", "tipo", "total_sessoes", "valor", "observacao", "ordem", "ativo"]
+        widgets = {
+            "nome": forms.TextInput(attrs={"placeholder": "Ex.: Pacote 10 sessões", "class": "form-control form-control-sm"}),
+            "tipo": forms.Select(attrs={"class": "form-select form-select-sm"}),
+            "total_sessoes": forms.NumberInput(attrs={"class": "form-control form-control-sm", "min": 1, "max": 200}),
+            "valor": forms.TextInput(attrs={"class": "form-control form-control-sm", "placeholder": "0,00", "inputmode": "decimal"}),
+            "observacao": forms.TextInput(attrs={"class": "form-control form-control-sm"}),
+            "ordem": forms.NumberInput(attrs={"class": "form-control form-control-sm", "min": 0}),
+            "ativo": forms.CheckboxInput(attrs={"class": "form-check-input"}),
+        }
+
+    def clean_valor(self):
+        raw = (self.cleaned_data.get("valor") or "").strip()
+        if not raw:
+            return None
+        if "," in raw:
+            raw = raw.replace(".", "").replace(",", ".")
+        try:
+            v = Decimal(raw)
+        except Exception:
+            raise forms.ValidationError("Valor inválido (ex.: 450,00).")
+        if v < 0:
+            raise forms.ValidationError("Valor não pode ser negativo.")
+        return v
+
+
+@login_required
+def planos(request):
+    """Aba do financeiro: modelos de pacotes de sessões (4x, 10x…) e convênios."""
+    from .models import Plano
+
+    if request.method == "POST":
+        acao = request.POST.get("acao")
+        if acao in ("salvar", "editar"):
+            pk = request.POST.get("pk") if acao == "editar" else None
+            form = PlanoForm(request.POST, instance=Plano.objects.filter(pk=pk).first() if pk else None)
+            if form.is_valid():
+                form.save()
+                messages.success(request, "Plano salvo.")
+            else:
+                messages.error(request, "Verifique os campos do plano.")
+        elif acao == "excluir":
+            Plano.objects.filter(pk=request.POST.get("pk")).delete()
+            messages.success(request, "Plano removido.")
+        return redirect("financeiro_planos")
+
+    itens = list(Plano.objects.all())
+    return render(
+        request,
+        "financeiro/planos.html",
+        {
+            "planos": itens,
+            "form": PlanoForm(),
+            "total_particular": sum(
+                (p.valor for p in itens if p.ativo and p.tipo == "particular" and p.valor),
+                Decimal("0"),
+            ),
+        },
+    )

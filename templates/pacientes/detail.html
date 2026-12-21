@@ -259,14 +259,28 @@
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
+          {% if planos_sessao %}
+          <div class="mb-2">
+            <label class="form-label small">Modelo de plano</label>
+            <select id="planoModelo" class="form-select form-select-sm">
+              <option value="">— personalizado —</option>
+              {% for pl in planos_sessao %}
+              <option value="{{ pl.pk }}" data-sessoes="{{ pl.total_sessoes }}" data-valor="{{ pl.valor|default:'' }}">
+                {{ pl.nome }} — {{ pl.total_sessoes }}x{% if pl.valor %} · R$ {{ pl.valor }}{% endif %}{% if pl.tipo == 'convenio' %} 🏥{% endif %}
+              </option>
+              {% endfor %}
+            </select>
+            <div class="form-text">Modelos cadastrados em Financeiro → 📦 Planos.</div>
+          </div>
+          {% endif %}
           <div class="mb-2">
             <label class="form-label small">Nº de sessões</label>
-            <input type="number" name="total_sessoes" class="form-control" min="1" max="200" value="10" required>
+            <input type="number" name="total_sessoes" id="pacSessoes" class="form-control" min="1" max="200" value="10" required>
           </div>
           <div class="row g-2">
             <div class="col-6">
               <label class="form-label small">Valor total (R$)</label>
-              <input type="text" name="valor_total" class="form-control" placeholder="0,00" inputmode="decimal">
+              <input type="text" name="valor_total" id="pacValor" class="form-control" placeholder="0,00" inputmode="decimal">
             </div>
             <div class="col-6">
               <label class="form-label small">Válido até</label>
@@ -388,6 +402,18 @@
 
 {% block extra_js %}
 <script>
+// modelo de plano pré-preenche sessões e valor do pacote
+(function () {
+  var sel = document.getElementById('planoModelo');
+  if (!sel) return;
+  sel.addEventListener('change', function () {
+    var op = sel.options[sel.selectedIndex];
+    if (!op || !op.dataset.sessoes) return;
+    document.getElementById('pacSessoes').value = op.dataset.sessoes;
+    var v = op.dataset.valor;
+    if (v) document.getElementById('pacValor').value = String(v).replace('.', ',');
+  });
+})();
 // tipo do lançamento filtra as categorias compatíveis
 (function () {
   var tipo = document.getElementById('lancTipo');

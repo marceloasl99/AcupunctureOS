@@ -12,7 +12,7 @@ from django.db.models import OuterRef, Subquery
 from django.utils import timezone
 
 from agenda.models import Appointment, SessionPackage
-from financeiro.models import Transaction
+from financeiro.models import Plano, Transaction
 from prontuario.models import Anamnesis, SessionNote, TreatmentPlan
 
 from .forms import PatientForm
@@ -235,6 +235,7 @@ def patient_detail(request, pk):
         ).aggregate(t=Sum("valor"))["t"]
         or 0,
         "categorias_entrada": Transaction.CATEGORIA_ENTRADA,
+        "planos_sessao": list(Plano.objects.filter(ativo=True)),
         "categorias_saida": Transaction.CATEGORIA_SAIDA,
         "metodos": Transaction.METODO_CHOICES,
         "status_tx": Transaction.STATUS_CHOICES,

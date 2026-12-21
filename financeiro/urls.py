@@ -10,6 +10,7 @@ urlpatterns = [
     path("transacoes/<int:pk>/excluir/", views.transaction_delete, name="transaction_delete"),
     path("custos-fixos/", views.custos_fixos, name="financeiro_custos_fixos"),
     path("insumos/", views.insumos, name="financeiro_insumos"),
+    path("planos/", views.planos, name="financeiro_planos"),
     path("imposto/", views.settings_financeiro, name="financeiro_imposto"),
     path("cobranca/<int:pk>/", views.cobranca_link, name="cobranca_link"),
 ]
