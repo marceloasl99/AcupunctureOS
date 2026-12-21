@@ -91,6 +91,11 @@ class SessionNote(models.Model):
         help_text="Obrigatória quando o tratamento realizado difere do plano",
     )
     status = models.CharField("status", max_length=20, choices=STATUS_CHOICES, default="rascunho")
+    cobranca_pendente = models.BooleanField(
+        "cobrança pendente",
+        default=False,
+        help_text="Atendimento salvo sem dados financeiros — aguarda baixa do profissional",
+    )
     criado_em = models.DateTimeField("criado em", default=timezone.now)
     assinado_por = models.ForeignKey(
         settings.AUTH_USER_MODEL,

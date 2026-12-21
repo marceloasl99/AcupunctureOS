@@ -15,6 +15,7 @@ class Transaction(models.Model):
         ("sessao", "Sessão avulsa"),
         ("pacote", "Pacote de sessões"),
         ("consulta", "Consulta/avaliação"),
+        ("convenio", "Convênio/plano de saúde"),
         ("outro", "Outro"),
     ]
     CATEGORIA_SAIDA = [

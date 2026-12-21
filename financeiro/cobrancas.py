@@ -208,3 +208,62 @@ def gerar_link(appointment) -> dict:
         log.exception("Falha de rede ao gerar link de cobrança")
         raise ErroCobranca(f"Falha de comunicação com {nome}: {e}")
     return {"url": url, "gateway": nome, "valor": str(valor)}
+
+
+def lancar_cobranca_sessao(note, patient, appt, cobr, pacote=None):
+    """Baixa financeira de um atendimento (SessionNote).
+
+    cobr = {"tipo": avulsa|pacote|convenio|cortesia, "metodo", "valor",
+            "status": efetivado|previsto, "convenio", "data"}
+    Cria a Transaction de entrada quando aplicável, consome o pacote
+    (com trava contra baixa dupla) e marca a nota como quitada.
+    Retorna a Transaction criada ou None.
+    """
+    from agenda.models import SessionPackage  # noqa: F401
+    from financeiro.models import Transaction
+    from prontuario.models import SessionNote  # noqa: F401
+
+    tipo = (cobr or {}).get("tipo", "pendente")
+    if tipo == "pendente":
+        return None
+
+    payload = dict(note.payload or {})
+    payload["cobranca"] = cobr
+    if pacote is not None:
+        payload["pacote_usado"] = pacote.pk
+        # trava: não baixa de novo se outra nota desta consulta já usou o pacote
+        ja_usado = False
+        if appt:
+            for n in patient.sessoes.filter(appointment=appt).exclude(pk=note.pk):
+                if (n.payload or {}).get("pacote_usado") == pacote.pk:
+                    ja_usado = True
+                    break
+        if not ja_usado:
+            pacote.sessoes_usadas += 1
+            if pacote.sessoes_usadas >= pacote.total_sessoes:
+                pacote.status = "esgotado"
+            pacote.save()
+
+    note.payload = payload
+    note.cobranca_pendente = False
+    note.save(update_fields=["payload", "cobranca_pendente"])
+
+    tx = None
+    valor = cobr.get("valor")
+    if tipo in ("avulsa", "convenio") and valor:
+        desc = ""
+        if tipo == "convenio" and cobr.get("convenio"):
+            desc = f"Convênio {cobr['convenio']} — "
+        desc += f"Sessão {note.data:%d/%m/%Y} — {patient.nome}"
+        tx = Transaction.objects.create(
+            tipo="entrada",
+            categoria="sessao" if tipo == "avulsa" else "convenio",
+            descricao=desc,
+            valor=valor,
+            metodo=cobr.get("metodo") or "pix",
+            status=cobr.get("status") or "efetivado",
+            data=cobr.get("data") or note.data,
+            patient=patient,
+            appointment=appt,
+        )
+    return tx

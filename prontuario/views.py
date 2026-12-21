@@ -10,6 +10,7 @@ from django_q.tasks import async_task
 
 from agenda.models import Appointment, SessionPackage
 from estoque.models import Material
+from financeiro.models import Transaction
 from pacientes.models import Patient
 
 from django.http import JsonResponse
@@ -517,15 +518,41 @@ def atendimento(request, patient_pk):
                 "insumos": insumos,
                 "decisao": decisao,
             }
-            # pacote utilizado nesta sessão (escolhido no formulário)
-            pacote_escolhido = None
-            pacote_usado_pk = request.POST.get("pacote_usado", "")
-            if pacote_usado_pk:
-                pacote_escolhido = SessionPackage.objects.filter(
-                    pk=pacote_usado_pk, patient=patient, status="ativo"
+            # dados financeiros (modal "Finalizar atendimento")
+            finalizar = request.POST.get("finalizar") == "1"
+            cobr_tipo = request.POST.get("cobr_tipo", "pendente")
+            pacote_cobr = None
+            if finalizar and cobr_tipo == "pacote":
+                pk_cobr = request.POST.get("cobr_pacote", "")
+                pacote_cobr = SessionPackage.objects.filter(
+                    pk=pk_cobr, patient=patient, status="ativo"
                 ).first()
-            if pacote_escolhido:
-                payload["pacote_usado"] = pacote_escolhido.pk
+                if not pacote_cobr:
+                    cobr_tipo = "pendente"
+            cobr = None
+            if finalizar and cobr_tipo != "pendente":
+                from decimal import Decimal as _D
+                valor_raw = request.POST.get("cobr_valor", "").strip().replace(",", ".")
+                try:
+                    valor_cobr = _D(valor_raw) if valor_raw else None
+                except Exception:
+                    valor_cobr = None
+                # avulsa/convênio exigem valor para gerar lançamento
+                if cobr_tipo in ("avulsa", "convenio") and not valor_cobr:
+                    cobr_tipo = "pendente"
+                else:
+                    cobr = {
+                        "tipo": cobr_tipo,
+                        "metodo": request.POST.get("cobr_metodo", "pix"),
+                        "valor": valor_cobr,
+                        "status": request.POST.get("cobr_status", "efetivado"),
+                        "convenio": request.POST.get("cobr_convenio", "").strip(),
+                        "data": request.POST.get("cobr_data") or None,
+                    }
+                    if cobr_tipo == "pacote":
+                        cobr["pacote"] = pacote_cobr.pk if pacote_cobr else None
+            if pacote_cobr:
+                payload["pacote_usado"] = pacote_cobr.pk
 
             note = SessionNote.objects.create(
                 patient=patient,
@@ -536,30 +563,16 @@ def atendimento(request, patient_pk):
                 plano_base=plano_base,
                 seguiu_plano=(decisao == "seguir"),
                 justificativa_desvio=justificativa,
+                cobranca_pendente=not (cobr and cobr["tipo"] != "pendente"),
             )
 
-            def _consumir_pacote(pac):
-                # evita baixa dupla se esta consulta já consumiu o pacote
-                # (payload é criptografado → compara em Python)
-                if appt:
-                    for n in SessionNote.objects.filter(appointment=appt).exclude(pk=note.pk):
-                        if (n.payload or {}).get("pacote_usado") == pac.pk:
-                            return
-                pac.sessoes_usadas += 1
-                if pac.sessoes_usadas >= pac.total_sessoes:
-                    pac.status = "esgotado"
-                pac.save()
-
-            # baixa do agendamento + consumo de pacote
+            # baixa do agendamento + dados financeiros (se finalizado)
             if appt and appt.status != "concluido":
                 appt.status = "concluido"
                 appt.save(update_fields=["status", "atualizado_em"])
-                if appt.pacote and (
-                    not pacote_escolhido or pacote_escolhido.pk != appt.pacote_id
-                ):
-                    _consumir_pacote(appt.pacote)
-            if pacote_escolhido:
-                _consumir_pacote(pacote_escolhido)
+            if cobr and cobr["tipo"] != "pendente":
+                from financeiro.cobrancas import lancar_cobranca_sessao
+                lancar_cobranca_sessao(note, patient, appt, cobr, pacote_cobr)
 
             # baixa de estoque dos insumos marcados (usos × qtd_por_uso)
             for ins in insumos:
@@ -629,6 +642,17 @@ def atendimento(request, patient_pk):
                 patient.pacotes.filter(status="ativo").order_by("-criado_em")
             ),
             "pacote_appt_id": appt.pacote_id if appt else None,
+            "cobr_tipos": [
+                ("avulsa", "💵 Sessão avulsa — cliente paga direto"),
+                ("pacote", "📦 Usou plano/pacote contratado"),
+                ("convenio", "🏥 Convênio / plano de saúde"),
+                ("cortesia", "🎁 Cortesia — não cobrar"),
+                ("pendente", "⏳ Deixar pendente (completar depois)"),
+            ],
+            "metodos": Transaction.METODO_CHOICES,
+            "valor_sessao": (
+                str(appt.valor).replace(".", ",") if appt and appt.valor else ""
+            ),
             "numero_sessao": (
                 sessao_aberta.numero_sessao if sessao_aberta
                 else patient.sessoes.count() + 1

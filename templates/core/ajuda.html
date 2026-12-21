@@ -152,6 +152,21 @@
     <li>cada item marcado dá <strong>baixa automática no estoque</strong> (movimentação de saída
       com o motivo "Sessão dd/mm — paciente") — o estoque e a previsão de reposição se atualizam sozinhos.</li>
   </ul>
+  <h6>💰 Finalizar atendimento (dados financeiros)</h6>
+  <p>Ao salvar o atendimento existem dois caminhos:</p>
+  <ul>
+    <li><strong>Salvar atendimento</strong> — grava a evolução clínica; a cobrança fica
+      <strong>pendente</strong> para completar depois.</li>
+    <li><strong>💰 Finalizar atendimento</strong> — abre um pop-up perguntando como a sessão foi
+      cobrada: <strong>avulsa</strong> (valor + como pagou + já recebi/a receber),
+      <strong>plano/pacote</strong> (escolhe qual pacote e <strong>baixa 1 sessão</strong> na hora),
+      <strong>convênio</strong> (nome do plano + valor), <strong>cortesia</strong> ou
+      <strong>deixar pendente</strong>.</li>
+  </ul>
+  <p>Atendimentos pendentes aparecem no card amarelo <strong>"⏳ Cobranças pendentes"</strong> na
+  ficha do paciente (botão <strong>Liquidar</strong>) e no Financeiro → Resumo
+  (<strong>"Atendimentos aguardando dados financeiros"</strong>). A baixa é sempre manual —
+  o sistema nunca desconta sessão de pacote sem você confirmar.</p>
   <h6>Planos de tratamento</h6>
   <p>A IA propõe planos baseados na anamnese (padrões MTC, pontos, técnicas, alertas).
   Veja a seção <a href="#ia">IA e planos</a> abaixo para o fluxo completo de revisão.</p>

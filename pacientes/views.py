@@ -232,6 +232,10 @@ def patient_detail(request, pk):
         "appointments": patient.appointments.select_related("pacote").order_by("-inicio")[:15],
         "pacotes": patient.pacotes.all(),
         "pacote_uso": pacote_uso,
+        "cobrancas_pendentes": patient.sessoes.filter(
+            cobranca_pendente=True
+        ).select_related("appointment").order_by("-data", "-criado_em"),
+        "pacotes_ativos": patient.pacotes.filter(status="ativo"),
         "consents": patient.consents.all(),
         "ai_runs": patient.ai_runs.all()[:10],
         "transacoes": patient.transacoes.order_by("-data")[:10],
@@ -363,6 +367,46 @@ def patient_lancar(request, pk):
         patient=patient,
     )
     messages.success(request, f"Lançamento de R$ {valor} registrado ({patient.nome}).")
+    return redirect("patient_detail", pk=pk)
+
+
+@login_required
+def patient_cobranca(request, pk, note_pk):
+    """Baixa financeira de um atendimento pendente (modal Liquidar)."""
+    patient = get_object_or_404(Patient, pk=pk)
+    note = get_object_or_404(patient.sessoes, pk=note_pk)
+    if request.method != "POST":
+        return redirect("patient_detail", pk=pk)
+
+    cobr_tipo = request.POST.get("cobr_tipo", "pendente")
+    pacote = None
+    if cobr_tipo == "pacote":
+        pacote = patient.pacotes.filter(
+            pk=request.POST.get("cobr_pacote"), status="ativo"
+        ).first()
+        if not pacote:
+            messages.error(request, "Escolha um pacote ativo.")
+            return redirect("patient_detail", pk=pk)
+    elif cobr_tipo in ("avulsa", "convenio"):
+        valor = _parse_valor(request.POST.get("cobr_valor"))
+        if not valor or valor <= 0:
+            messages.error(request, "Informe um valor válido.")
+            return redirect("patient_detail", pk=pk)
+    cobr = {
+        "tipo": cobr_tipo,
+        "metodo": request.POST.get("cobr_metodo") or "pix",
+        "status": request.POST.get("cobr_status") or "efetivado",
+        "convenio": request.POST.get("cobr_convenio", "").strip(),
+        "data": request.POST.get("cobr_data") or None,
+    }
+    if cobr_tipo in ("avulsa", "convenio"):
+        cobr["valor"] = _parse_valor(request.POST.get("cobr_valor"))
+    if cobr_tipo == "pacote" and pacote:
+        cobr["pacote"] = pacote.pk
+
+    from financeiro.cobrancas import lancar_cobranca_sessao
+    lancar_cobranca_sessao(note, patient, note.appointment, cobr, pacote)
+    messages.success(request, "Cobrança do atendimento registrada.")
     return redirect("patient_detail", pk=pk)
 
 

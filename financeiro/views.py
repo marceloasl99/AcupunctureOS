@@ -16,6 +16,9 @@ from estoque import custos as custos_svc
 from estoque.models import CustoFixo, Material, Movimentacao
 from estoque.views import CustoFixoForm
 
+from pacientes.models import Patient
+from prontuario.models import SessionNote
+
 from . import pagamentos
 from .forms import TransactionForm
 from .models import Plano, Transaction
@@ -108,6 +111,9 @@ def financeiro_dashboard(request):
         "impostos": agg["impostos"] or 0,
         "por_categoria": por_categoria,
         "pendentes_baixa": pendentes_baixa,
+        "cobrancas_pendentes": SessionNote.objects.filter(
+            cobranca_pendente=True
+        ).select_related("patient", "appointment").order_by("-data", "-criado_em")[:20],
         "ultimas": Transaction.objects.select_related(
             "patient", "appointment", "pacote"
         )[:15],
