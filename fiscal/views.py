@@ -3,11 +3,13 @@ from decimal import Decimal
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db.models import Sum
 from django.http import FileResponse, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from financeiro.models import Transaction
+from financeiro.views import _periodo
 from pacientes.models import Patient
 
 from . import config_fiscal as cfg
@@ -47,6 +49,72 @@ def fiscal_dashboard(request):
     if request.method == "POST" and request.POST.get("acao") == "emitir_manual":
         return _emitir_manual(request)
     return render(request, "fiscal/list.html", _contexto(request))
+
+
+@login_required
+def contabil(request):
+    """Resumo contábil: livro caixa, balancete e fluxo de caixa do banco."""
+    primeiro, proximo, mes_ant, mes_prox = _periodo(request.GET.get("mes"))
+    qs = (
+        Transaction.objects.filter(
+            data__gte=primeiro, data__lt=proximo, status="efetivado"
+        )
+        .select_related("patient")
+        .order_by("data", "criado_em")
+    )
+
+    # livro caixa: saldo corrido
+    ent_ant = Transaction.objects.filter(
+        data__lt=primeiro, status="efetivado", tipo="entrada"
+    ).aggregate(t=Sum("valor"))["t"] or 0
+    sai_ant = Transaction.objects.filter(
+        data__lt=primeiro, status="efetivado", tipo="saida"
+    ).aggregate(t=Sum("valor"))["t"] or 0
+    saldo = ent_ant - sai_ant
+
+    livro = []
+    tot_ent = tot_sai = Decimal("0")
+    contas = {}  # conta -> {ent, sai, label}
+    for t in qs:
+        if t.tipo == "entrada":
+            saldo += t.valor
+            tot_ent += t.valor
+            ent_c, sai_c = t.valor, Decimal("0")
+        else:
+            saldo -= t.valor
+            tot_sai += t.valor
+            ent_c, sai_c = Decimal("0"), t.valor
+        livro.append({
+            "t": t, "debito": sai_c, "credito": ent_c, "saldo": saldo,
+        })
+        c = contas.setdefault(t.conta or "sem_conta", {"ent": Decimal("0"), "sai": Decimal("0")})
+        c["ent"] += ent_c
+        c["sai"] += sai_c
+
+    balancete = sorted(
+        (
+            {
+                "conta": k,
+                "label": dict(Transaction.PLANO_CONTAS).get(k, "Sem conta definida"),
+                "ent": v["ent"], "sai": v["sai"], "saldo": v["ent"] - v["sai"],
+            }
+            for k, v in contas.items()
+        ),
+        key=lambda x: -abs(x["saldo"]),
+    )
+
+    return render(request, "fiscal/contabil.html", {
+        "livro": livro,
+        "balancete": balancete,
+        "mes": primeiro.strftime("%Y-%m"),
+        "mes_ant": mes_ant,
+        "mes_prox": mes_prox,
+        "saldo_inicial": ent_ant - sai_ant,
+        "tot_ent": tot_ent,
+        "tot_sai": tot_sai,
+        "saldo_final": saldo,
+        "qtd_lanc": len(livro),
+    })
 
 
 def _parse_valor(valor):

@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h4 class="mb-0">📒 Resumo contábil</h4>
+    <small class="text-muted">Livro caixa · Balancete · Fluxo de caixa — plano de contas do escritório</small>
+  </div>
+  <div class="d-flex gap-2 align-items-center">
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'fiscal_contabil' %}?mes={{ mes_ant }}">← {{ mes_ant }}</a>
+    <strong>{{ mes }}</strong>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'fiscal_contabil' %}?mes={{ mes_prox }}">{{ mes_prox }} →</a>
+    <a href="{% url 'fiscal_dashboard' %}" class="btn btn-sm btn-outline-secondary">← Fiscal</a>
+  </div>
+</div>
+
+{# ===== Fluxo de caixa ===== #}
+<div class="card p-3 mb-3">
+  <h6>💰 Fluxo de caixa do banco — {{ mes }}</h6>
+  <div class="row text-center">
+    <div class="col-md-3"><div class="border rounded p-2">
+      <div class="small text-muted">Saldo inicial</div><strong>R$ {{ saldo_inicial|floatformat:2 }}</strong>
+    </div></div>
+    <div class="col-md-3"><div class="border rounded p-2">
+      <div class="small text-muted">Entradas ({{ qtd_lanc }} lançamentos no mês)</div>
+      <strong class="text-success">+ R$ {{ tot_ent|floatformat:2 }}</strong>
+    </div></div>
+    <div class="col-md-3"><div class="border rounded p-2">
+      <div class="small text-muted">Saídas</div>
+      <strong class="text-danger">− R$ {{ tot_sai|floatformat:2 }}</strong>
+    </div></div>
+    <div class="col-md-3"><div class="border rounded p-2 bg-light">
+      <div class="small text-muted">Saldo final</div>
+      <strong class="{% if saldo_final >= 0 %}text-success{% else %}text-danger{% endif %}">R$ {{ saldo_final|floatformat:2 }}</strong>
+    </div></div>
+  </div>
+</div>
+
+<div class="row g-3">
+  {# ===== Balancete ===== #}
+  <div class="col-lg-5">
+    <div class="card p-3 h-100">
+      <h6>📊 Balancete por conta</h6>
+      <table class="table table-sm table-hover mb-0">
+        <thead><tr><th>Conta contábil</th><th class="text-end">Entradas</th><th class="text-end">Saídas</th><th class="text-end">Saldo</th></tr></thead>
+        <tbody>
+          {% for c in balancete %}
+          <tr>
+            <td class="small">{{ c.label }}</td>
+            <td class="text-end small">{% if c.ent %}{{ c.ent|floatformat:2 }}{% else %}—{% endif %}</td>
+            <td class="text-end small">{% if c.sai %}{{ c.sai|floatformat:2 }}{% else %}—{% endif %}</td>
+            <td class="text-end small fw-semibold {% if c.saldo >= 0 %}text-success{% else %}text-danger{% endif %}">{{ c.saldo|floatformat:2 }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="text-muted small">Sem lançamentos no período.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {# ===== Livro caixa ===== #}
+  <div class="col-lg-7">
+    <div class="card p-3 h-100">
+      <h6>📖 Livro caixa — {{ mes }}</h6>
+      <div class="table-responsive" style="max-height:480px;overflow-y:auto">
+        <table class="table table-sm table-hover mb-0">
+          <thead class="table-light sticky-top"><tr>
+            <th>Data</th><th>Histórico</th><th>Conta</th>
+            <th class="text-end">Débito</th><th class="text-end">Crédito</th><th class="text-end">Saldo</th>
+          </tr></thead>
+          <tbody>
+            {% for l in livro %}
+            <tr>
+              <td class="small text-nowrap">{{ l.t.data|date:"d/m" }}</td>
+              <td class="small">{{ l.t.descricao|default:"—" }}{% if l.t.patient %} <span class="text-muted">({{ l.t.patient.nome }})</span>{% endif %}</td>
+              <td class="small text-muted">{{ l.t.get_conta_display_custom }}</td>
+              <td class="text-end small">{% if l.debito %}{{ l.debito|floatformat:2 }}{% endif %}</td>
+              <td class="text-end small text-success">{% if l.credito %}{{ l.credito|floatformat:2 }}{% endif %}</td>
+              <td class="text-end small fw-semibold">{{ l.saldo|floatformat:2 }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="text-muted small">Sem lançamentos efetivados no período.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

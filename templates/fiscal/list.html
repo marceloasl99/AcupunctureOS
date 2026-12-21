@@ -8,7 +8,10 @@
       · Próx. recibo: REC-{{ config.proximo_recibo|add:"1" }} · Próx. NFS-e: NFSE-{{ config.proximo_nfse|add:"1" }}
     </small>
   </div>
-  <a href="{% url 'fiscal_config' %}" class="btn btn-outline-secondary btn-sm">⚙ Configuração fiscal</a>
+  <div class="d-flex gap-2">
+    <a href="{% url 'fiscal_contabil' %}" class="btn btn-outline-primary btn-sm">📒 Resumo contábil</a>
+    <a href="{% url 'fiscal_config' %}" class="btn btn-outline-secondary btn-sm">⚙ Configuração fiscal</a>
+  </div>
 </div>
 
 {% if config.regime == 'mei' %}

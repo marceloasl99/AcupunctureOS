@@ -44,6 +44,7 @@ class TransactionForm(forms.ModelForm):
             "patient",
             "appointment",
             "pacote",
+            "conta",
             "observacoes",
         ]
         widgets = {
@@ -67,6 +68,10 @@ class TransactionForm(forms.ModelForm):
         ).order_by("-criado_em")[:200]
         self.fields["pacote"].required = False
         self.fields["imposto"].required = False
+        self.fields["conta"].required = False
+        self.fields["conta"].choices = [("", "— automático pela categoria —")] + list(
+            Transaction.PLANO_CONTAS
+        )
         self.fields["descricao"].widget.attrs["list"] = "dl-desc"
         todas = Transaction.CATEGORIA_ENTRADA + [
             (c, f"(saída) {l}") for c, l in Transaction.CATEGORIA_SAIDA
