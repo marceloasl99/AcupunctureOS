@@ -7,4 +7,7 @@ urlpatterns = [
     path("novo/", views.patient_create, name="patient_create"),
     path("<int:pk>/", views.patient_detail, name="patient_detail"),
     path("<int:pk>/editar/", views.patient_edit, name="patient_edit"),
+    path("<int:pk>/pacote/", views.patient_package, name="patient_package"),
+    path("<int:pk>/lancar/", views.patient_lancar, name="patient_lancar"),
+    path("<int:pk>/custo/", views.patient_custo, name="patient_custo"),
 ]

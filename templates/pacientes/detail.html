@@ -145,12 +145,21 @@
     <div class="card p-3 mb-3">
       <div class="d-flex justify-content-between align-items-center mb-2">
         <h6 class="mb-0">Pacotes de sessões</h6>
-        <a href="{% url 'package_create' patient.pk %}" class="btn btn-sm btn-outline-primary">+ Pacote</a>
+        <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalPacote">+ Pacote</button>
       </div>
       {% for pac in patient.pacotes.all %}
-      <div class="small border-bottom py-1 d-flex justify-content-between">
-        <span>{{ pac.total_sessoes }}x — {{ pac.sessoes_restantes }} restantes</span>
-        <span class="badge bg-{% if pac.status == 'ativo' %}success{% elif pac.status == 'esgotado' %}secondary{% else %}warning text-dark{% endif %}">{{ pac.get_status_display }}</span>
+      <div class="small border-bottom py-1 d-flex justify-content-between align-items-center">
+        <span>{{ pac.total_sessoes }}x — {{ pac.sessoes_restantes }} restantes
+          {% if pac.valor_total %}<span class="text-muted">· R$ {{ pac.valor_total }}</span>{% endif %}</span>
+        <span class="d-flex align-items-center gap-1">
+          <span class="badge bg-{% if pac.status == 'ativo' %}success{% elif pac.status == 'esgotado' %}secondary{% else %}warning text-dark{% endif %}">{{ pac.get_status_display }}</span>
+          {% if pac.status == "ativo" %}
+          <form method="post" action="{% url 'patient_package' patient.pk %}" class="d-inline" onsubmit="return confirm('Cancelar este pacote?')">
+            {% csrf_token %}<input type="hidden" name="acao" value="cancelar"><input type="hidden" name="pacote" value="{{ pac.pk }}">
+            <button class="btn btn-sm btn-link text-danger p-0" title="Cancelar pacote">×</button>
+          </form>
+          {% endif %}
+        </span>
       </div>
       {% empty %}
       <p class="text-muted small mb-0">Nenhum pacote.</p>
@@ -160,7 +169,7 @@
     <div class="card p-3 mb-3">
       <div class="d-flex justify-content-between align-items-center mb-2">
         <h6 class="mb-0">Financeiro</h6>
-        <a href="{% url 'transaction_create' %}?patient={{ patient.pk }}&tipo=entrada" class="btn btn-sm btn-outline-primary">+ Lançar</a>
+        <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalLancar">+ Lançar</button>
       </div>
       <div class="d-flex justify-content-between small mb-2">
         <span>Recebido</span><strong class="text-success">R$ {{ total_pago|floatformat:2 }}</strong>
@@ -183,7 +192,7 @@
     <div class="card p-3 mb-3">
       <div class="d-flex justify-content-between align-items-center mb-2">
         <h6 class="mb-0">Custo estimado por sessão</h6>
-        <a href="{% url 'patient_edit' patient.pk %}" class="btn btn-sm btn-outline-primary">ajustar</a>
+        <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalCusto">ajustar</button>
       </div>
       {% if patient.custo_sessao_manual %}
         <div class="alert alert-warning py-2 small mb-2">
@@ -238,4 +247,171 @@
     {% endif %}
   </div>
 </div>
+
+{# ===== Modal: novo pacote ===== #}
+<div class="modal fade" id="modalPacote" tabindex="-1">
+  <div class="modal-dialog modal-sm modal-dialog-centered">
+    <div class="modal-content">
+      <form method="post" action="{% url 'patient_package' patient.pk %}">
+        {% csrf_token %}
+        <div class="modal-header py-2">
+          <h6 class="modal-title">Novo pacote — {{ patient.nome }}</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-2">
+            <label class="form-label small">Nº de sessões</label>
+            <input type="number" name="total_sessoes" class="form-control" min="1" max="200" value="10" required>
+          </div>
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label small">Valor total (R$)</label>
+              <input type="text" name="valor_total" class="form-control" placeholder="0,00" inputmode="decimal">
+            </div>
+            <div class="col-6">
+              <label class="form-label small">Válido até</label>
+              <input type="date" name="validade" class="form-control">
+            </div>
+          </div>
+          <div class="mt-2">
+            <label class="form-label small">Observações</label>
+            <input type="text" name="observacoes" class="form-control form-control-sm" placeholder="Opcional">
+          </div>
+        </div>
+        <div class="modal-footer py-2">
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button class="btn btn-sm btn-primary">Criar pacote</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{# ===== Modal: lançamento financeiro ===== #}
+<div class="modal fade" id="modalLancar" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form method="post" action="{% url 'patient_lancar' patient.pk %}">
+        {% csrf_token %}
+        <div class="modal-header py-2">
+          <h6 class="modal-title">Lançar — {{ patient.nome }}</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-2">
+            <div class="col-4">
+              <label class="form-label small">Tipo</label>
+              <select name="tipo" id="lancTipo" class="form-select form-select-sm">
+                <option value="entrada">Entrada</option>
+                <option value="saida">Saída</option>
+              </select>
+            </div>
+            <div class="col-4">
+              <label class="form-label small">Categoria</label>
+              <select name="categoria" id="lancCat" class="form-select form-select-sm">
+                <optgroup label="Entradas">
+                  {% for v, l in categorias_entrada %}<option value="{{ v }}" data-tipo="entrada">{{ l }}</option>{% endfor %}
+                </optgroup>
+                <optgroup label="Saídas">
+                  {% for v, l in categorias_saida %}<option value="{{ v }}" data-tipo="saida">{{ l }}</option>{% endfor %}
+                </optgroup>
+              </select>
+            </div>
+            <div class="col-4">
+              <label class="form-label small">Valor (R$)</label>
+              <input type="text" name="valor" class="form-control form-control-sm" placeholder="0,00" inputmode="decimal" required>
+            </div>
+          </div>
+          <div class="row g-2 mt-1">
+            <div class="col-4">
+              <label class="form-label small">Método</label>
+              <select name="metodo" class="form-select form-select-sm">
+                {% for v, l in metodos %}<option value="{{ v }}">{{ l }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-4">
+              <label class="form-label small">Status</label>
+              <select name="status" class="form-select form-select-sm">
+                {% for v, l in status_tx %}<option value="{{ v }}">{{ l }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-4">
+              <label class="form-label small">Data</label>
+              <input type="date" name="data" class="form-control form-control-sm" value="{% now 'Y-m-d' %}">
+            </div>
+          </div>
+          <div class="mt-2">
+            <label class="form-label small">Descrição</label>
+            <input type="text" name="descricao" class="form-control form-control-sm" placeholder="Ex.: Sessão de retorno, pagamento pacote…">
+          </div>
+        </div>
+        <div class="modal-footer py-2">
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button class="btn btn-sm btn-primary">Registrar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{# ===== Modal: custo por sessão ===== #}
+<div class="modal fade" id="modalCusto" tabindex="-1">
+  <div class="modal-dialog modal-sm modal-dialog-centered">
+    <div class="modal-content">
+      <form method="post" action="{% url 'patient_custo' patient.pk %}">
+        {% csrf_token %}
+        <div class="modal-header py-2">
+          <h6 class="modal-title">Custo por sessão — {{ patient.nome }}</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p class="small text-muted">Estimativa automática atual: <strong>R$ {{ custo_sessao }}</strong>
+            {% if patient.custo_sessao_manual %}(manual){% endif %}</p>
+          <label class="form-label small">Valor manual (R$)</label>
+          <input type="text" name="custo_sessao_manual" class="form-control" placeholder="Deixe vazio p/ usar a estimativa"
+                 value="{{ patient.custo_sessao_manual|default:'' }}" inputmode="decimal">
+          <div class="form-text">Use quando souber o custo real da sessão (ex.: inclui deslocamento).</div>
+        </div>
+        <div class="modal-footer py-2">
+          {% if patient.custo_sessao_manual %}
+          <button type="submit" name="custo_sessao_manual" value="" class="btn btn-sm btn-outline-danger me-auto"
+                  onclick="return confirm('Voltar para a estimativa automática?')">Usar automático</button>
+          {% endif %}
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button class="btn btn-sm btn-primary">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// tipo do lançamento filtra as categorias compatíveis
+(function () {
+  var tipo = document.getElementById('lancTipo');
+  var cat = document.getElementById('lancCat');
+  if (!tipo || !cat) return;
+  function filtrar() {
+    var t = tipo.value;
+    var primeiro = null;
+    cat.querySelectorAll('option').forEach(function (o) {
+      var ok = o.dataset.tipo === t;
+      o.hidden = !ok;
+      o.disabled = !ok;
+      if (ok && !primeiro) primeiro = o;
+    });
+    cat.querySelectorAll('optgroup').forEach(function (g) {
+      g.style.display = g.label.toLowerCase().indexOf(t === 'entrada' ? 'entrada' : 'saída') >= 0 ? '' : 'none';
+      // fallback: esconde optgroup sem opção visível
+      var vis = Array.prototype.some.call(g.querySelectorAll('option'), function (o) { return !o.disabled; });
+      g.style.display = vis ? '' : 'none';
+    });
+    if (primeiro) cat.value = primeiro.value;
+  }
+  tipo.addEventListener('change', filtrar);
+  filtrar();
+})();
+</script>
 {% endblock %}

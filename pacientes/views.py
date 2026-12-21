@@ -234,5 +234,132 @@ def patient_detail(request, pk):
             tipo="entrada", status="previsto"
         ).aggregate(t=Sum("valor"))["t"]
         or 0,
+        "categorias_entrada": Transaction.CATEGORIA_ENTRADA,
+        "categorias_saida": Transaction.CATEGORIA_SAIDA,
+        "metodos": Transaction.METODO_CHOICES,
+        "status_tx": Transaction.STATUS_CHOICES,
     }
     return render(request, "pacientes/detail.html", context)
+
+
+def _parse_valor(raw):
+    """'1.234,56' ou '1234.56' → Decimal; '' → None."""
+    from decimal import Decimal, InvalidOperation
+
+    raw = (raw or "").strip()
+    if not raw:
+        return None
+    if "," in raw:
+        raw = raw.replace(".", "").replace(",", ".")
+    try:
+        return Decimal(raw)
+    except InvalidOperation:
+        return None
+
+
+@login_required
+def patient_package(request, pk):
+    """Cria pacote de sessões ou cancela um existente (modal da ficha)."""
+    patient = get_object_or_404(Patient, pk=pk)
+    if request.method != "POST":
+        return redirect("patient_detail", pk=pk)
+
+    if request.POST.get("acao") == "cancelar":
+        pac = get_object_or_404(
+            SessionPackage, pk=request.POST.get("pacote"), patient=patient
+        )
+        pac.status = "cancelado"
+        pac.save(update_fields=["status"])
+        messages.success(request, f"Pacote de {pac.total_sessoes} sessões cancelado.")
+        return redirect("patient_detail", pk=pk)
+
+    try:
+        total = int(request.POST.get("total_sessoes") or 0)
+    except ValueError:
+        total = 0
+    if total <= 0 or total > 200:
+        messages.error(request, "Informe um total de sessões válido (1–200).")
+        return redirect("patient_detail", pk=pk)
+    valor = _parse_valor(request.POST.get("valor_total"))
+    validade = request.POST.get("validade") or None
+    if validade:
+        try:
+            timezone.datetime.strptime(validade, "%Y-%m-%d")
+        except ValueError:
+            validade = None
+    SessionPackage.objects.create(
+        patient=patient,
+        total_sessoes=total,
+        valor_total=valor,
+        validade=validade,
+        observacoes=request.POST.get("observacoes", "").strip(),
+    )
+    messages.success(request, f"Pacote de {total} sessões criado para {patient.nome}.")
+    return redirect("patient_detail", pk=pk)
+
+
+@login_required
+def patient_lancar(request, pk):
+    """Lançamento rápido de entrada/saída na ficha do paciente (modal)."""
+    patient = get_object_or_404(Patient, pk=pk)
+    if request.method != "POST":
+        return redirect("patient_detail", pk=pk)
+
+    tipo = request.POST.get("tipo", "entrada")
+    if tipo not in ("entrada", "saida"):
+        tipo = "entrada"
+    valor = _parse_valor(request.POST.get("valor"))
+    if valor is None or valor <= 0:
+        messages.error(request, "Informe um valor válido.")
+        return redirect("patient_detail", pk=pk)
+    grupo = Transaction.CATEGORIA_ENTRADA if tipo == "entrada" else Transaction.CATEGORIA_SAIDA
+    categoria = request.POST.get("categoria") or grupo[0][0]
+    if categoria not in dict(grupo):
+        categoria = grupo[0][0]
+    metodo = request.POST.get("metodo") or "pix"
+    if metodo not in dict(Transaction.METODO_CHOICES):
+        metodo = "pix"
+    status = request.POST.get("status") or "efetivado"
+    if status not in dict(Transaction.STATUS_CHOICES):
+        status = "efetivado"
+    try:
+        data = timezone.datetime.strptime(
+            request.POST.get("data") or timezone.localdate().isoformat(), "%Y-%m-%d"
+        ).date()
+    except ValueError:
+        data = timezone.localdate()
+    descricao = request.POST.get("descricao", "").strip()
+    Transaction.objects.create(
+        tipo=tipo,
+        categoria=categoria,
+        descricao=descricao,
+        valor=valor,
+        metodo=metodo,
+        status=status,
+        data=data,
+        patient=patient,
+    )
+    messages.success(request, f"Lançamento de R$ {valor} registrado ({patient.nome}).")
+    return redirect("patient_detail", pk=pk)
+
+
+@login_required
+def patient_custo(request, pk):
+    """Ajusta o custo por sessão manual do paciente (modal)."""
+    patient = get_object_or_404(Patient, pk=pk)
+    if request.method != "POST":
+        return redirect("patient_detail", pk=pk)
+    raw = request.POST.get("custo_sessao_manual", "").strip()
+    if not raw:
+        patient.custo_sessao_manual = None
+        patient.save(update_fields=["custo_sessao_manual"])
+        messages.success(request, "Custo por sessão voltou para a estimativa automática.")
+        return redirect("patient_detail", pk=pk)
+    valor = _parse_valor(raw)
+    if valor is None or valor < 0:
+        messages.error(request, "Valor inválido — use formato 12,50 ou deixe vazio p/ automático.")
+        return redirect("patient_detail", pk=pk)
+    patient.custo_sessao_manual = valor
+    patient.save(update_fields=["custo_sessao_manual"])
+    messages.success(request, f"Custo por sessão definido: R$ {valor}.")
+    return redirect("patient_detail", pk=pk)
