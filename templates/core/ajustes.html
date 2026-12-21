@@ -721,7 +721,22 @@
         </div>
 
         <div class="card mb-4">
-          <div class="aj-card-head"><span class="dot" style="background:#10b981"></span>Histórico de backups</span></div>
+          <div class="aj-card-head"><span class="dot" style="background:#10b981"></span>Histórico de backups
+            <span class="ms-2 small fw-normal text-muted">
+              📁 {{ bkp_total }} arquivo(s) no servidor · 💾 {{ bkp_mb }} MB usados
+              {% if bkp_antigos %}· 🕰️ {{ bkp_antigos }} com +{{ backup_retencao_dias }} dias{% endif %}
+            </span>
+          </div>
+          <div class="card-body pb-0 d-flex justify-content-end gap-2">
+            {% if bkp_antigos %}
+            <form method="post" action="{% url 'backup_limpar_antigos' %}" class="d-inline"
+                  onsubmit="return confirm('Apagar {{ bkp_antigos }} backup(s) com mais de {{ backup_retencao_dias }} dias do servidor? Não é possível desfazer.')">
+              {% csrf_token %}<input type="hidden" name="aba" value="backup">
+              <input type="hidden" name="dias" value="{{ backup_retencao_dias }}">
+              <button class="btn btn-sm btn-outline-danger">🧹 Apagar backups +{{ backup_retencao_dias }} dias</button>
+            </form>
+            {% endif %}
+          </div>
           <div class="card-body p-0">
             {% if restore_em_andamento %}
               <div class="alert alert-warning small m-3 mb-0">⏳ Restauração em andamento — os dados estão sendo substituídos. Evite usar o sistema.</div>
@@ -779,6 +794,19 @@
                 {% endfor %}
               </tbody>
             </table>
+            {% if bkp_page.paginator.num_pages > 1 %}
+            <div class="d-flex justify-content-between align-items-center px-3 py-2 border-top">
+              <small class="text-muted">Página {{ bkp_page.number }} de {{ bkp_page.paginator.num_pages }} — {{ bkp_page.paginator.count }} registros</small>
+              <div class="btn-group btn-group-sm">
+                {% if bkp_page.has_previous %}
+                <a class="btn btn-outline-secondary" href="?bkp_page={{ bkp_page.previous_page_number }}#tab-backup">← Anteriores</a>
+                {% endif %}
+                {% if bkp_page.has_next %}
+                <a class="btn btn-outline-secondary" href="?bkp_page={{ bkp_page.next_page_number }}#tab-backup">Próximos 20 →</a>
+                {% endif %}
+              </div>
+            </div>
+            {% endif %}
           </div>
         </div>
       </div>

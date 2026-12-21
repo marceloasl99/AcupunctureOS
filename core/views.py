@@ -445,6 +445,19 @@ def ajustes(request):
 
     backup_form = BackupSettingsForm(initial=BackupSettingsForm.initials())
 
+    # histórico de backups: paginação + totais do servidor
+    from django.core.paginator import Paginator
+    _bkp_qs = BackupRun.objects.order_by("-criado_em")
+    _backup_page = Paginator(_bkp_qs, 20).get_page(request.GET.get("bkp_page", 1))
+    _bkp_files = BackupRun.objects.filter(tipo="backup", arquivo__gt="")
+    _bkp_total = _bkp_files.count()
+    _bkp_mb = sum(r.tamanho_mb or 0 for r in _bkp_files)
+    _dias_ret = int(Setting.get("BACKUP_RETENCAO", "30") or 30)
+    _bkp_antigos = _bkp_files.filter(
+        criado_em__lt=timezone.now() - datetime.timedelta(days=_dias_ret),
+        status__in=("concluido", "erro"),
+    ).count()
+
     if request.method == "POST" and acao == "salvar_senha_zip":
         senha = request.POST.get("senha_zip", "").strip()
         if len(senha) < 8:
@@ -597,8 +610,13 @@ def ajustes(request):
              "badges": _destinos_badges(r.destinos),
              "mensal": (timezone.now() - r.criado_em).days
                        > int(Setting.get("BACKUP_RETENCAO", "30") or 30)}
-            for r in BackupRun.objects.all()[:10]
+            for r in _backup_page.object_list
         ],
+        "bkp_page": _backup_page,
+        "bkp_total": _bkp_total,
+        "bkp_mb": round(_bkp_mb, 1),
+        "bkp_antigos": _bkp_antigos,
+        "backup_retencao_dias": _dias_ret,
         "backup_ativo": Setting.get("BACKUP_ATIVO", "0") == "1",
         "backup_frequencia": Setting.get("BACKUP_FREQ", "diario"),
         "backup_hora": Setting.get("BACKUP_HORA", "3"),
@@ -685,6 +703,40 @@ def backup_excluir(request, pk):
     nome = run.arquivo or f"backup #{run.pk}"
     run.delete()
     messages.success(request, f"Backup excluído do servidor: {nome}")
+    return _redirect_aba(request)
+
+
+@login_required
+def backup_limpar_antigos(request):
+    """Apaga do servidor os backups mais antigos que N dias (padrão 30)."""
+    from .backup import BACKUP_DIR, restauracao_em_andamento
+
+    if request.method != "POST":
+        return _redirect_aba(request)
+    if restauracao_em_andamento():
+        messages.error(request, "Aguarde a restauração em andamento terminar.")
+        return _redirect_aba(request)
+    try:
+        dias = int(request.POST.get("dias", "30") or 30)
+    except ValueError:
+        dias = 30
+    limite = timezone.now() - datetime.timedelta(days=dias)
+    antigos = BackupRun.objects.filter(
+        tipo="backup", arquivo__gt="", criado_em__lt=limite,
+        status__in=("concluido", "erro"),
+    )
+    apagados = 0
+    for run in antigos:
+        try:
+            (BACKUP_DIR / run.arquivo).unlink(missing_ok=True)
+        except OSError:
+            pass
+        run.delete()
+        apagados += 1
+    if apagados:
+        messages.success(request, f"{apagados} backup(s) com mais de {dias} dias removidos do servidor.")
+    else:
+        messages.info(request, f"Nenhum backup com mais de {dias} dias encontrado.")
     return _redirect_aba(request)
 
 
