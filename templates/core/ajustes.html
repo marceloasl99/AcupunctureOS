@@ -690,6 +690,7 @@
             O arquivo fica salvo no servidor e pode ser baixado ou enviado aos destinos configurados abaixo.</p>
             <form method="post" action="{% url 'backup_gerar' %}" class="d-flex gap-2 align-items-center flex-wrap">
               {% csrf_token %}
+              <input type="hidden" name="aba" value="backup">
               <select name="tipo_backup" class="form-select form-select-sm" style="width:auto">
                 <option value="completo">Completo (dados + mídia) — {{ bkp_estimativa.completo_txt }}</option>
                 <option value="simples">Simples (só dados) — {{ bkp_estimativa.simples_txt }}</option>
@@ -767,6 +768,7 @@
                       <form method="post" action="{% url 'backup_excluir' b.pk %}" class="d-inline"
                             onsubmit="return confirm('Excluir o backup {{ b.arquivo }} do servidor? Esta ação não pode ser desfeita.')">
                         {% csrf_token %}
+                        <input type="hidden" name="aba" value="backup">
                         <button class="btn btn-sm btn-outline-danger" title="Excluir backup do servidor">🗑</button>
                       </form>
                     {% endif %}
@@ -952,6 +954,7 @@
     <div class="modal-content">
       <form method="post" id="frm-restaurar">
         {% csrf_token %}
+        <input type="hidden" name="aba" value="backup">
         <div class="modal-header bg-danger text-white">
           <h5 class="modal-title">⚠️ Restaurar backup</h5>
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
@@ -1048,12 +1051,24 @@ document.querySelectorAll('#tabsAjustes ~ .tab-content form, .tab-pane form').fo
 });
 // 2) restaura a aba ao carregar (?aba=... ou #tab-... no hash)
 (function () {
+  function ativarAba(nome) {
+    var btn = document.querySelector('#tabsAjustes [data-bs-target="#tab-' + nome + '"]');
+    if (!btn) return;
+    try { new bootstrap.Tab(btn).show(); }
+    catch (e) {
+      // fallback sem bootstrap: alterna classes manualmente
+      document.querySelectorAll('#tabsAjustes .nav-link').forEach(function (b) { b.classList.remove('active'); });
+      document.querySelectorAll('.tab-pane').forEach(function (p) { p.classList.remove('show', 'active'); });
+      btn.classList.add('active');
+      var pane = document.getElementById('tab-' + nome);
+      if (pane) pane.classList.add('show', 'active');
+    }
+  }
   var params = new URLSearchParams(location.search);
   var aba = params.get('aba') || '';
-  if (!aba && location.hash.indexOf('tab-') === 0) aba = location.hash.slice(1).replace('tab-', '');
-  if (!aba) return;
-  var btn = document.querySelector('#tabsAjustes [data-bs-target="#tab-' + aba + '"]');
-  if (btn) new bootstrap.Tab(btn).show();
+  var hash = location.hash.replace(/^#/, '');
+  if (!aba && hash.indexOf('tab-') === 0) aba = hash.slice(4);
+  if (aba) ativarAba(aba);
 })();
 // 3) atualiza o hash ao trocar de aba (refresh manual mantém a aba)
 document.querySelectorAll('#tabsAjustes [data-bs-toggle="tab"]').forEach(function (b) {
