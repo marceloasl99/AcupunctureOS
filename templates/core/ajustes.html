@@ -1032,5 +1032,35 @@ document.querySelectorAll('[data-bs-target="#modal-restaurar"]').forEach(functio
       .catch(function(){ alert('Erro ao salvar — tente novamente.'); save.disabled = false; });
   });
 })();
+
+// ===== Persistência da aba ativa =====
+// 1) envia a aba atual em todo submit (POSTs voltam para ?aba=...)
+document.querySelectorAll('#tabsAjustes ~ .tab-content form, .tab-pane form').forEach(function (f) {
+  f.addEventListener('submit', function () {
+    var ativo = document.querySelector('#tabsAjustes .nav-link.active');
+    if (!ativo) return;
+    var alvo = ativo.getAttribute('data-bs-target') || '';
+    var aba = alvo.replace('#tab-', '');
+    var inp = document.createElement('input');
+    inp.type = 'hidden'; inp.name = 'aba'; inp.value = aba;
+    f.appendChild(inp);
+  });
+});
+// 2) restaura a aba ao carregar (?aba=... ou #tab-... no hash)
+(function () {
+  var params = new URLSearchParams(location.search);
+  var aba = params.get('aba') || '';
+  if (!aba && location.hash.indexOf('tab-') === 0) aba = location.hash.slice(1).replace('tab-', '');
+  if (!aba) return;
+  var btn = document.querySelector('#tabsAjustes [data-bs-target="#tab-' + aba + '"]');
+  if (btn) new bootstrap.Tab(btn).show();
+})();
+// 3) atualiza o hash ao trocar de aba (refresh manual mantém a aba)
+document.querySelectorAll('#tabsAjustes [data-bs-toggle="tab"]').forEach(function (b) {
+  b.addEventListener('shown.bs.tab', function (e) {
+    var alvo = e.target.getAttribute('data-bs-target') || '';
+    if (alvo) history.replaceState(null, '', alvo);
+  });
+});
 </script>
 {% endblock %}

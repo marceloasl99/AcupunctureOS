@@ -15,6 +15,16 @@ from prontuario.models import AIRun, Anamnesis
 from .forms import KNOWN_SETTINGS, BackupSettingsForm, SettingsForm
 from .models import BackupRun, Setting
 
+ABAS_AJUSTES = {"ia", "transcricao", "whatsapp", "pagamentos", "prefs", "logs", "backup"}
+
+
+def _redirect_aba(request):
+    """Volta para Ajustes mantendo a aba ativa (?aba=...)."""
+    aba = (request.POST.get("aba") or request.GET.get("aba") or "").removeprefix("tab-")
+    if aba in ABAS_AJUSTES:
+        return redirect(f"/ajustes/?aba={aba}")
+    return redirect("ajustes")
+
 
 def _semana_consultas():
     """Retorna consultas de hoje + resto da semana agrupadas por dia."""
@@ -268,7 +278,7 @@ def ajustes(request):
         if nome in PROVIDERS:
             Setting.set("LLM_PROVIDER", nome, descricao="Provedor de IA ativo")
             messages.success(request, f"{PROVIDERS[nome]().label} agora é o provedor ativo.")
-        return redirect("ajustes")
+        return _redirect_aba(request)
 
     if acao == "excluir_provider":
         nome = request.POST.get("provider", "")
@@ -288,7 +298,7 @@ def ajustes(request):
                         break
                 Setting.set("LLM_PROVIDER", fallback, descricao="Provedor de IA ativo")
             messages.success(request, f"{prov.label} removido (credenciais e modelo apagados).")
-        return redirect("ajustes")
+        return _redirect_aba(request)
 
     if acao in ("salvar_provider", "testar_provider"):
         nome = request.POST.get("provider", "")
@@ -319,7 +329,7 @@ def ajustes(request):
                 except Exception as e:  # noqa: BLE001
                     teste_resultado = f"Falhou: {e}"
                     messages.error(request, teste_resultado)
-            return redirect("ajustes")
+            return _redirect_aba(request)
 
     if acao == "fetch_models":
         nome = request.POST.get("provider", "")
@@ -344,7 +354,7 @@ def ajustes(request):
             prov = PROVIDERS[nome]()
             Setting.set(prov.model_setting, modelo, descricao=f"Modelo {prov.label}")
             messages.success(request, f"Modelo definido: {modelo} ({prov.label})")
-            return redirect("ajustes")
+            return _redirect_aba(request)
     elif acao == "testar":
         nome = request.POST.get("provider") or Setting.get("LLM_PROVIDER", "claude")
         if nome in PROVIDERS:
@@ -442,7 +452,7 @@ def ajustes(request):
         else:
             Setting.set("BACKUP_SENHA", senha, descricao="Senha do backup zip", sensivel=True)
             messages.success(request, "Senha do backup atualizada — vale para os próximos backups gerados.")
-        return redirect("ajustes")
+        return _redirect_aba(request)
 
     if request.method == "POST" and acao == "insumos_atendimento":
         from estoque.models import Material
@@ -452,7 +462,7 @@ def ajustes(request):
             m.mostrar_atendimento = str(m.pk) in marcados
             m.save(update_fields=["mostrar_atendimento"])
         messages.success(request, "Insumos do atendimento atualizados.")
-        return redirect("ajustes")
+        return _redirect_aba(request)
 
     if request.method == "POST" and acao == "salvar_backup":
         backup_form = BackupSettingsForm(request.POST)
@@ -462,14 +472,14 @@ def ajustes(request):
 
             sincronizar_agendamento()
             messages.success(request, "Configurações de backup salvas.")
-            return redirect("ajustes")
+            return _redirect_aba(request)
         messages.error(request, "Verifique os campos de backup.")
     elif request.method == "POST" and acao == "testar_whatsapp":
         from comunicacao import whatsapp_api
 
         ok, det = whatsapp_api.testar_conexao()
         (messages.success if ok else messages.error)(request, f"WhatsApp API: {det}")
-        return redirect("ajustes")
+        return _redirect_aba(request)
     elif request.method == "POST" and acao == "testar_backup":
         destino = request.POST.get("destino", "")
         from . import backup as backup_mod
@@ -486,7 +496,7 @@ def ajustes(request):
         (messages.success if ok else messages.error)(
             request, f"Teste {destino or '?'}: {det}"
         )
-        return redirect("ajustes")
+        return _redirect_aba(request)
 
     if request.method == "POST" and acao == "salvar":
         form = SettingsForm(request.POST)
@@ -496,7 +506,7 @@ def ajustes(request):
 
             sincronizar_agendamento()
             messages.success(request, "Configurações salvas.")
-            return redirect("ajustes")
+            return _redirect_aba(request)
     elif request.method == "GET" or acao != "salvar":
         form = SettingsForm()
     else:
@@ -624,7 +634,7 @@ def backup_gerar(request):
         )
     else:
         messages.error(request, f"Backup falhou: {run.erro}")
-    return redirect("ajustes")
+    return _redirect_aba(request)
 
 
 @login_required
@@ -637,13 +647,13 @@ def backup_restaurar(request, pk):
     origem = get_object_or_404(BackupRun, pk=pk, tipo="backup", status="concluido")
     if not origem.arquivo:
         messages.error(request, "Este backup não possui arquivo para restaurar.")
-        return redirect("ajustes")
+        return _redirect_aba(request)
     if request.method != "POST" or request.POST.get("confirmar", "").strip().upper() != "RESTAURAR":
         messages.error(request, "Restauração cancelada — é preciso digitar RESTAURAR para confirmar.")
-        return redirect("ajustes")
+        return _redirect_aba(request)
     if restauracao_em_andamento():
         messages.error(request, "Já existe uma restauração em andamento — aguarde concluir.")
-        return redirect("ajustes")
+        return _redirect_aba(request)
 
     async_task("core.backup.restaurar_backup_task", origem.pk)
     messages.warning(
@@ -652,7 +662,7 @@ def backup_restaurar(request, pk):
         "substituídos. Acompanhe o resultado no histórico abaixo. Evite usar "
         "o sistema durante o processo.",
     )
-    return redirect("ajustes")
+    return _redirect_aba(request)
 
 
 @login_required
@@ -662,20 +672,20 @@ def backup_excluir(request, pk):
 
     run = get_object_or_404(BackupRun, pk=pk, tipo="backup")
     if request.method != "POST":
-        return redirect("ajustes")
+        return _redirect_aba(request)
     if restauracao_em_andamento():
         messages.error(request, "Aguarde a restauração em andamento terminar antes de excluir backups.")
-        return redirect("ajustes")
+        return _redirect_aba(request)
     if run.arquivo:
         try:
             (BACKUP_DIR / run.arquivo).unlink(missing_ok=True)
         except OSError as e:
             messages.error(request, f"Não foi possível apagar o arquivo: {e}")
-            return redirect("ajustes")
+            return _redirect_aba(request)
     nome = run.arquivo or f"backup #{run.pk}"
     run.delete()
     messages.success(request, f"Backup excluído do servidor: {nome}")
-    return redirect("ajustes")
+    return _redirect_aba(request)
 
 
 @login_required
@@ -689,7 +699,7 @@ def backup_download(request, pk):
     path = BACKUP_DIR / run.arquivo
     if not path.exists():
         messages.error(request, "Arquivo de backup não encontrado no servidor.")
-        return redirect("ajustes")
+        return _redirect_aba(request)
     return FileResponse(open(path, "rb"), as_attachment=True, filename=run.arquivo)
 
 
