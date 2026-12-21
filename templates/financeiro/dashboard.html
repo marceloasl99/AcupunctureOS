@@ -116,8 +116,8 @@
 <script>
 (function () {
   var TAXAS = {{ taxas_js|safe }};
-  var ORDEM = ["mercadopago", "stripe", "pagseguro"];
-  var NOME = {mercadopago: "Mercado Pago", stripe: "Stripe", pagseguro: "PagSeguro"};
+  var ORDEM = ["asaas", "mercadopago", "stripe", "pagseguro"];
+  var NOME = {asaas: "Asaas", mercadopago: "Mercado Pago", stripe: "Stripe", pagseguro: "PagSeguro"};
   var input = document.getElementById('simValor');
   var tbody = document.querySelector('#tabTaxas tbody');
   function parseBR(s) {
@@ -133,7 +133,7 @@
       var t = TAXAS[k] || {};
       [['credito','Crédito'],['debito','Débito'],['pix','Pix']].forEach(function (m) {
         var pct, fixo = 0;
-        if (m[0] === 'pix') { pct = t.pix || 0; }
+        if (m[0] === 'pix') { pct = (t.pix || [0,0])[0]; fixo = (t.pix || [0,0])[1]; }
         else { pct = (t[m[0]] || [0,0])[0]; fixo = (t[m[0]] || [0,0])[1]; }
         var taxa = valor * pct / 100 + fixo;
         var liq = valor - taxa;

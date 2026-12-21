@@ -55,6 +55,12 @@ KNOWN_SETTINGS = [
     ("PAGAMENTO_PAGSEGURO_CREDITO", "PagSeguro — crédito %;fixo", False, "pagamentos"),
     ("PAGAMENTO_PAGSEGURO_DEBITO", "PagSeguro — débito %;fixo", False, "pagamentos"),
     ("PAGAMENTO_PAGSEGURO_PIX", "PagSeguro — Pix %", False, "pagamentos"),
+    # --- Cobrança online automática (link de pagamento via API) ---
+    ("COBRANCA_GATEWAY", "Gateway de cobrança online", False, "pagamentos"),
+    ("ASAAS_API_KEY", "Asaas — API Key ($aact_...)", True, "pagamentos"),
+    ("ASAAS_SANDBOX", "Asaas — usar ambiente de testes/sandbox (1=sim)", False, "pagamentos"),
+    ("MP_ACCESS_TOKEN", "Mercado Pago — Access Token", True, "pagamentos"),
+    ("STRIPE_SECRET_KEY", "Stripe — Secret Key (sk_...)", True, "pagamentos"),
 
     # --- Preferências ---
     ("NOME_CONSULTORIO", "Nome do consultório", False, "preferencias"),
@@ -86,6 +92,7 @@ GRUPOS = [
     ("ia_provedor", "Provedor de IA (LLM)"),
     ("transcricao", "Transcrição de áudio"),
     ("whatsapp", "WhatsApp do escritório"),
+    ("pagamentos", "Pagamentos"),
     ("preferencias", "Preferências"),
     ("backup", "Backup"),
 ]
@@ -110,6 +117,12 @@ CHOICES_BACKUP_FREQ = [
 ]
 
 CHOICES_BACKUP_HORA = [(h, f"{h:02d}:17") for h in range(24)]
+
+CHOICES_COBRANCA_GATEWAY = [
+    ("asaas", "Asaas — menor taxa de crédito à vista, Pix tarifa fixa"),
+    ("mercadopago", "Mercado Pago — aprovação imediata, dominante no BR"),
+    ("stripe", "Stripe — melhor API, aceita cobrança internacional"),
+]
 
 CHOICES_GROQ_WHISPER = [
     ("whisper-large-v3", "whisper-large-v3 — melhor qualidade"),
@@ -168,6 +181,7 @@ DEFAULTS_POR_CAMPO = {
     "FINANCEIRO_IMPOSTO_PCT": "0",
     "LEMBRETE_ANTECEDENCIA_H": "24",
     "WHATSAPP_BOT_MENU": "1",
+    "COBRANCA_GATEWAY": "mercadopago",
 }
 
 CHOICES_POR_CAMPO = {
@@ -178,6 +192,8 @@ CHOICES_POR_CAMPO = {
     "AUDIO_APAGAR_APOS_PROCESSAR": CHOICES_SIM_NAO,
     "AUDIO_RETENCAO_DIAS": CHOICES_RETENCAO_DIAS,
     "BACKUP_FREQ": CHOICES_BACKUP_FREQ,
+    "COBRANCA_GATEWAY": CHOICES_COBRANCA_GATEWAY,
+    "ASAAS_SANDBOX": CHOICES_SIM_NAO,
     "WHATSAPP_API_ATIVO": CHOICES_SIM_NAO,
     "WHATSAPP_BOT_MENU": CHOICES_SIM_NAO,
     "LEMBRETE_ANTECEDENCIA_H": CHOICES_LEMBRETE_H,

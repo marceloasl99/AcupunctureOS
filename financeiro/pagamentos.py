@@ -26,6 +26,13 @@ GATEWAYS = [
         "resumo": "Melhor API e documentacao do mercado; cobranca internacional. Credito 3,99% + R$ 0,39; Pix 1,19%.",
     },
     {
+        "key": "asaas",
+        "prefixo": "PAGAMENTO_ASAAS",
+        "nome": "Asaas",
+        "site": "https://www.asaas.com/precos-e-taxas",
+        "resumo": "Pix tarifa fixa (~R$ 1-2), credito a vista ~2,99% + R$ 0,49 — das menores do BR. Link de pagamento via API.",
+    },
+    {
         "key": "pagseguro",
         "prefixo": "PAGAMENTO_PAGSEGURO",
         "nome": "PagSeguro",
@@ -39,6 +46,7 @@ DEFAULTS = {
     "mercadopago": {"credito": "4.98;0", "debito": "1.99;0", "pix": "0.99"},
     "stripe": {"credito": "3.99;0.39", "debito": "3.99;0.39", "pix": "1.19"},
     "pagseguro": {"credito": "4.99;0", "debito": "3.99;0", "pix": "1.99"},
+    "asaas": {"credito": "2.99;0.49", "debito": "1.89;0.35", "pix": "0;1.99"},
 }
 
 
@@ -59,15 +67,10 @@ def _parse_taxa(bruto: str, padrao: str) -> tuple[Decimal, Decimal]:
 def taxas_gateway(gw: dict) -> dict:
     """Retorna {'credito': (pct,fixo), 'debito': (pct,fixo), 'pix': pct} configuradas."""
     out = {}
-    for metodo in ("credito", "debito"):
+    for metodo in ("credito", "debito", "pix"):
         bruto = Setting.get(f"{gw['prefixo']}_{metodo.upper()}", "")
         padrao = DEFAULTS[gw["key"]][metodo]
         out[metodo] = _parse_taxa(bruto, padrao)
-    pix_bruto = Setting.get(f"{gw['prefixo']}_PIX", "")
-    try:
-        out["pix"] = Decimal(str(pix_bruto or DEFAULTS[gw["key"]]["pix"]).replace(",", "."))
-    except InvalidOperation:
-        out["pix"] = Decimal(str(DEFAULTS[gw["key"]]["pix"]))
     return out
 
 
@@ -84,7 +87,7 @@ def simulacao(valor: Decimal) -> list:
         t = taxas_gateway(gw)
         for metodo, label in (("credito", "Crédito"), ("debito", "Débito"), ("pix", "Pix")):
             if metodo == "pix":
-                pct, fixo = t["pix"], Decimal("0")
+                pct, fixo = t["pix"]
             else:
                 pct, fixo = t[metodo]
             taxa = (valor * pct / Decimal("100") + fixo).quantize(Decimal("0.01"))

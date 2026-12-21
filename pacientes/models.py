@@ -56,6 +56,9 @@ class Patient(models.Model):
         help_text="Ex.: alergia a materiais, infecção de pele, cirurgias recentes",
     )
 
+    cobranca_customer_id = models.CharField(
+        "id do cliente no gateway de cobrança", max_length=64, blank=True
+    )
     custo_sessao_manual = models.DecimalField(
         "custo por sessão (R$)",
         max_digits=10,

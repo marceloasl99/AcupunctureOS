@@ -254,7 +254,32 @@
     <li><strong>PagSeguro:</strong> crédito ~4,99% · consulte a tabela vigente</li>
     <li><strong>Alternativa:</strong> Asaas é forte para <em>cobrança recorrente</em> (mensalidades de pacote de sessões).</li>
   </ul>
-  <h6>Passo a passo para começar a receber (hoje, sem código)</h6>
+  <h6>⚡ Cobrança automática via API (link gerado pelo sistema)</h6>
+  <p>O sistema gera o link de pagamento <strong>sozinho</strong>: na edição de um agendamento,
+  o card <strong>"💳 Link de pagamento"</strong> cria um checkout no gateway configurado
+  com o valor da consulta — depois é só copiar ou enviar direto pelo botão WhatsApp.
+  Para ativar:</p>
+  <ol>
+    <li>Em <strong>Ajustes → 💳 Pagamentos</strong>, escolha o <strong>Gateway de cobrança
+      online</strong> (Asaas, Mercado Pago ou Stripe);</li>
+    <li>Cadastre a chave de API do gateway escolhido:
+      <ul>
+        <li><strong>Asaas:</strong> <a href="https://www.asaas.com" target="_blank">asaas.com</a>
+          → Minha conta → Integrações → chave de API (<code>$aact_...</code>). Marque
+          "usar sandbox" para testar sem dinheiro real;</li>
+        <li><strong>Mercado Pago:</strong> <a href="https://www.mercadopago.com.br/developers" target="_blank">developers.mercadopago.com.br</a>
+          → Suas integrações → credenciais → Access Token de produção;</li>
+        <li><strong>Stripe:</strong> <a href="https://dashboard.stripe.com/apikeys" target="_blank">dashboard.stripe.com/apikeys</a>
+          → Secret key (<code>sk_live_...</code>).</li>
+      </ul></li>
+    <li>Pronto — ao editar um agendamento com valor preenchido, clique em
+      <strong>"Gerar link de pagamento"</strong>. O link fica válido e o paciente escolhe
+      a forma de pagar (cartão, Pix, boleto — conforme o gateway).</li>
+  </ol>
+  <p class="text-muted small">O Asaas foi incluído por ser o mais barato em crédito à vista
+  (~2,99% + R$ 0,49) e ter Pix de tarifa fixa. O gateway usado na cobrança é independente
+  do simulador de taxas — ajuste os percentuais na mesma aba.</p>
+  <h6>Passo a passo manual (alternativa, sem API)</h6>
   <ol>
     <li><strong>Crie a conta no gateway escolhido</strong> — todos gratuitos, sem mensalidade:
       <a href="https://www.mercadopago.com.br" target="_blank">mercadopago.com.br</a> (recomendado:

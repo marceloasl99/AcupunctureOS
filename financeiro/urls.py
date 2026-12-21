@@ -11,4 +11,5 @@ urlpatterns = [
     path("custos-fixos/", views.custos_fixos, name="financeiro_custos_fixos"),
     path("insumos/", views.insumos, name="financeiro_insumos"),
     path("imposto/", views.settings_financeiro, name="financeiro_imposto"),
+    path("cobranca/<int:pk>/", views.cobranca_link, name="cobranca_link"),
 ]

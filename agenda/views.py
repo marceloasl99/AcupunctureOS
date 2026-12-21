@@ -422,7 +422,17 @@ def appointment_edit(request, pk):
         messages.success(request, "Agendamento atualizado.")
         return redirect("agenda")
     resumo = _resumo_paciente(appt.patient)
+    from financeiro import cobrancas
     from financeiro.models import Transaction
+
+    # dados p/ card de link de pagamento
+    digitos = "".join(c for c in (appt.patient.telefone if appt.patient else "") if c.isdigit())
+    if digitos:
+        if digitos.startswith("0"):
+            digitos = digitos[1:]
+        if not digitos.startswith("55") and len(digitos) <= 11:
+            digitos = "55" + digitos
+    gw_key = cobrancas.gateway_configurado()
 
     return render(
         request,
@@ -437,6 +447,9 @@ def appointment_edit(request, pk):
             ).order_by("-criado_em"),
             "categorias_saida": Transaction.CATEGORIA_SAIDA,
             "metodos": Transaction.METODO_CHOICES,
+            "cobranca_gateway": cobrancas.GATEWAYS[gw_key],
+            "cobranca_pronto": bool(cobrancas.gateway_sigiloso(gw_key)),
+            "patient_wa": digitos,
         },
     )
 

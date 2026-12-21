@@ -148,6 +148,30 @@
           </form>
         </div>
       </div>
+
+      <div class="card mt-3">
+        <div class="card-header py-2 fw-semibold small">💳 Link de pagamento</div>
+        <div class="card-body py-2">
+          {% if cobranca_pronto %}
+          <div class="small text-muted mb-2">
+            Gera checkout no <strong>{{ cobranca_gateway }}</strong>
+            {% if appointment.valor %}para <strong>R$ {{ appointment.valor }}</strong>{% else %}— <span class="text-danger">defina o valor do atendimento antes</span>{% endif %}
+          </div>
+          <button type="button" id="btnLinkPag" class="btn btn-sm btn-success w-100">Gerar link de pagamento</button>
+          <div id="linkPagResult" class="mt-2 d-none">
+            <input id="linkPagUrl" class="form-control form-control-sm mb-1" readonly>
+            <div class="d-flex gap-1">
+              <button type="button" id="btnCopiarLink" class="btn btn-sm btn-outline-secondary flex-fill">Copiar</button>
+              <a id="btnWaLink" class="btn btn-sm btn-success flex-fill" target="_blank" rel="noopener">WhatsApp</a>
+              <a id="btnAbrirLink" class="btn btn-sm btn-outline-primary flex-fill" target="_blank" rel="noopener">Abrir</a>
+            </div>
+          </div>
+          <div id="linkPagErro" class="text-danger small mt-1 d-none"></div>
+          {% else %}
+          <p class="text-muted small mb-0">Configure o gateway em <a href="{% url 'ajustes' %}">Ajustes → 💳 Pagamentos</a> para gerar links de cobrança automáticos.</p>
+          {% endif %}
+        </div>
+      </div>
       {% endif %}
     </div>
   </div>
@@ -214,6 +238,62 @@
   }
   sel && sel.addEventListener('change', carregar);
   carregar();
+})();
+
+// ---- link de pagamento via API do gateway ----
+(function () {
+  var btn = document.getElementById('btnLinkPag');
+  if (!btn) return;
+  var APPT = "{{ appointment.pk }}";
+  var WA = "{{ patient_wa }}";
+  var res = document.getElementById('linkPagResult');
+  var erro = document.getElementById('linkPagErro');
+  var inp = document.getElementById('linkPagUrl');
+  var btnCopiar = document.getElementById('btnCopiarLink');
+  var btnWa = document.getElementById('btnWaLink');
+  var btnAbrir = document.getElementById('btnAbrirLink');
+
+  btn.addEventListener('click', function () {
+    btn.disabled = true;
+    btn.textContent = 'Gerando…';
+    erro.classList.add('d-none');
+    fetch('/financeiro/cobranca/' + APPT + '/')
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d.ok) {
+          erro.textContent = d.erro || 'Falha ao gerar link.';
+          erro.classList.remove('d-none');
+          return;
+        }
+        inp.value = d.url;
+        res.classList.remove('d-none');
+        btnAbrir.href = d.url;
+        if (WA) {
+          btnWa.href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(
+            'Olá! Segue o link para pagamento da sua consulta de acupuntura: ' + d.url);
+          btnWa.classList.remove('d-none');
+        } else {
+          btnWa.classList.add('d-none');
+        }
+        inp.select();
+      })
+      .catch(function () {
+        erro.textContent = 'Erro de rede ao chamar a API do gateway.';
+        erro.classList.remove('d-none');
+      })
+      .finally(function () {
+        btn.disabled = false;
+        btn.textContent = 'Gerar link de pagamento';
+      });
+  });
+
+  btnCopiar.addEventListener('click', function () {
+    inp.select();
+    navigator.clipboard.writeText(inp.value).then(function () {
+      btnCopiar.textContent = 'Copiado!';
+      setTimeout(function () { btnCopiar.textContent = 'Copiar'; }, 1500);
+    });
+  });
 })();
 </script>
 {% endblock %}

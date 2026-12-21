@@ -44,7 +44,7 @@ def _taxas_js() -> str:
         out[gw["key"]] = {
             "credito": [float(t["credito"][0]), float(t["credito"][1])],
             "debito": [float(t["debito"][0]), float(t["debito"][1])],
-            "pix": float(t["pix"]),
+            "pix": [float(t["pix"][0]), float(t["pix"][1])],
         }
     return json.dumps(out)
 
@@ -338,3 +338,19 @@ def settings_financeiro(request):
         messages.success(request, "Percentual de imposto salvo.")
         return redirect("financeiro_dashboard")
     return redirect("financeiro_dashboard")
+
+
+@login_required
+def cobranca_link(request, pk):
+    """Gera link de pagamento do atendimento via API do gateway configurado."""
+    from . import cobrancas
+    from django.http import JsonResponse
+
+    appt = get_object_or_404(Appointment, pk=pk)
+    try:
+        res = cobrancas.gerar_link(appt)
+        return JsonResponse({"ok": True, **res})
+    except cobrancas.ErroCobranca as e:
+        return JsonResponse({"ok": False, "erro": str(e)})
+    except Exception as e:  # noqa: BLE001
+        return JsonResponse({"ok": False, "erro": f"Erro inesperado: {e}"})
