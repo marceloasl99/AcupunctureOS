@@ -73,7 +73,19 @@
             <tr>
               <td class="small text-nowrap">{{ l.t.data|date:"d/m" }}</td>
               <td class="small">{{ l.t.descricao|default:"—" }}{% if l.t.patient %} <span class="text-muted">({{ l.t.patient.nome }})</span>{% endif %}</td>
-              <td class="small text-muted">{{ l.t.get_conta_display_custom }}</td>
+              <td class="small">
+                <form method="post" action="{% url 'fiscal_reconta' l.t.pk %}" class="d-inline">
+                  {% csrf_token %}<input type="hidden" name="mes" value="{{ mes }}">
+                  <select name="conta" class="form-select form-select-sm" style="max-width:180px;font-size:.75rem;padding:.15rem .4rem" onchange="this.form.submit()" title="Conta contábil — troque para recategorizar">
+                    <option value="">auto</option>
+                    {% if l.t.tipo == 'entrada' %}
+                      {% for v, lbl in contas_rec %}<option value="{{ v }}" {% if l.t.conta == v %}selected{% endif %}>{{ lbl }}</option>{% endfor %}
+                    {% else %}
+                      {% for v, lbl in contas_desp %}<option value="{{ v }}" {% if l.t.conta == v %}selected{% endif %}>{{ lbl }}</option>{% endfor %}
+                    {% endif %}
+                  </select>
+                </form>
+              </td>
               <td class="text-end small">{% if l.debito %}{{ l.debito|floatformat:2 }}{% endif %}</td>
               <td class="text-end small text-success">{% if l.credito %}{{ l.credito|floatformat:2 }}{% endif %}</td>
               <td class="text-end small fw-semibold">{{ l.saldo|floatformat:2 }}</td>

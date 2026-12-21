@@ -69,8 +69,13 @@ class TransactionForm(forms.ModelForm):
         self.fields["pacote"].required = False
         self.fields["imposto"].required = False
         self.fields["conta"].required = False
-        self.fields["conta"].choices = [("", "— automático pela categoria —")] + list(
-            Transaction.PLANO_CONTAS
+        pc = Transaction.PLANO_CONTAS
+        self.fields["conta"].choices = (
+            [("", "— automático pela categoria —")]
+            + [
+                ("Receitas", [c for c in pc if c[0].startswith(("receita", "rendimento"))]),
+                ("Despesas", [c for c in pc if not c[0].startswith(("receita", "rendimento"))]),
+            ]
         )
         self.fields["descricao"].widget.attrs["list"] = "dl-desc"
         todas = Transaction.CATEGORIA_ENTRADA + [

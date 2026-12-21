@@ -6,6 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Sum
 from django.http import FileResponse, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 
 from financeiro.models import Transaction
@@ -114,7 +115,36 @@ def contabil(request):
         "tot_sai": tot_sai,
         "saldo_final": saldo,
         "qtd_lanc": len(livro),
+        "contas_rec": [
+            c for c in Transaction.PLANO_CONTAS
+            if c[0].startswith(("receita", "rendimento"))
+        ],
+        "contas_desp": [
+            c for c in Transaction.PLANO_CONTAS
+            if not c[0].startswith(("receita", "rendimento"))
+        ],
     })
+
+
+@login_required
+def reconta(request, pk):
+    """Recategoriza a conta contábil de uma transação (select inline no livro caixa)."""
+    tx = get_object_or_404(Transaction, pk=pk)
+    if request.method == "POST":
+        conta = request.POST.get("conta", "")
+        validas = {c for c, _ in Transaction.PLANO_CONTAS}
+        tx.conta = conta if conta in validas else ""
+        if not tx.conta:
+            tx.conta = Transaction.CONTA_POR_CATEGORIA.get(tx.tipo, {}).get(
+                tx.categoria, ""
+            )
+        tx.save(update_fields=["conta"])
+        messages.success(request, "Conta contábil atualizada.")
+    mes = request.GET.get("mes") or request.POST.get("mes") or ""
+    url = reverse("fiscal_contabil")
+    if mes:
+        url += f"?mes={mes}"
+    return redirect(url)
 
 
 def _parse_valor(valor):
