@@ -98,7 +98,7 @@ revogação de consentimento, salvo determinação legal em contrário.
 
 ### 7.1 Controle de acesso
 
-- **Rede:** aplicação exposta **somente via WireGuard VPN** — sem porta pública
+- **Rede:** aplicação exposta **via WireGuard VPN** ou **HTTPS exclusivo atrás do Nginx Proxy Manager (NPM) com Access List (senha extra antes do login + 2FA)** — nunca exposta publicamente sem autenticação em duas camadas; `robots.txt` (`Disallow: /`) e `<meta name="robots" content="noindex, nofollow">` ativos.
   na internet para o painel.
 - **Autenticação:** login Django obrigatório em **todas** as views
   (`@login_required`); usuário único do proprietário com senha forte.
@@ -112,7 +112,7 @@ revogação de consentimento, salvo determinação legal em contrário.
 - **Criptografia em repouso (`core/crypto.py`):** campos sensíveis de `pacientes`, `prontuario`, `agenda`, `comunicacao`, `financeiro` e `fiscal` são cifrados com **Fernet (AES-128-CBC + HMAC-SHA256)**. Buscas exatas de telefone usam índice cego determinístico (`telefone_idx` / `remetente_idx` via HMAC-SHA256).
 - **Chave mestra:** recomenda-se definir `ACUOS_DADOS_KEY` no `.env` (gerada via `python manage.py gerar_chaves`), mantendo-a fora do banco de dados. Sem ela, o sistema utiliza chave automática armazenada em `core.Setting` (`DADOS_CHAVE`).
 - **Backups criptografados:** quando `BACKUP_SENHA` está definida (`.env` ou Ajustes), os arquivos `.zip` gerados recebem criptografia **AES-256** (`pyzipper`).
-- **Rede:** banco PostgreSQL em container isolado na rede interna do compose (sem porta exposta). Tráfego do profissional → VPS criptografado pelo túnel WireGuard. Se houver túnel HTTPS para webhook do WhatsApp, expor **exclusivamente** `/comunicacao/webhook/`.
+- **Rede:** banco PostgreSQL em container isolado na rede interna do compose (sem porta exposta). Tráfego do profissional → VPS criptografado pelo túnel WireGuard ou por **HTTPS (TLS/Let's Encrypt via Nginx Proxy Manager com Force SSL, Access List e `HTTPS_ONLY=1`)**. Se houver túnel HTTPS para webhook do WhatsApp, expor **exclusivamente** `/comunicacao/webhook/` sem Basic Auth.
 - `SECRET_KEY`, senhas de banco e chaves de API apenas em `.env` (fora do git) ou marcadas como `sensivel=True` em `core.Setting`.
 - `.env` e `media/` excluídos do repositório via `.gitignore`.
 

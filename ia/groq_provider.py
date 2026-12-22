@@ -29,13 +29,16 @@ class GroqProvider:
         return {"Authorization": f"Bearer {self.api_key}"}
 
     def transcrever_audio(self, audio_bytes: bytes, filename: str, content_type: str) -> str:
+        from .audio_utils import limpar_mime
+
         if not self.disponivel():
             raise AIProviderError("GROQ_API_KEY não configurada")
+        mime_limpo = limpar_mime(content_type) or "audio/webm"
         with httpx.Client(timeout=120) as client:
             resp = client.post(
                 f"{GROQ_BASE}/audio/transcriptions",
                 headers=self._headers(),
-                files={"file": (filename, audio_bytes, content_type)},
+                files={"file": (filename, audio_bytes, mime_limpo)},
                 data={"model": self.whisper_model, "language": "pt", "response_format": "text"},
             )
         if resp.status_code != 200:

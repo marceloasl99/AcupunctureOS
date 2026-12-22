@@ -656,6 +656,8 @@ def ajustes(request):
         "worker_falhas": worker_falhas,
         "worker_falhas_count": worker_falhas_count,
         "pre_anamnese_ativa": Setting.get("PRE_ANAMNESE_ATIVA", "0") == "1",
+        "https_only_ativo": getattr(djsettings, "HTTPS_ONLY", False),
+        "is_https_request": request.is_secure(),
         "form": form,
         "stats": stats,
         "por_finalidade": por_finalidade,
@@ -983,3 +985,10 @@ def busca_rapida(request):
         items = acoes
 
     return JsonResponse({"items": items[:14]})
+
+
+def robots_txt(request):
+    """Impede indexação por mecanismos de busca quando publicado atrás do NPM."""
+    from django.http import HttpResponse
+
+    return HttpResponse("User-agent: *\nDisallow: /\n", content_type="text/plain")

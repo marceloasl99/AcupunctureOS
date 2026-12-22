@@ -14,5 +14,6 @@ urlpatterns = [
     path("seguranca/", views.seguranca_2fa, name="seguranca_2fa"),
     path("2fa/verificar/", views.verificar_2fa, name="verificar_2fa"),
     path("busca-rapida/", views.busca_rapida, name="busca_rapida"),
+    path("robots.txt", views.robots_txt, name="robots_txt"),
     path("status-processamento/", views.processamento_status, name="processamento_status"),
 ]

@@ -114,16 +114,10 @@ def transcrever_e_estruturar_anamnese(anamnesis_id: int):
             )
         else:
             try:
+                from .audio_utils import normalizar_audio
+
                 audio = anamnesis.audio.open("rb").read()
-                ext = anamnesis.audio.name.rsplit(".", 1)[-1] or "webm"
-                content_type = {
-                    "webm": "audio/webm",
-                    "ogg": "audio/ogg",
-                    "mp3": "audio/mpeg",
-                    "mp4": "audio/mp4",
-                    "m4a": "audio/mp4",
-                    "wav": "audio/wav",
-                }.get(ext, "audio/webm")
+                ext, content_type = normalizar_audio(audio, anamnesis.audio.name, "")
                 transcricao = transcriber.transcrever_audio(
                     audio, f"audio.{ext}", content_type
                 )

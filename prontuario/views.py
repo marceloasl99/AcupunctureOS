@@ -97,23 +97,57 @@ def anamnesis_wizard(request, pk):
 
     if request.method == "POST":
         modo_audio = request.POST.get("modo") == "audio"
-        if request.FILES.get("audio"):
-            anamnesis.audio = request.FILES["audio"]
+        is_ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest"
+        arq_audio = request.FILES.get("audio")
+        if arq_audio:
+            if arq_audio.size == 0:
+                if modo_audio and is_ajax:
+                    return JsonResponse(
+                        {
+                            "ok": False,
+                            "erro": "Áudio vazio (0 bytes) — verifique se o microfone está liberado e tente gravar novamente.",
+                        },
+                        status=400,
+                    )
+                messages.error(request, "Áudio vazio (0 bytes). Tente gravar novamente.")
+                return redirect("anamnesis_wizard", pk=anamnesis.pk)
+            if arq_audio.size > 25 * 1024 * 1024:
+                if modo_audio and is_ajax:
+                    return JsonResponse(
+                        {"ok": False, "erro": "Áudio acima do limite de 25 MB."},
+                        status=400,
+                    )
+                messages.error(request, "Áudio acima do limite de 25 MB.")
+                return redirect("anamnesis_wizard", pk=anamnesis.pk)
+            anamnesis.audio = arq_audio
         transcricao = request.POST.get("transcricao", "").strip()
         if transcricao:
             anamnesis.transcricao = transcricao
 
         if modo_audio:
+            if not (transcricao or arq_audio):
+                if is_ajax:
+                    return JsonResponse(
+                        {"ok": False, "erro": "Nenhum áudio ou texto recebido."},
+                        status=400,
+                    )
+                return redirect("anamnesis_wizard", pk=anamnesis.pk)
             anamnesis.save()
-            if transcricao or request.FILES.get("audio"):
-                async_task(
-                    "ia.services.transcrever_e_estruturar_anamnese", anamnesis.pk
+            async_task(
+                "ia.services.transcrever_e_estruturar_anamnese", anamnesis.pk
+            )
+            if is_ajax:
+                return JsonResponse(
+                    {
+                        "ok": True,
+                        "mensagem": "Áudio enviado para a fila da IA! Atualize em instantes para revisar.",
+                    }
                 )
-                messages.info(
-                    request,
-                    "Áudio/transcrição enviados — a IA está processando. "
-                    "Você pode continuar preenchendo o roteiro.",
-                )
+            messages.info(
+                request,
+                "Áudio/transcrição enviados — a IA está processando. "
+                "Você pode continuar preenchendo o roteiro.",
+            )
             return redirect("anamnesis_wizard", pk=anamnesis.pk)
 
         payload = dict(anamnesis.payload or {})
@@ -374,10 +408,21 @@ def transcrever_audio_rapido(request):
     arq = request.FILES.get("audio")
     if not arq:
         return JsonResponse({"ok": False, "erro": "Nenhum arquivo de áudio recebido."}, status=400)
-    if arq.size > 15 * 1024 * 1024:
-        return JsonResponse({"ok": False, "erro": "Áudio acima de 15 MB."}, status=400)
+    if arq.size > 25 * 1024 * 1024:
+        return JsonResponse({"ok": False, "erro": "Áudio acima do limite de 25 MB."}, status=400)
 
+    from ia.audio_utils import normalizar_audio
     from ia.providers import AIProviderError, get_transcription_provider
+
+    raw = arq.read()
+    if not raw:
+        return JsonResponse(
+            {
+                "ok": False,
+                "erro": "Áudio vazio (0 bytes) — verifique se o microfone está liberado e tente gravar novamente.",
+            },
+            status=400,
+        )
 
     transcriber = get_transcription_provider()
     if transcriber is None:
@@ -389,11 +434,9 @@ def transcrever_audio_rapido(request):
             status=400,
         )
     try:
-        raw = arq.read()
-        texto = transcriber.transcrever_audio(
-            raw, arq.name or "audio.webm", arq.content_type or "audio/webm"
-        )
-        return JsonResponse({"ok": True, "texto": texto})
+        ext, content_type = normalizar_audio(raw, arq.name or "", arq.content_type or "")
+        texto = transcriber.transcrever_audio(raw, f"audio.{ext}", content_type)
+        return JsonResponse({"ok": True, "texto": texto, "formato": ext})
     except AIProviderError as e:
         return JsonResponse({"ok": False, "erro": str(e)}, status=400)
     except Exception as e:

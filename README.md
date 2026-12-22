@@ -14,7 +14,7 @@ Agenda · Pacientes · Prontuário com IA · Planos de tratamento · Financeiro 
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 ![License](https://img.shields.io/badge/Gratuito-para%20uso-success)
 
-**v1.32.0** — Uso exclusivo do profissional · VPS própria · Acesso via VPN WireGuard · Dados nunca saem do seu servidor
+**v1.32.1** — Uso exclusivo do profissional · VPS própria · Acesso via VPN WireGuard · Dados nunca saem do seu servidor
 
 > 💛 **O AcupunctureOS é gratuito para uso.** Se precisar de ajuda para instalar,
 > configurar ou usar o sistema, entre em contato com o desenvolvedor
@@ -110,7 +110,9 @@ WireGuard VPN
 
 ## 🔐 Como acessar
 
-- **URL:** `http://<ip-da-sua-wireguard>:8000` — conecte na VPN WireGuard antes.
+- **URL:** `https://<seu-dominio>` (atrás do **Nginx Proxy Manager** com SSL Let's Encrypt, **Force SSL** e **Access List** — senha extra exclusiva do profissional antes do login + 2FA). Acesso interno opcional: `http://<ip-do-servidor>:8000`.
+- **Configuração no NPM (aba *Advanced*):** `client_max_body_size 30m; proxy_read_timeout 180s; proxy_send_timeout 180s;` (necessário para áudios até 25 MB e Whisper local).
+- **Variáveis `.env` ao publicar no NPM:** `HTTPS_ONLY=1`, `ALLOWED_HOSTS=seu-dominio.com,10.0.0.121,localhost`, `CSRF_TRUSTED_ORIGINS=https://seu-dominio.com`.
 - **Login:** `/accounts/login/` — autenticação obrigatória em **todas** as telas.
 - **Conta do proprietário:** usuário `admin`. Para trocar a senha:
 
@@ -120,7 +122,7 @@ WireGuard VPN
   ```
 
 - **Sessão:** expira após 10 horas de uso.
-- 🔑 A tela de login mostra o comando de recuperação de senha via SSH em fonte pequena e o rodapé *"AcupunctureOS v1.32.0 — Todos os direitos reservados"*.
+- 🔑 A tela de login mostra o comando de recuperação de senha via SSH em fonte pequena e o rodapé *"AcupunctureOS v1.32.1 — Todos os direitos reservados"*.
 
 ---
 
@@ -555,6 +557,7 @@ Backup **automático e manual** integrado (Ajustes → 💾 Backup):
 | ✅ | Áudio 3 opções (gravar/upload/texto), timer de agulhas, chips Língua & Pulso MTC, Protocolos, repetir sessão | **Feito** (`v1.32.0`) |
 | ✅ | Declaração & Prontuário PDF, bloqueio de agenda, modo domicílio (rota), lançar custos fixos, break-even/meta BI, Pacote Contador `.zip`, `Ajustes → Sistema` | **Feito** (`v1.32.0`) |
 | ✅ | Hardening interno (pré-anamnese externa desligada por padrão) + tasks worker blindadas | **Feito** (`v1.32.0`) |
+| ✅ | Pronto para **Nginx Proxy Manager (HTTPS Force SSL + Access List)** (`HTTPS_ONLY=1`, `robots.txt`, `noindex`, manifest `use-credentials`) + motor universal de áudio (`MediaRecorder` + fallback WAV 16 kHz) compatível com macOS/Windows (Chrome, Safari, Firefox, Edge) | **Feito** (`v1.32.1`) |
 | 🟡 Média | Certificado digital e-CNPJ A1 → transmissão oficial NFS-e 100% via API | Adaptador DPS + validador `.pfx` prontos em modo simulação; falta certificado A1 real |
 | ⚪ Futuro | Site público para pacientes | Não planejado |
 
@@ -765,6 +768,6 @@ Manual de uso completo dentro do próprio sistema (navegação por seções), co
 
 <div align="center">
 
-**AcupunctureOS v1.32.0** — Todos os direitos reservados · Uso interno do consultório
+**AcupunctureOS v1.32.1** — Todos os direitos reservados · Uso interno do consultório
 
 </div>

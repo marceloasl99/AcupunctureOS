@@ -4,9 +4,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#1e293b">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <link rel="manifest" href="{% static 'manifest.json' %}">
+  <link rel="manifest" href="{% static 'manifest.json' %}" crossorigin="use-credentials">
   <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
   <title>Entrar — AcupunctureOS</title>
   <link href="{% static 'vendor/bootstrap.min.css' %}" rel="stylesheet">
@@ -50,7 +51,7 @@
     </div>
   </div>
   <footer class="text-center py-2">
-    <small class="text-muted" style="font-size:.7rem">AcupunctureOS v1.32.0 — Todos os direitos reservados</small>
+    <small class="text-muted" style="font-size:.7rem">AcupunctureOS v1.32.1 — Todos os direitos reservados</small>
   </footer>
 </body>
 </html>

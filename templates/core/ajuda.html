@@ -683,6 +683,13 @@
   </ul>
 </div>
 
+  <h6>Novidades v1.32.1 — Gravação de Áudio Desktop Cross-Browser &amp; HTTPS via Nginx Proxy Manager</h6>
+  <ul>
+    <li><strong>Pronto para Nginx Proxy Manager (NPM)</strong> — use HTTPS com certificado Let's Encrypt, <strong>Force SSL</strong> e <strong>Access List</strong> (senha extra antes do login + 2FA) sem depender de VPN. Ative <code>HTTPS_ONLY=1</code>, <code>ALLOWED_HOSTS</code> e <code>CSRF_TRUSTED_ORIGINS</code> no <code>.env</code> e inclua <code>client_max_body_size 30m; proxy_read_timeout 180s; proxy_send_timeout 180s;</code> na aba <em>Advanced</em> do NPM (ver guia em <strong>Ajustes → 🩺 Sistema</strong>).</li>
+    <li><strong>Motor de áudio universal (<code>acuos_audio.js</code>)</strong> — seleção automática de codec (<code>WebM/Opus</code>, <code>Ogg/Opus</code>, <code>MP4/M4A</code> para Safari), <strong>fallback PCM WAV 16 kHz</strong> via Web Audio API, troca automática se o gravador nativo retornar 0 bytes, seletor de microfone dinâmico, medidor de nível (VU meter), prévia com formato/tamanho e normalização por <em>magic bytes</em> no backend (limite de 25 MB).</li>
+    <li><strong>Opção 2 inteligente</strong> — no celular continua abrindo o gravador nativo (<code>capture="microphone"</code>); no computador abre o seletor de arquivos (Finder/Explorer) aceitando <code>.m4a</code>, <code>.mp3</code>, <code>.wav</code>, <code>.ogg</code>, <code>.webm</code> etc.</li>
+  </ul>
+
   <h6>Novidades v1.32.0 — Design System, Mobile/PWA e Produtividade Clínica</h6>
   <ul>
     <li><strong>Design System &amp; Dark Mode</strong> — botão <code>🌙/☀️</code> no topo/menu lateral alterna modo escuro (ideal para consultório com luz baixa) e salva a preferência no navegador.</li>

@@ -1146,6 +1146,46 @@
             </div>
           </div>
         </div>
+
+        <div class="card mb-3">
+          <div class="aj-card-head"><span class="dot" style="background:#2563eb"></span>Acesso HTTPS via Nginx Proxy Manager (NPM)</div>
+          <div class="card-body small">
+            <div class="mb-2">
+              Conexão atual:
+              {% if is_https_request %}
+                <span class="badge bg-success">🔒 HTTPS ativo</span>
+                <span class="text-muted ms-1">Microfone liberado no desktop (Chrome, Safari, Firefox e Edge).</span>
+              {% else %}
+                <span class="badge bg-warning text-dark">HTTP</span>
+                <span class="text-muted ms-1">Microfone no computador exige HTTPS pelo NPM.</span>
+              {% endif %}
+            </div>
+            <div class="mb-2">
+              Cookies Secure + HSTS (<code>HTTPS_ONLY</code>):
+              {% if https_only_ativo %}
+                <span class="badge bg-success">Ativo</span>
+              {% else %}
+                <span class="badge bg-secondary">Desligado</span>
+                <span class="text-muted ms-1">ative <code>HTTPS_ONLY=1</code> no <code>.env</code> após publicar no NPM.</span>
+              {% endif %}
+            </div>
+            <ul class="text-muted mb-2 ps-3">
+              <li><strong>Proxy Host:</strong> <code>http://&lt;ip-do-servidor&gt;:8000</code></li>
+              <li><strong>SSL:</strong> Let's Encrypt + <strong>Force SSL</strong> + <strong>HTTP/2 Support</strong></li>
+              <li><strong>Access List:</strong> usuário/senha exclusivo do profissional (camada extra antes do login + 2FA)</li>
+            </ul>
+            <div class="text-muted mb-1"><strong>Aba Advanced do NPM</strong> (áudios até 25 MB / Whisper):</div>
+            <pre class="bg-body-tertiary border rounded p-2 mb-2" style="font-size:.72rem">client_max_body_size 30m;
+proxy_read_timeout 180s;
+proxy_send_timeout 180s;</pre>
+            <div class="text-muted" style="font-size:.72rem">
+              <strong>.env recomendado:</strong>
+              <code>HTTPS_ONLY=1</code> ·
+              <code>ALLOWED_HOSTS=seu-dominio.com,10.0.0.121,localhost</code> ·
+              <code>CSRF_TRUSTED_ORIGINS=https://seu-dominio.com</code>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div class="col-lg-6">

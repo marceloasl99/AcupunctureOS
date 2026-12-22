@@ -1,24 +1,63 @@
-{# Widget de áudio com SEMPRE 3 opções: gravar direto, enviar arquivo e digitar/colar texto #}
-<div class="card mb-3" id="{{ grav_id|default:'gravAudioCard' }}">
+{% load static %}
+{# Widget de áudio com SEMPRE 3 opções: gravar direto (desktop/mobile), enviar arquivo e digitar/colar texto #}
+<div class="card mb-3"
+     id="{{ grav_id|default:'gravAudioCard' }}"
+     data-endpoint="{{ grav_url }}"
+     data-modo="{{ grav_modo|default:'atendimento' }}"
+     data-target="{{ grav_target|default:'#subjetivo' }}"
+     data-csrf="{{ csrf_token }}">
   <div class="card-header py-2 fw-semibold small d-flex justify-content-between align-items-center">
-    <span>🎙️ Áudio & transcrição (3 opções)</span>
+    <span>🎙️ Áudio &amp; transcrição (3 opções)</span>
     <span class="badge bg-light text-dark border" style="font-size:.65rem">{{ grav_badge|default:'opcional' }}</span>
   </div>
   <div class="card-body py-2">
-    {# Opção 1: Gravação direta no navegador (MediaRecorder) #}
+    {# Opção 1: Gravação direta no navegador (MediaRecorder + fallback WAV 16kHz) #}
     <div class="mb-2">
-      <div class="small fw-semibold mb-1">1. Gravar direto no navegador</div>
-      <div id="{{ grav_id|default:'gravAudioCard' }}_ok" class="d-flex flex-wrap gap-1 align-items-center">
+      <div class="small fw-semibold mb-1 d-flex justify-content-between align-items-center">
+        <span>1. Gravar direto no navegador</span>
+        <span class="badge bg-body-secondary text-body-secondary grav-engine-badge" style="font-size:.62rem"></span>
+      </div>
+
+      <div class="grav-controls d-flex flex-wrap gap-1 align-items-center">
         <button type="button" class="btn btn-sm btn-outline-danger btn-grav-start">● Gravar</button>
         <button type="button" class="btn btn-sm btn-outline-secondary btn-grav-pause d-none">⏸ Pausar</button>
         <button type="button" class="btn btn-sm btn-dark btn-grav-stop d-none">■ Parar</button>
         <span class="small font-monospace text-muted grav-timer">00:00</span>
       </div>
-      <div class="alert alert-warning py-1 px-2 small mt-1 mb-0 d-none grav-fallback">
-        Gravação direta requer <strong>HTTPS ou localhost</strong> (ou navegador compatível). Use as opções <strong>2</strong> ou <strong>3</strong> abaixo.
+
+      <div class="progress mt-2 d-none grav-vu-wrap" style="height:6px" title="Nível do microfone">
+        <div class="progress-bar bg-success grav-vu-bar" role="progressbar" style="width:0%; transition:width 60ms linear"></div>
       </div>
+
+      <div class="alert alert-warning py-2 px-2 small mt-1 mb-0 d-none grav-fallback">
+        A gravação direta no computador (macOS/Windows — Chrome, Safari, Firefox e Edge)
+        exige acesso por <strong>HTTPS</strong> (ex.: via <strong>Nginx Proxy Manager</strong> com certificado SSL).
+        Enquanto estiver em HTTP, use as opções <strong>2</strong> ou <strong>3</strong> abaixo.
+        <div class="mt-1"><a href="/ajustes/?aba=sistema" class="alert-link">Ver guia do NPM em Ajustes → Sistema</a></div>
+      </div>
+
+      <details class="mt-1 small">
+        <summary class="text-muted" style="cursor:pointer; font-size:.75rem">Opções avançadas de microfone</summary>
+        <div class="pt-1">
+          <div class="mb-1 d-none grav-mic-wrap">
+            <label class="form-label mb-0 text-muted" style="font-size:.72rem">Microfone:</label>
+            <select class="form-select form-select-sm grav-mic-select"></select>
+          </div>
+          <div class="form-check">
+            <input class="form-check-input grav-wav-mode" type="checkbox" id="{{ grav_id|default:'gravAudioCard' }}_wav">
+            <label class="form-check-label text-muted" style="font-size:.72rem" for="{{ grav_id|default:'gravAudioCard' }}_wav">
+              Modo compatibilidade (WAV 16kHz — útil se Safari/Firefox/Edge falharem)
+            </label>
+          </div>
+        </div>
+      </details>
+
       <div class="mt-2 d-none grav-preview">
-        <audio controls class="w-100 mb-1" style="height:34px"></audio>
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle grav-preview-info" style="font-size:.65rem"></span>
+          <button type="button" class="btn btn-sm btn-link text-danger p-0 small text-decoration-none btn-grav-discard">Descartar</button>
+        </div>
+        <audio controls preload="metadata" class="w-100 mb-1" style="height:36px"></audio>
         <button type="button" class="btn btn-sm btn-primary w-100 btn-grav-send">Enviar gravação para transcrever</button>
       </div>
     </div>
@@ -29,7 +68,10 @@
     <div class="mb-2">
       <div class="small fw-semibold mb-1">2. Enviar arquivo de áudio (ou gravador do celular)</div>
       <div class="d-flex gap-1 align-items-center">
-        <input type="file" accept="audio/*" capture="microphone" class="form-control form-control-sm grav-file">
+        <input type="file"
+               accept="audio/*,.mp3,.m4a,.mp4,.wav,.ogg,.opus,.webm,.aac,.flac,.amr,.3gp"
+               capture="microphone"
+               class="form-control form-control-sm grav-file">
         <button type="button" class="btn btn-sm btn-outline-primary text-nowrap btn-grav-upload">Enviar</button>
       </div>
     </div>
@@ -41,154 +83,10 @@
   </div>
 </div>
 
+<script src="{% static 'acuos_audio.js' %}?v=1322"></script>
 <script>
 (function () {
-  var root = document.getElementById('{{ grav_id|default:"gravAudioCard" }}');
-  if (!root) return;
-  var ENDPOINT = '{{ grav_url }}';
-  var MODO = '{{ grav_modo|default:"atendimento" }}'; // "anamnese" | "atendimento"
-  var TARGET_SEL = '{{ grav_target|default:"#subjetivo" }}';
-  var CSRF = '{{ csrf_token }}';
-
-  var okRow = root.querySelector('.btn-grav-start').parentElement;
-  var btnStart = root.querySelector('.btn-grav-start');
-  var btnPause = root.querySelector('.btn-grav-pause');
-  var btnStop = root.querySelector('.btn-grav-stop');
-  var timerEl = root.querySelector('.grav-timer');
-  var fallback = root.querySelector('.grav-fallback');
-  var preview = root.querySelector('.grav-preview');
-  var audioEl = preview.querySelector('audio');
-  var btnSend = root.querySelector('.btn-grav-send');
-  var fileInp = root.querySelector('.grav-file');
-  var btnUpload = root.querySelector('.btn-grav-upload');
-  var statusEl = root.querySelector('.grav-status');
-
-  var recorder = null, stream = null, chunks = [], blob = null, secs = 0, tickId = null;
-
-  function setStatus(msg, cls) {
-    statusEl.textContent = msg;
-    statusEl.className = 'small mt-1 ' + (cls || 'text-muted');
-  }
-  function fmt(s) {
-    var m = Math.floor(s / 60), r = s % 60;
-    return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
-  }
-
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof window.MediaRecorder === 'undefined') {
-    okRow.classList.add('d-none');
-    fallback.classList.remove('d-none');
-  }
-
-  function enviarBlob(fileObj, filename) {
-    if (!fileObj) { setStatus('Nenhum áudio selecionado.', 'text-danger'); return; }
-    var fd = new FormData();
-    fd.append('audio', fileObj, filename || fileObj.name || 'gravacao.webm');
-    if (MODO === 'anamnese') fd.append('modo', 'audio');
-    setStatus('Enviando e processando áudio…', 'text-primary');
-    btnSend.disabled = true;
-    btnUpload.disabled = true;
-    fetch(ENDPOINT, {
-      method: 'POST',
-      headers: {'X-CSRFToken': CSRF},
-      body: fd,
-    })
-      .then(function (r) {
-        if (MODO === 'anamnese') {
-          setStatus('Áudio enviado para a fila da IA! Atualize em instantes para revisar.', 'text-success');
-          return null;
-        }
-        return r.json();
-      })
-      .then(function (d) {
-        if (!d) return;
-        if (!d.ok) {
-          setStatus(d.erro || 'Não foi possível transcrever o áudio.', 'text-danger');
-          return;
-        }
-        var target = document.querySelector(TARGET_SEL);
-        if (target) {
-          target.value = (target.value ? target.value.trim() + '\n\n' : '') + d.texto;
-          target.dispatchEvent(new Event('input', {bubbles: true}));
-          target.focus();
-        }
-        setStatus('Transcrição adicionada ao campo!', 'text-success');
-      })
-      .catch(function () {
-        setStatus('Falha ao enviar áudio. Verifique a conexão ou use a opção de texto manual.', 'text-danger');
-      })
-      .finally(function () {
-        btnSend.disabled = false;
-        btnUpload.disabled = false;
-      });
-  }
-
-  btnStart.addEventListener('click', function () {
-    navigator.mediaDevices.getUserMedia({audio: true})
-      .then(function (st) {
-        stream = st;
-        chunks = [];
-        blob = null;
-        recorder = new MediaRecorder(stream);
-        recorder.ondataavailable = function (e) { if (e.data && e.data.size > 0) chunks.push(e.data); };
-        recorder.onstop = function () {
-          var mime = (recorder && recorder.mimeType) || 'audio/webm';
-          blob = new Blob(chunks, {type: mime});
-          audioEl.src = URL.createObjectURL(blob);
-          preview.classList.remove('d-none');
-          if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
-        };
-        recorder.start();
-        secs = 0;
-        timerEl.textContent = '00:00';
-        tickId = setInterval(function () {
-          if (recorder && recorder.state === 'recording') {
-            secs += 1;
-            timerEl.textContent = fmt(secs);
-          }
-        }, 1000);
-        btnStart.classList.add('d-none');
-        btnPause.classList.remove('d-none');
-        btnStop.classList.remove('d-none');
-        preview.classList.add('d-none');
-        setStatus('Gravando…', 'text-danger');
-      })
-      .catch(function () {
-        okRow.classList.add('d-none');
-        fallback.classList.remove('d-none');
-        setStatus('Permissão de microfone negada ou indisponível.', 'text-warning');
-      });
-  });
-
-  btnPause.addEventListener('click', function () {
-    if (!recorder) return;
-    if (recorder.state === 'recording') {
-      recorder.pause();
-      btnPause.textContent = '▶ Retomar';
-      setStatus('Gravação pausada.', 'text-muted');
-    } else if (recorder.state === 'paused') {
-      recorder.resume();
-      btnPause.textContent = '⏸ Pausar';
-      setStatus('Gravando…', 'text-danger');
-    }
-  });
-
-  btnStop.addEventListener('click', function () {
-    if (tickId) clearInterval(tickId);
-    if (recorder && recorder.state !== 'inactive') recorder.stop();
-    btnStart.classList.remove('d-none');
-    btnPause.classList.add('d-none');
-    btnPause.textContent = '⏸ Pausar';
-    btnStop.classList.add('d-none');
-    setStatus('Gravação concluída — ouça e clique em enviar.', 'text-success');
-  });
-
-  btnSend.addEventListener('click', function () {
-    enviarBlob(blob, 'gravacao.webm');
-  });
-
-  btnUpload.addEventListener('click', function () {
-    var f = fileInp.files && fileInp.files[0];
-    enviarBlob(f, f ? f.name : 'audio.webm');
-  });
+  var el = document.getElementById('{{ grav_id|default:"gravAudioCard" }}');
+  if (el && window.AcuOSAudio) window.AcuOSAudio.init(el);
 })();
 </script>
