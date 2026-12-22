@@ -577,7 +577,9 @@ Backup **automático e manual** integrado (Ajustes → 💾 Backup):
 
 ## 📸 Capturas de tela (todas as páginas)
 
-> Capturas atualizadas diretamente do sistema rodando em **v1.32.0** (Desktop `1440×900` Light/Dark Mode e Mobile `390×844`, assets locais sem CDN).
+> ⚠️ **Aviso de privacidade:** Todos os dados exibidos nas capturas de tela (nomes, telefones, agendamentos, prontuários, valores, mensagens e documentos fiscais) são **100% fictícios e gerados com IA**, apenas para demonstração. Nenhum dado real de paciente ou pessoa é exibido.
+
+> Capturas atualizadas diretamente do sistema rodando em **v1.32.1** (Desktop `1440×900` Light/Dark Mode e Mobile `390×844`, assets locais sem CDN).
 
 ### 🔐 Acesso e início
 
