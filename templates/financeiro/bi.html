@@ -86,11 +86,11 @@
       <div class="small fw-semibold mb-2">Faltas por dia da semana</div>
       {% for d in dia_stats %}
       <div class="d-flex align-items-center gap-2 mb-1 small">
-        <span style="width:32px">{{ d.dia }}</span>
+        <span class="text-nowrap" style="min-width:38px">{{ d.dia }}</span>
         <div class="progress flex-grow-1" style="height:8px">
           <div class="progress-bar {% if d.pct >= 15 %}bg-danger{% elif d.pct >= 8 %}bg-warning{% else %}bg-success{% endif %}" style="width:{{ d.pct }}%"></div>
         </div>
-        <span class="text-muted" style="width:72px;text-align:right">{{ d.faltas }}/{{ d.total }} ({{ d.pct }}%)</span>
+        <span class="text-muted text-nowrap" style="min-width:80px;text-align:right">{{ d.faltas }}/{{ d.total }} ({{ d.pct }}%)</span>
       </div>
       {% endfor %}
       <div class="small text-muted mt-3">Pacientes ativos: <strong>{{ total_pacientes }}</strong> · Novos no período: <strong>{{ novos_periodo }}</strong></div>
