@@ -52,14 +52,15 @@ Agenda · Pacientes · Prontuário com IA · Planos de tratamento · Financeiro 
 | Área | O que resolve |
 |---|---|
 | 📅 **Agenda** | Calendário visual (dia/semana/mês) estilo Google Calendar, **séries recorrentes semanais**, expediente configurável, duração real dos atendimentos e ficha do paciente ao vivo no formulário |
-| 👥 **Pacientes** | Cadastro completo com ID único (`PAC-0001`), **checklist de segurança** (gestante, anticoagulante, marcapasso, alertas), busca ao vivo sem acentos, pacotes com baixa automática e situação de pagamento |
-| 📋 **Prontuário** | Anamnese inicial/retorno guiada, **notas rápidas com autosave**, **sessão de atendimento sob demanda** com auto-encerramento, **EVA de dor por sessão** com gráfico de evolução |
+| 👥 **Pacientes** | Cadastro completo com ID único (`PAC-0001`), **checklist de segurança** (gestante, anticoagulante, marcapasso, alertas), busca ao vivo sem acentos, pacotes/planos com compra na ficha, consumo e baixa por atendimento, **modais** de pacote/lançamento/custo e **cobranças pendentes** |
+| 📋 **Prontuário** | Anamnese inicial/retorno guiada, **notas rápidas com autosave**, **sessão de atendimento sob demanda** com auto-encerramento, **EVA de dor por sessão** com gráfico de evolução, **insumos por sessão** (usos → baixa de estoque) e **finalização com dados financeiros** (avulsa/pacote/convênio/cortesia/pendente) |
 | 🤖 **IA copiloto** | Transcrição de áudio (Whisper local ou API), estruturação de anamnese, planos de tratamento e ajustes pós-sessão — **sempre com aprovação humana** |
-| 💵 **Financeiro** | Entradas/saídas com taxas e impostos provisionados, dashboard mensal, extrato e vínculo com pacientes/pacotes |
-| 🧾 **Fiscal** | Recibo em PDF automático, NFS-e com dados prontos para o Emissor Nacional, registro de número/chave oficial, cancelamento guiado e envio por e-mail |
+| 💵 **Financeiro** | 5 abas (Resumo/Transações/Custos fixos/Insumos/**Planos**), taxas e impostos provisionados, dashboard mensal, **link de pagamento automático via API** (Asaas/Mercado Pago/Stripe), **conta contábil** por transação e extrato |
+| 🧾 **Fiscal** | Recibo em PDF automático, NFS-e com dados prontos para o Emissor Nacional, registro de número/chave oficial, cancelamento guiado, envio por e-mail e **📒 Resumo contábil** (livro caixa, balancete por conta, fluxo de caixa) |
 | 📦 **Estoque** | Materiais de consumo com **previsão de zeragem e último dia para pedir**, categorias e **custo estimado por sessão/paciente** |
 | 💰 **Custos** | Painel único de custos fixos rateados por sessão + insumos + deslocamento a domicílio |
-| 💬 **Comunicação** | Templates de WhatsApp (confirmação, lembrete, retorno, pagamento) com links `wa.me` prontos, **régua de retorno** e **lembretes do dia** |
+| 💬 **Comunicação** | Templates de WhatsApp (confirmação, lembrete, retorno, pagamento) com links `wa.me` prontos, **régua de retorno**, **lembretes do dia**, **WhatsApp Cloud API** (webhook + bot interativo + inbox de mensagens) |
+| 📱 **Mobile** | Layout responsivo com navegação inferior fixa, tabelas com scroll e tipografia adaptada — desktop inalterado |
 
 > 🎯 **Princípio central:** a IA é copiloto, não decisora. Nenhuma sugestão entra no prontuário sem aprovação e assinatura do profissional.
 
@@ -546,7 +547,7 @@ Backup **automático e manual** integrado (Ajustes → 💾 Backup):
 | 🟡 Média | Regras determinísticas de contraindicação além do checklist | Pendente |
 | 🟡 Média | Certificado digital e-CNPJ → NFS-e 100% via API | Pendente |
 | 🟡 Média | Gateway de pagamento — webhook de confirmação → baixa automática da transação | Parcial: links via API prontos (Asaas/MP/Stripe); falta webhook p/ conciliar pagamento |
-| 🟢 Baixa | Relatórios anuais / exportação contábil | Pendente |
+| 🟢 Baixa | Relatórios anuais / exportação contábil | Parcial: livro caixa, balancete e fluxo de caixa prontos no Fiscal → Resumo contábil; falta exportação CSV/Excel |
 | ⚪ Futuro | Site público para pacientes | Não planejado |
 
 ---
