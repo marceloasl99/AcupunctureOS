@@ -1,11 +1,21 @@
+import logging
+
+from django.core.cache import cache
 from django.db.models import Max, Sum
 from django.utils import timezone
 
+logger = logging.getLogger(__name__)
+SIDEBAR_CACHE_TTL = 45
+
 
 def sidebar_stats(request):
-    """Dados leves para os widgets do menu lateral."""
+    """Dados leves para os widgets do menu lateral (cache de 45s por usuário)."""
     if not request.user.is_authenticated:
         return {}
+    cache_key = f"sidebar_stats_u{request.user.pk}"
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
     try:
         from agenda.models import Appointment, SessionPackage
         from comunicacao.models import Message
@@ -37,7 +47,6 @@ def sidebar_stats(request):
         # nos últimos RETORNO_DIAS dias (ou nunca atendidos há X dias)
         from datetime import timedelta
 
-        from agenda.models import Appointment
         from comunicacao import msgs
         from core.models import Setting
         from prontuario.models import SessionNote
@@ -80,7 +89,7 @@ def sidebar_stats(request):
 
         fila = Message.objects.filter(direction="entrada", status="recebido")
         fila_saida = Message.objects.filter(direction="saida", status="pendente")
-        return {
+        data = {
             "side_estoque": estoque_repor,
             "side_retorno": reativar,
             "side_consultas_hoje": consultas_hoje,
@@ -91,5 +100,8 @@ def sidebar_stats(request):
             "side_msgs_pendentes": fila.count() + fila_saida.count(),
             "side_msgs_urgentes": fila.filter(urgente=True).count(),
         }
+        cache.set(cache_key, data, SIDEBAR_CACHE_TTL)
+        return data
     except Exception:
+        logger.exception("Falha ao calcular sidebar_stats")
         return {}

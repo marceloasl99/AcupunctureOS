@@ -61,6 +61,9 @@ KNOWN_SETTINGS = [
     ("ASAAS_SANDBOX", "Asaas — usar ambiente de testes/sandbox (1=sim)", False, "pagamentos"),
     ("MP_ACCESS_TOKEN", "Mercado Pago — Access Token", True, "pagamentos"),
     ("STRIPE_SECRET_KEY", "Stripe — Secret Key (sk_...)", True, "pagamentos"),
+    ("ASAAS_WEBHOOK_TOKEN", "Asaas — Webhook Token (asaas-access-token)", True, "pagamentos"),
+    ("MP_WEBHOOK_SECRET", "Mercado Pago — Webhook Token (x-webhook-token)", True, "pagamentos"),
+    ("STRIPE_WEBHOOK_SECRET", "Stripe — Webhook Secret (whsec_...)", True, "pagamentos"),
 
     # --- Preferências ---
     ("NOME_CONSULTORIO", "Nome do consultório", False, "preferencias"),

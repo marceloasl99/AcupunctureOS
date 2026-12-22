@@ -1,14 +1,26 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
+<style>
+  @media print {
+    nav.sidebar, nav.mob-nav, .mob-more-menu, .no-print { display: none !important; }
+    main.col-md-10 { width: 100% !important; max-width: 100% !important; flex: 0 0 100% !important; padding: 0 !important; }
+    .table-responsive { max-height: none !important; overflow: visible !important; }
+    .card { box-shadow: none !important; border: 1px solid #d1d5db !important; break-inside: avoid; }
+    select.form-select { border: 0 !important; background: none !important; appearance: none !important; padding: 0 !important; }
+  }
+</style>
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
   <div>
     <h4 class="mb-0">📒 Resumo contábil</h4>
     <small class="text-muted">Livro caixa · Balancete · Fluxo de caixa — plano de contas do escritório</small>
   </div>
-  <div class="d-flex gap-2 align-items-center">
+  <div class="d-flex gap-2 align-items-center flex-wrap no-print">
     <a class="btn btn-sm btn-outline-secondary" href="{% url 'fiscal_contabil' %}?mes={{ mes_ant }}">← {{ mes_ant }}</a>
     <strong>{{ mes }}</strong>
     <a class="btn btn-sm btn-outline-secondary" href="{% url 'fiscal_contabil' %}?mes={{ mes_prox }}">{{ mes_prox }} →</a>
+    <a href="{% url 'fiscal_contabil_csv' %}?mes={{ mes }}&tipo=livro" class="btn btn-sm btn-outline-success" title="Baixar Livro Caixa em CSV (Excel)">⬇ CSV Livro</a>
+    <a href="{% url 'fiscal_contabil_csv' %}?mes={{ mes }}&tipo=balancete" class="btn btn-sm btn-outline-success" title="Baixar Balancete em CSV (Excel)">⬇ CSV Balancete</a>
+    <button type="button" onclick="window.print()" class="btn btn-sm btn-outline-primary">🖨️ Imprimir</button>
     <a href="{% url 'fiscal_dashboard' %}" class="btn btn-sm btn-outline-secondary">← Fiscal</a>
   </div>
 </div>

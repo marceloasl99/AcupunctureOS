@@ -53,6 +53,7 @@
               <td class="text-end text-nowrap">
                 {% if d.pdf %}<a href="{% url 'doc_download' d.pk %}" class="btn btn-sm btn-outline-primary">PDF</a>{% endif %}
                 {% if d.tipo == 'nfse' and not d.pdf %}<a href="{% url 'doc_download' d.pk %}" class="btn btn-sm btn-outline-secondary">JSON</a>{% endif %}
+                {% if d.tipo == 'nfse' %}<a href="{% url 'nfse_simular_dps' d.pk %}" target="_blank" class="btn btn-sm btn-outline-dark" title="Simular DPS (NFS-e Nacional)">DPS</a>{% endif %}
                 {% if d.tipo == 'nfse' and d.status == 'emitido' %}
                   <a href="https://www.nfse.gov.br" target="_blank" rel="noopener"
                      class="btn btn-sm btn-outline-info" title="Consultar/cancelar no Emissor Nacional">Portal</a>
@@ -118,6 +119,15 @@
           </tbody>
         </table>
       </div>
+      {% if docs_page.has_other_pages %}
+      <div class="card-footer py-2 d-flex justify-content-between align-items-center small">
+        <span class="text-muted">Página {{ docs_page.number }} de {{ docs_page.paginator.num_pages }}</span>
+        <div class="btn-group btn-group-sm">
+          {% if docs_page.has_previous %}<a class="btn btn-outline-secondary" href="?page={{ docs_page.previous_page_number }}">← Anterior</a>{% endif %}
+          {% if docs_page.has_next %}<a class="btn btn-outline-secondary" href="?page={{ docs_page.next_page_number }}">Próxima →</a>{% endif %}
+        </div>
+      </div>
+      {% endif %}
     </div>
   </div>
 
@@ -152,6 +162,15 @@
           </tbody>
         </table>
       </div>
+      {% if elegiveis_page.has_other_pages %}
+      <div class="card-footer py-2 d-flex justify-content-between align-items-center small">
+        <span class="text-muted">Página {{ elegiveis_page.number }} de {{ elegiveis_page.paginator.num_pages }}</span>
+        <div class="btn-group btn-group-sm">
+          {% if elegiveis_page.has_previous %}<a class="btn btn-outline-secondary" href="?page_el={{ elegiveis_page.previous_page_number }}">← Anterior</a>{% endif %}
+          {% if elegiveis_page.has_next %}<a class="btn btn-outline-secondary" href="?page_el={{ elegiveis_page.next_page_number }}">Próxima →</a>{% endif %}
+        </div>
+      </div>
+      {% endif %}
     </div>
 
     <div class="card">

@@ -271,10 +271,22 @@ def plan_generate(request, patient_pk):
 
 @login_required
 def plan_detail(request, pk):
+    from .contraindicacoes import avaliar_plano
+
     plano = get_object_or_404(
         TreatmentPlan.objects.select_related("patient", "ai_run"), pk=pk
     )
-    return render(request, "prontuario/plan_detail.html", {"plano": plano})
+    alertas_mtc = avaliar_plano(plano)
+    tem_critico = any(a["nivel"] == "critico" for a in alertas_mtc)
+    return render(
+        request,
+        "prontuario/plan_detail.html",
+        {
+            "plano": plano,
+            "alertas_mtc": alertas_mtc,
+            "tem_critico_mtc": tem_critico,
+        },
+    )
 
 
 @login_required
@@ -297,8 +309,19 @@ def plan_ajustar(request, pk):
 
 @login_required
 def plan_approve(request, pk):
+    from .contraindicacoes import avaliar_plano
+
     plano = get_object_or_404(TreatmentPlan, pk=pk)
     if request.method == "POST":
+        alertas_mtc = avaliar_plano(plano)
+        tem_critico = any(a["nivel"] == "critico" for a in alertas_mtc)
+        if tem_critico and request.POST.get("confirmar_contraindicacoes") != "1":
+            messages.error(
+                request,
+                "Este plano possui contraindicação crítica MTC. Revise os alertas "
+                "e marque a confirmação clínica explícita antes de aprovar.",
+            )
+            return redirect("plan_detail", pk=pk)
         plano.status = "aprovado"
         plano.aprovado_por = request.user
         plano.aprovado_em = timezone.now()
@@ -311,6 +334,115 @@ def plan_approve(request, pk):
         messages.success(request, "Plano aprovado e registrado no prontuário.")
         return redirect("patient_detail", pk=plano.patient.pk)
     return redirect("plan_detail", pk=pk)
+
+
+@login_required
+def session_orientacoes_pdf(request, pk):
+    """Gera e baixa o PDF de orientações pós-sessão para o paciente."""
+    from django.http import HttpResponse
+
+    from .orientacoes_pdf import gerar_orientacoes_pdf
+
+    note = get_object_or_404(SessionNote.objects.select_related("patient"), pk=pk)
+    cuidados = request.GET.getlist("c") or None
+    texto_livre = (note.payload or {}).get("plano") or ""
+    pdf_bytes = gerar_orientacoes_pdf(note, cuidados_keys=cuidados, texto_livre=texto_livre)
+    resp = HttpResponse(pdf_bytes, content_type="application/pdf")
+    resp["Content-Disposition"] = f'inline; filename="orientacoes-{note.patient.codigo}-{note.data:%Y%m%d}.pdf"'
+    return resp
+
+
+@login_required
+def pre_anamnese_gerar(request, patient_pk):
+    """Gera link temporário assinado (24h) de pré-anamnese para um paciente."""
+    from .pre_anamnese import gerar_token
+
+    patient = get_object_or_404(Patient, pk=patient_pk)
+    token = gerar_token(patient.pk)
+    url = request.build_absolute_uri(reverse("pre_anamnese_form", args=[token]))
+    return JsonResponse({"ok": True, "url": url, "expira_em": "24 horas"})
+
+
+def pre_anamnese_form(request, token):
+    """Formulário de pré-anamnese via link temporário assinado (sem login)."""
+    from pacientes.models import Consent
+
+    from .pre_anamnese import validar_token
+
+    pid, motivo = validar_token(token)
+    if not pid:
+        return render(
+            request,
+            "prontuario/pre_anamnese.html",
+            {"erro": "expirado" if motivo == "expirado" else "invalido"},
+            status=403,
+        )
+    patient = get_object_or_404(Patient, pk=pid)
+
+    if request.method == "POST":
+        if request.POST.get("aceite_lgpd") != "1":
+            return render(
+                request,
+                "prontuario/pre_anamnese.html",
+                {"patient": patient, "erro_form": "É necessário aceitar o termo de consentimento LGPD."},
+            )
+        queixa = request.POST.get("queixa_principal", "").strip()
+        historico = request.POST.get("historico", "").strip()
+        eva_raw = request.POST.get("eva_dor", "").strip()
+        eva = int(eva_raw) if eva_raw.isdigit() and 0 <= int(eva_raw) <= 10 else None
+        gestante = request.POST.get("gestante", "")
+        anticoag = request.POST.get("usa_anticoagulante") == "1"
+        marcapasso = request.POST.get("tem_marcapasso") == "1"
+        alertas = request.POST.get("alertas_saude", "").strip()
+
+        # Atualiza checklist de segurança
+        if gestante in ("", "nao", "sim", "nao_sei"):
+            patient.gestante = gestante
+        patient.usa_anticoagulante = anticoag
+        patient.tem_marcapasso = marcapasso
+        if alertas:
+            atual = (patient.alertas_saude or "").strip()
+            patient.alertas_saude = f"{atual}\n{alertas}".strip() if atual else alertas
+        patient.save()
+
+        # Registra consentimento LGPD com timestamp e IP
+        ip = (request.META.get("HTTP_X_FORWARDED_FOR", "").split(",")[0].strip()
+              or request.META.get("REMOTE_ADDR") or None)
+        Consent.objects.create(
+            patient=patient,
+            tipo="lgpd_saude",
+            versao_texto="pre-anamnese-v1",
+            ip=ip,
+            user_agent=(request.META.get("HTTP_USER_AGENT") or "")[:300],
+        )
+
+        # Cria rascunho de anamnese inicial
+        ultima = patient.anamneses.order_by("-versao").first()
+        Anamnesis.objects.create(
+            patient=patient,
+            tipo="inicial",
+            versao=(ultima.versao + 1) if ultima else 1,
+            status="rascunho",
+            payload={
+                "origem": "pre_anamnese_link_24h",
+                "queixa_principal": queixa,
+                "historico": historico,
+                "eva_dor": eva,
+                "seguranca": {
+                    "gestante": gestante,
+                    "usa_anticoagulante": anticoag,
+                    "tem_marcapasso": marcapasso,
+                    "alertas_saude": alertas,
+                },
+            },
+        )
+        return render(
+            request,
+            "prontuario/pre_anamnese.html",
+            {"patient": patient, "concluido": True},
+        )
+
+    return render(request, "prontuario/pre_anamnese.html", {"patient": patient})
 
 
 DECISOES_ATENDIMENTO = {

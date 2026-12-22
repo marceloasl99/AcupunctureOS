@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Lista de espera — AcupunctureOS{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <div>
+    <h4 class="mb-0">⏳ Lista de espera / encaixes</h4>
+    <small class="text-muted">Pacientes aguardando abertura de horário ou desistência.</small>
+  </div>
+  <a href="{% url 'agenda' %}" class="btn btn-outline-secondary btn-sm">← Agenda</a>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card p-3">
+      <h6 class="mb-3">+ Adicionar à fila</h6>
+      <form method="post">
+        {% csrf_token %}
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Paciente *</label>
+          <select name="patient" class="form-select form-select-sm" required>
+            <option value="">— selecione —</option>
+            {% for p in pacientes %}<option value="{{ p.pk }}">{{ p.codigo }} — {{ p.nome }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Turno preferencial</label>
+          <select name="turno" class="form-select form-select-sm">
+            {% for v, l in turnos %}<option value="{{ v }}">{{ l }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Dias preferidos</label>
+          <input name="dias_preferidos" class="form-control form-control-sm" placeholder="Ex.: Seg, Qua, Sex">
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Observações</label>
+          <textarea name="observacoes" class="form-control form-control-sm" rows="2"></textarea>
+        </div>
+        <button class="btn btn-primary btn-sm w-100">Adicionar à lista</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card p-3 mb-3">
+      <h6 class="mb-2">Aguardando encaixe ({{ aguardando|length }})</h6>
+      <table class="table table-sm table-hover align-middle mb-0">
+        <thead><tr><th>Paciente</th><th>Preferência</th><th>Desde</th><th>Ações</th></tr></thead>
+        <tbody>
+          {% for i in aguardando %}
+          <tr>
+            <td>
+              <a href="{% url 'patient_detail' i.patient.pk %}" class="fw-semibold text-decoration-none">{{ i.patient.nome }}</a>
+              {% if i.observacoes %}<div class="small text-muted">{{ i.observacoes }}</div>{% endif %}
+            </td>
+            <td class="small">{{ i.get_turno_display }}{% if i.dias_preferidos %} · {{ i.dias_preferidos }}{% endif %}</td>
+            <td class="small text-muted">{{ i.criado_em|date:"d/m/Y" }}</td>
+            <td class="text-nowrap">
+              <a href="{% url 'appointment_create' %}?patient={{ i.patient.pk }}" class="btn btn-sm btn-outline-primary">Agendar</a>
+              <form method="post" action="{% url 'agenda_lista_espera_status' i.pk %}" class="d-inline">
+                {% csrf_token %}<input type="hidden" name="status" value="agendado">
+                <button class="btn btn-sm btn-outline-success" title="Marcar como encaixado">✓</button>
+              </form>
+              <form method="post" action="{% url 'agenda_lista_espera_status' i.pk %}" class="d-inline">
+                {% csrf_token %}<input type="hidden" name="status" value="cancelado">
+                <button class="btn btn-sm btn-outline-secondary" title="Remover">×</button>
+              </form>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="text-muted small py-3 text-center">Nenhum paciente na lista de espera.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if historico %}
+    <div class="card p-3">
+      <h6 class="mb-2 text-muted">Histórico recente</h6>
+      <table class="table table-sm mb-0 small">
+        <tbody>
+          {% for i in historico %}
+          <tr>
+            <td>{{ i.patient.nome }}</td>
+            <td>{{ i.get_turno_display }}</td>
+            <td><span class="badge bg-secondary">{{ i.get_status_display }}</span></td>
+            <td class="text-muted">{{ i.criado_em|date:"d/m/Y" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

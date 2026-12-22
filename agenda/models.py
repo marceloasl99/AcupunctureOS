@@ -75,6 +75,9 @@ class Appointment(models.Model):
     periodo = DateTimeRangeField("período", null=True, blank=True)
     status = models.CharField("status", max_length=20, choices=STATUS_CHOICES, default="agendado")
     origem = models.CharField("origem", max_length=50, default="manual")
+    serie_id = models.CharField(
+        "id da série recorrente", max_length=36, blank=True, db_index=True
+    )
     valor = models.DecimalField(
         "valor (R$)", max_digits=10, decimal_places=2, null=True, blank=True
     )
@@ -132,3 +135,43 @@ class Appointment(models.Model):
         if conflitos.exists():
             return conflitos.first()
         return None
+
+
+class ListaEspera(models.Model):
+    """Fila de pacientes aguardando horário/encaixe na agenda."""
+
+    TURNO_CHOICES = [
+        ("qualquer", "Qualquer horário"),
+        ("manha", "Manhã"),
+        ("tarde", "Tarde"),
+        ("noite", "Noite"),
+    ]
+    STATUS_CHOICES = [
+        ("aguardando", "Aguardando"),
+        ("agendado", "Encaixado / agendado"),
+        ("cancelado", "Cancelado"),
+    ]
+
+    patient = models.ForeignKey(
+        Patient, on_delete=models.CASCADE, related_name="lista_espera"
+    )
+    turno = models.CharField(
+        "turno preferencial", max_length=15, choices=TURNO_CHOICES, default="qualquer"
+    )
+    dias_preferidos = models.CharField(
+        "dias preferidos", max_length=100, blank=True,
+        help_text="Ex.: Seg, Qua, Sex",
+    )
+    observacoes = EncryptedTextField("observações", blank=True)
+    status = models.CharField(
+        "status", max_length=15, choices=STATUS_CHOICES, default="aguardando"
+    )
+    criado_em = models.DateTimeField("criado em", default=timezone.now)
+
+    class Meta:
+        ordering = ["criado_em"]
+        verbose_name = "item da lista de espera"
+        verbose_name_plural = "lista de espera"
+
+    def __str__(self):
+        return f"Espera: {self.patient} ({self.get_turno_display()})"

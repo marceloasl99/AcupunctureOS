@@ -7,15 +7,15 @@ Monolito Django 5 + PostgreSQL 16, deploy em VPS própria via Docker Compose
 
 | App | Responsabilidade |
 |---|---|
-| `pacientes` | Cadastro, ficha, pacotes, transações do paciente, anamnese |
-| `agenda` | Agendamentos (exclusion constraint anti-overlap), séries recorrentes, `SessionPackage`, custos extras |
-| `prontuario` | `SessionNote` (payload criptografado), `TreatmentPlan`, `Anamnesis`, sessão de atendimento aberta, `cobranca_pendente` |
-| `ia` | Providers intercambiáveis (Claude/Groq/OpenRouter/OpenAI/NVIDIA/Ollama), Whisper p/ transcrição, `AIRun` |
-| `financeiro` | `Transaction` (+ `conta` contábil, `PLANO_CONTAS`), `Plano` (modelos de pacote), `cobrancas.py` (links Asaas/MP/Stripe + `lancar_cobranca_sessao`), `pagamentos.py` (taxas/simulador) |
-| `fiscal` | Recibos PDF, NFS-e, `DocumentoFiscal`, **contábil**: livro caixa / balancete / fluxo de caixa |
+| `pacientes` | Cadastro, ficha, pacotes, transações do paciente, `AnexoClinico` cifrado, exportação LGPD (art. 18), telefone compartilhável (`telefone_idx` não-único) |
+| `agenda` | Agendamentos (exclusion constraint anti-overlap), séries recorrentes (`serie_id`, cancelamento em lote), `ListaEspera`, `SessionPackage`, custos extras |
+| `prontuario` | `SessionNote`, `TreatmentPlan`, `Anamnesis`, `AIRun` (`output` cifrado), `contraindicacoes.py` (regras MTC), `orientacoes_pdf.py`, `pre_anamnese.py` (token 24h), mapa SVG |
+| `ia` | Providers intercambiáveis (Claude/Groq/OpenRouter/OpenAI/NVIDIA/Ollama), Whisper p/ transcrição, `AIRun` (sem texto clínico em claro) |
+| `financeiro` | `Transaction`, `Plano`, `cobrancas.py` (links Asaas/MP/Stripe), `webhooks.py` (baixa automática), `pagamentos.py`, BI (`/indicadores/`) |
+| `fiscal` | Recibos PDF, NFS-e, `nfse_api.py` (adaptador DPS/A1), `DocumentoFiscal`, **contábil**: livro caixa / balancete / fluxo de caixa + exportação CSV & impressão |
 | `estoque` | `Material` (`mostrar_atendimento`, `qtd_por_uso`, `uso_por_sessao`), `Movimentacao`, `CustoFixo` |
 | `comunicacao` | `Message` (fila WhatsApp), `whatsapp_api.py` (Cloud API + bot), msgs templates |
-| `core` | `Setting` (chave/valor sensível), `BackupRun`, backup zip AES-256, context processors (sidebar), processamento_status |
+| `core` | `Setting`, `BackupRun`, backup zip AES-256, `auth_security.py` (2FA TOTP + rate limit), context processors com cache 45s, `static/vendor/` local |
 
 ## Fluxos-chave
 
@@ -33,7 +33,7 @@ Monolito Django 5 + PostgreSQL 16, deploy em VPS própria via Docker Compose
 `wa.me` manual (templates/régua/lembretes) + Cloud API oficial (webhook assinado → `Message`, bot menu interativo, badges no sidebar).
 
 ### Criptografia
-`EncryptedFieldMixin` (Fernet, `core/crypto.py`) em campos sensíveis + `EncryptedJSONField` para payloads; índice cego `*_hash` p/ busca de telefone sem expor.
+`EncryptedFieldMixin` (Fernet, `core/crypto.py`) em campos sensíveis + `EncryptedJSONField` para payloads; índice cego `telefone_idx` / `remetente_idx` (HMAC-SHA256) p/ busca sem expor o número.
 
 ## Convenções
 

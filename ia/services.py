@@ -56,6 +56,13 @@ def pseudonimizar_paciente(patient: Patient) -> dict:
     }
 
 
+def _resumo_input_sem_dados_sensiveis(finalidade: str, user_prompt: str) -> str:
+    """Metadados técnicos do input — sem gravar conteúdo clínico em claro."""
+    n_chars = len(user_prompt or "")
+    n_linhas = len((user_prompt or "").splitlines())
+    return f"finalidade={finalidade} | chars={n_chars} | linhas={n_linhas}"
+
+
 def registrar_ai_run(patient, finalidade, system_prompt, user_prompt, resultado, modelo=""):
     meta = resultado.get("_meta", {})
     run = AIRun.objects.create(
@@ -68,7 +75,7 @@ def registrar_ai_run(patient, finalidade, system_prompt, user_prompt, resultado,
         ).hexdigest()[:16],
         tokens_entrada=resultado.get("_meta", {}).get("tokens_entrada", 0),
         tokens_saida=resultado.get("_meta", {}).get("tokens_saida", 0),
-        input_resumo=user_prompt[:500],
+        input_resumo=_resumo_input_sem_dados_sensiveis(finalidade, user_prompt),
         status="concluido",
         concluido_em=timezone.now(),
     )

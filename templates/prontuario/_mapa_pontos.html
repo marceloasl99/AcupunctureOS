@@ -1,0 +1,104 @@
+{# Mapa corporal & auriculoterapia interativo (SVG) — insere pontos no campo input[name="pontos"] #}
+<div class="border rounded p-2 mt-2 bg-light-subtle">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+    <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#mapaPontosWrap">
+      🗺️ Mapa de pontos / auriculoterapia (SVG)
+    </button>
+    <div class="d-flex align-items-center gap-1 small">
+      <span class="text-muted">Lateralidade:</span>
+      <select id="mapaLat" class="form-select form-select-sm py-0" style="width:auto">
+        <option value="">(sem)</option>
+        <option value="bilateral">bilateral</option>
+        <option value="E">E (esq.)</option>
+        <option value="D">D (dir.)</option>
+      </select>
+    </div>
+  </div>
+  <div class="collapse" id="mapaPontosWrap">
+    <div class="row g-2 text-center align-items-center">
+      {# Corpo Anterior #}
+      <div class="col-6 col-sm-4">
+        <div class="small fw-semibold text-muted mb-1">Anterior</div>
+        <svg viewBox="0 0 120 220" width="120" height="220" class="border rounded bg-white">
+          <circle cx="60" cy="24" r="14" fill="#f3f4f6" stroke="#9ca3af"/>
+          <rect x="44" y="42" width="32" height="72" rx="10" fill="#f3f4f6" stroke="#9ca3af"/>
+          <rect x="26" y="46" width="14" height="68" rx="6" fill="#f3f4f6" stroke="#9ca3af"/>
+          <rect x="80" y="46" width="14" height="68" rx="6" fill="#f3f4f6" stroke="#9ca3af"/>
+          <rect x="44" y="116" width="14" height="86" rx="6" fill="#f3f4f6" stroke="#9ca3af"/>
+          <rect x="62" y="116" width="14" height="86" rx="6" fill="#f3f4f6" stroke="#9ca3af"/>
+          <g class="mapa-pt" data-pt="VG20" style="cursor:pointer"><circle cx="60" cy="11" r="5" fill="#4f46e5"/><title>VG20 (Baihui)</title></g>
+          <g class="mapa-pt" data-pt="Yintang" style="cursor:pointer"><circle cx="60" cy="21" r="4.5" fill="#4f46e5"/><title>Yintang</title></g>
+          <g class="mapa-pt" data-pt="VC17" style="cursor:pointer"><circle cx="60" cy="64" r="4.5" fill="#2563eb"/><title>VC17 (Shanzhong)</title></g>
+          <g class="mapa-pt" data-pt="VC12" style="cursor:pointer"><circle cx="60" cy="84" r="4.5" fill="#2563eb"/><title>VC12 (Zhongwan)</title></g>
+          <g class="mapa-pt" data-pt="VC6" style="cursor:pointer"><circle cx="60" cy="98" r="4.5" fill="#2563eb"/><title>VC6 (Qihai)</title></g>
+          <g class="mapa-pt" data-pt="VC4" style="cursor:pointer"><circle cx="60" cy="108" r="4.5" fill="#dc2626"/><title>VC4 (Guanyuan) — cautela gestação</title></g>
+          <g class="mapa-pt" data-pt="CS6" style="cursor:pointer"><circle cx="33" cy="96" r="4.5" fill="#059669"/><title>CS6 (Neiguan)</title></g>
+          <g class="mapa-pt" data-pt="C7" style="cursor:pointer"><circle cx="87" cy="102" r="4.5" fill="#059669"/><title>C7 (Shenmen)</title></g>
+          <g class="mapa-pt" data-pt="IG4" style="cursor:pointer"><circle cx="33" cy="112" r="4.5" fill="#dc2626"/><title>IG4 (Hegu) — cautela gestação</title></g>
+          <g class="mapa-pt" data-pt="E36" style="cursor:pointer"><circle cx="51" cy="154" r="5" fill="#059669"/><title>E36 (Zusanli)</title></g>
+          <g class="mapa-pt" data-pt="VB34" style="cursor:pointer"><circle cx="69" cy="150" r="4.5" fill="#059669"/><title>VB34 (Yanglingquan)</title></g>
+          <g class="mapa-pt" data-pt="BP6" style="cursor:pointer"><circle cx="51" cy="184" r="4.5" fill="#dc2626"/><title>BP6 (Sanyinjiao) — cautela gestação</title></g>
+          <g class="mapa-pt" data-pt="F3" style="cursor:pointer"><circle cx="69" cy="198" r="4.5" fill="#059669"/><title>F3 (Taichong)</title></g>
+        </svg>
+      </div>
+      {# Corpo Posterior #}
+      <div class="col-6 col-sm-4">
+        <div class="small fw-semibold text-muted mb-1">Posterior</div>
+        <svg viewBox="0 0 120 220" width="120" height="220" class="border rounded bg-white">
+          <circle cx="60" cy="24" r="14" fill="#f3f4f6" stroke="#9ca3af"/>
+          <rect x="44" y="42" width="32" height="72" rx="10" fill="#f3f4f6" stroke="#9ca3af"/>
+          <rect x="26" y="46" width="14" height="68" rx="6" fill="#f3f4f6" stroke="#9ca3af"/>
+          <rect x="80" y="46" width="14" height="68" rx="6" fill="#f3f4f6" stroke="#9ca3af"/>
+          <rect x="44" y="116" width="14" height="86" rx="6" fill="#f3f4f6" stroke="#9ca3af"/>
+          <rect x="62" y="116" width="14" height="86" rx="6" fill="#f3f4f6" stroke="#9ca3af"/>
+          <g class="mapa-pt" data-pt="VB20" style="cursor:pointer"><circle cx="53" cy="34" r="4.5" fill="#4f46e5"/><title>VB20 (Fengchi)</title></g>
+          <g class="mapa-pt" data-pt="VB21" style="cursor:pointer"><circle cx="71" cy="44" r="4.5" fill="#dc2626"/><title>VB21 (Jianjing) — cautela gestação</title></g>
+          <g class="mapa-pt" data-pt="B13" style="cursor:pointer"><circle cx="53" cy="60" r="4.5" fill="#2563eb"/><title>B13 (Feishu)</title></g>
+          <g class="mapa-pt" data-pt="B18" style="cursor:pointer"><circle cx="53" cy="76" r="4.5" fill="#2563eb"/><title>B18 (Ganshu)</title></g>
+          <g class="mapa-pt" data-pt="B20" style="cursor:pointer"><circle cx="67" cy="84" r="4.5" fill="#2563eb"/><title>B20 (Pishu)</title></g>
+          <g class="mapa-pt" data-pt="B23" style="cursor:pointer"><circle cx="53" cy="96" r="5" fill="#2563eb"/><title>B23 (Shenshu)</title></g>
+          <g class="mapa-pt" data-pt="VG4" style="cursor:pointer"><circle cx="60" cy="96" r="4.5" fill="#7c3aed"/><title>VG4 (Mingmen)</title></g>
+          <g class="mapa-pt" data-pt="B40" style="cursor:pointer"><circle cx="51" cy="154" r="4.5" fill="#059669"/><title>B40 (Weizhong)</title></g>
+          <g class="mapa-pt" data-pt="B60" style="cursor:pointer"><circle cx="69" cy="192" r="4.5" fill="#dc2626"/><title>B60 (Kunlun) — cautela gestação</title></g>
+        </svg>
+      </div>
+      {# Auriculoterapia #}
+      <div class="col-12 col-sm-4">
+        <div class="small fw-semibold text-muted mb-1">Auriculoterapia</div>
+        <svg viewBox="0 0 120 180" width="110" height="165" class="border rounded bg-white">
+          <path d="M62,16 C28,16 18,52 24,90 C28,118 32,148 52,160 C72,172 90,154 88,130 C86,112 72,102 74,84 C76,66 96,50 86,28 C80,18 72,16 62,16 Z" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+          <path d="M60,42 C42,42 36,64 42,88 C46,104 54,116 64,114 C72,112 74,98 68,86 C64,78 72,56 60,42 Z" fill="none" stroke="#d97706" stroke-width="1.2"/>
+          <g class="mapa-pt" data-pt="Aur-Shenmen" style="cursor:pointer"><circle cx="54" cy="48" r="5" fill="#dc2626"/><title>Shenmen (Auricular)</title></g>
+          <g class="mapa-pt" data-pt="Aur-Simpático" style="cursor:pointer"><circle cx="44" cy="64" r="4.5" fill="#2563eb"/><title>Simpático</title></g>
+          <g class="mapa-pt" data-pt="Aur-Rim" style="cursor:pointer"><circle cx="62" cy="70" r="4.5" fill="#2563eb"/><title>Rim</title></g>
+          <g class="mapa-pt" data-pt="Aur-Fígado" style="cursor:pointer"><circle cx="64" cy="92" r="4.5" fill="#059669"/><title>Fígado</title></g>
+          <g class="mapa-pt" data-pt="Aur-Ansiedade" style="cursor:pointer"><circle cx="52" cy="134" r="4.5" fill="#7c3aed"/><title>Ansiedade / Lóbulo</title></g>
+        </svg>
+        <div class="text-muted" style="font-size:.68rem">Vermelho = cautela gestação</div>
+      </div>
+    </div>
+    <div class="small text-muted mt-1">Clique em um ponto para adicionar ou remover no campo <strong>Pontos aplicados</strong>.</div>
+  </div>
+</div>
+<script>
+(function () {
+  var inp = document.querySelector('input[name="pontos"]');
+  var latSel = document.getElementById('mapaLat');
+  if (!inp) return;
+  document.querySelectorAll('.mapa-pt').forEach(function (g) {
+    g.addEventListener('click', function () {
+      var pt = g.getAttribute('data-pt');
+      var lat = latSel ? latSel.value : '';
+      var label = lat ? pt + ' (' + lat + ')' : pt;
+      var atuais = inp.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+      var idx = atuais.findIndex(function (s) { return s === label || s === pt; });
+      if (idx >= 0) {
+        atuais.splice(idx, 1);
+      } else {
+        atuais.push(label);
+      }
+      inp.value = atuais.join(', ');
+    });
+  });
+})();
+</script>

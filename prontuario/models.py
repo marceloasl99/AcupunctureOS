@@ -180,7 +180,7 @@ class AIRun(models.Model):
     tokens_entrada = models.IntegerField("tokens de entrada", default=0)
     tokens_saida = models.IntegerField("tokens de saída", default=0)
     input_resumo = models.TextField("resumo do input (sem dados sensíveis)", blank=True)
-    output = models.JSONField("saída", default=dict, blank=True)
+    output = EncryptedJSONField("saída", default=dict, blank=True)
     status = models.CharField("status", max_length=20, choices=STATUS_CHOICES, default="pendente")
     erro = models.TextField("erro", blank=True)
     criado_em = models.DateTimeField("criado em", default=timezone.now)

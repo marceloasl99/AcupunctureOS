@@ -776,3 +776,86 @@ def processamento_status(request):
             "msgs_urgentes": fila.filter(urgente=True).count(),
         }
     )
+
+
+@login_required
+def seguranca_2fa(request):
+    """Configuração de 2FA (TOTP) e códigos de recuperação."""
+    from . import auth_security as sec
+    from .models import Setting
+
+    ativo = sec.twofa_ativo()
+    novos_codigos = None
+    pendente_secret = request.session.get("acuos_2fa_pending_secret", "")
+
+    if request.method == "POST":
+        acao = request.POST.get("acao", "")
+        if acao == "iniciar" and not ativo:
+            pendente_secret = sec.gerar_segredo_totp()
+            request.session["acuos_2fa_pending_secret"] = pendente_secret
+        elif acao == "ativar" and not ativo:
+            codigo = request.POST.get("codigo", "").strip()
+            if pendente_secret and sec.verificar_totp(pendente_secret, codigo):
+                Setting.set("AUTH_2FA_SECRET", pendente_secret, descricao="Segredo TOTP 2FA", sensivel=True)
+                Setting.set("AUTH_2FA_ATIVO", "1", descricao="2FA TOTP ativo")
+                novos_codigos = sec.gerar_codigos_recuperacao(8)
+                sec.salvar_codigos_recuperacao(novos_codigos)
+                request.session[sec.SESSION_2FA_KEY] = True
+                request.session.pop("acuos_2fa_pending_secret", None)
+                ativo = True
+                pendente_secret = ""
+                messages.success(request, "2FA (TOTP) ativado! Guarde seus códigos de recuperação.")
+            else:
+                messages.error(request, "Código TOTP inválido. Confira o app autenticador e tente novamente.")
+        elif acao == "regenerar_codigos" and ativo:
+            novos_codigos = sec.gerar_codigos_recuperacao(8)
+            sec.salvar_codigos_recuperacao(novos_codigos)
+            messages.success(request, "Novos códigos de recuperação gerados (os anteriores foram invalidados).")
+        elif acao == "desativar" and ativo:
+            if sec.validar_codigo_2fa(request.POST.get("codigo", "").strip()):
+                Setting.set("AUTH_2FA_ATIVO", "0", descricao="2FA TOTP ativo")
+                Setting.set("AUTH_2FA_SECRET", "", descricao="Segredo TOTP 2FA", sensivel=True)
+                Setting.set("AUTH_2FA_RECOVERY", "[]", descricao="Hashes códigos recuperação 2FA", sensivel=True)
+                request.session.pop(sec.SESSION_2FA_KEY, None)
+                ativo = False
+                messages.success(request, "2FA desativado.")
+            else:
+                messages.error(request, "Informe um código TOTP ou de recuperação válido para desativar.")
+
+    qr_html = ""
+    if not ativo and pendente_secret:
+        qr_html = sec.qr_svg(sec.otpauth_uri(pendente_secret, request.user.get_username()))
+
+    return render(
+        request,
+        "core/2fa_setup.html",
+        {
+            "ativo": ativo,
+            "pendente_secret": pendente_secret,
+            "qr_svg": qr_html,
+            "novos_codigos": novos_codigos,
+            "codigos_restantes": sec.qtd_codigos_restantes() if ativo else 0,
+        },
+    )
+
+
+@login_required
+def verificar_2fa(request):
+    """Tela de desafio 2FA após login."""
+    from . import auth_security as sec
+
+    if not sec.twofa_ativo() or request.session.get(sec.SESSION_2FA_KEY):
+        return redirect("dashboard")
+
+    nxt = request.GET.get("next") or request.POST.get("next") or "/"
+    if not nxt.startswith("/") or nxt.startswith("//"):
+        nxt = "/"
+
+    if request.method == "POST":
+        codigo = request.POST.get("codigo", "").strip()
+        if sec.validar_codigo_2fa(codigo):
+            request.session[sec.SESSION_2FA_KEY] = True
+            return redirect(nxt)
+        messages.error(request, "Código inválido. Use o app autenticador ou um código de recuperação.")
+
+    return render(request, "core/2fa_verify.html", {"next": nxt})

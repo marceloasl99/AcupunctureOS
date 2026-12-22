@@ -191,6 +191,7 @@
             <div class="form-text">Escala de dor relatada pelo paciente. Vazio = não informado.</div>
           </div>
         </div>
+        {% include "prontuario/_mapa_pontos.html" %}
 
         <button class="btn btn-primary mt-2">
           {% if sessao_aberta %}Salvar e encerrar atendimento{% else %}Salvar atendimento{% endif %}

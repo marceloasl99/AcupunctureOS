@@ -32,7 +32,10 @@ diretamente.
 | Agendamentos, pacotes de sessões | `agenda.*` | Dado pessoal |
 | Transações financeiras vinculadas a paciente | `financeiro.Transaction` | Dado pessoal |
 | Transcrições e resumos de áudio de anamnese | `prontuario.Anamnesis.transcricao`, `media/` | **Dado sensível** |
-| Logs de execuções de IA (sem conteúdo clínico) | `ia.AIRun` | Dado pessoal (técnico) |
+| Logs de execuções de IA (`input_resumo` apenas metadados técnicos; `output` cifrado com `EncryptedJSONField` / Fernet) | `ia.AIRun` | Dado pessoal / sensível (cifrado) |
+| Anexos clínicos (exames, fotos da língua/pulso — arquivo cifrado em disco com Fernet) | `pacientes.AnexoClinico` | **Dado sensível (cifrado)** |
+| Mensagens de WhatsApp (entrada/saída, `wa.me` e Cloud API oficial Meta) | `comunicacao.Message` | Dado pessoal / possível dado sensível |
+| Documentos fiscais (recibo PDF, payload NFS-e, e-mail de envio) | `fiscal.DocumentoFiscal` | Dado pessoal / fiscal |
 | Credenciais de acesso do profissional | Django auth | Dado pessoal (credencial) |
 
 **Não são coletados:** dados de navegação de pacientes (não há site/portal),
@@ -55,19 +58,15 @@ provedores de IA é registrado em `AIRun` para auditoria.
 ## 4. Pseudonimização antes de envio à IA
 
 Antes de qualquer dado clínico sair para provedores de IA (Anthropic, Groq,
-OpenRouter, OpenAI, Ollama), `ia/services.py` aplica **pseudonimização**:
-identificadores do paciente são substituídos por códigos neutros no payload.
+OpenRouter, OpenAI, NVIDIA NIM, Ollama), `ia/services.py` aplica **pseudonimização**:
+identificadores diretos do paciente são substituídos por códigos neutros (`P#<id>`) no payload.
 Áudio bruto só é enviado ao serviço de transcrição; o texto resultante segue o
 mesmo pipeline.
 
-**Atenção — transferência internacional:** Anthropic, OpenAI, Groq e OpenRouter
-processam dados fora do Brasil. Embora o conteúdo enviado seja pseudonimizado,
-recomenda-se:
-
-- Manter apenas o necessário no prompt (contexto já é resumido);
-- Preferir **Ollama local** (`LLM_PROVIDER=ollama`) para máxima soberania dos dados;
-- Registrar a escolha do titular caso ele se oponha à transferência
-  (art. 33 — o controlador pode avaliar ressalvas contratuais dos provedores).
+**Atenção — transferência internacional e terceiros:**
+- **Provedores de IA:** Anthropic, OpenAI, Groq, OpenRouter e NVIDIA NIM processam dados fora do Brasil. Prefira **Ollama local** (`LLM_PROVIDER=ollama`) e **Whisper local** para máxima soberania dos dados.
+- **WhatsApp Cloud API (Meta):** quando ativada, mensagens trafegam pela infraestrutura internacional da Meta (webhook validado por `X-Hub-Signature-256`).
+- **Gateways de pagamento (Asaas, Mercado Pago, Stripe):** ao gerar link de pagamento online via API, nome, e-mail, CPF/CNPJ (Asaas) e valor/descrição da consulta são enviados ao gateway escolhido.
 
 ## 5. Direitos do titular (art. 18)
 
@@ -76,7 +75,9 @@ O paciente pode solicitar ao controlador:
 - Confirmação de tratamento e acesso aos dados (prontuário completo);
 - Correção de dados incompletos/errados;
 - Anonimização, bloqueio ou eliminação de dados desnecessários;
-- Portabilidade (exportação — pode ser atendida via admin/shell);
+- **Portabilidade / acesso (art. 18):** disponível diretamente na ficha do paciente pelo botão **⬇ LGPD** (exportação JSON completa dos dados do titular).
+- **Pré-anamnese:** link temporário assinado (expira em 24h) que coleta consentimento `lgpd_saude` com timestamp, IP e user agent antes de criar o rascunho.
+- **Autenticação reforçada:** suporte opcional a **2FA (TOTP)** com 8 códigos de recuperação e rate limit de login (5 falhas em 15 min → HTTP 429).
 - Informação sobre compartilhamentos (provedores de IA utilizados);
 - Revogação do consentimento — registrado em `pacientes.Consent`.
 
@@ -108,10 +109,11 @@ revogação de consentimento, salvo determinação legal em contrário.
 
 ### 7.2 Proteção de dados em repouso e trânsito
 
-- Banco PostgreSQL em container isolado na rede interna do compose (sem porta
-  exposta); comunicação app↔banco dentro da rede Docker.
-- Tráfego do profissional → VPS criptografado pelo túnel WireGuard.
-- `SECRET_KEY`, senhas de banco e chaves de API apenas em `.env` (fora do git).
+- **Criptografia em repouso (`core/crypto.py`):** campos sensíveis de `pacientes`, `prontuario`, `agenda`, `comunicacao`, `financeiro` e `fiscal` são cifrados com **Fernet (AES-128-CBC + HMAC-SHA256)**. Buscas exatas de telefone usam índice cego determinístico (`telefone_idx` / `remetente_idx` via HMAC-SHA256).
+- **Chave mestra:** recomenda-se definir `ACUOS_DADOS_KEY` no `.env` (gerada via `python manage.py gerar_chaves`), mantendo-a fora do banco de dados. Sem ela, o sistema utiliza chave automática armazenada em `core.Setting` (`DADOS_CHAVE`).
+- **Backups criptografados:** quando `BACKUP_SENHA` está definida (`.env` ou Ajustes), os arquivos `.zip` gerados recebem criptografia **AES-256** (`pyzipper`).
+- **Rede:** banco PostgreSQL em container isolado na rede interna do compose (sem porta exposta). Tráfego do profissional → VPS criptografado pelo túnel WireGuard. Se houver túnel HTTPS para webhook do WhatsApp, expor **exclusivamente** `/comunicacao/webhook/`.
+- `SECRET_KEY`, senhas de banco e chaves de API apenas em `.env` (fora do git) ou marcadas como `sensivel=True` em `core.Setting`.
 - `.env` e `media/` excluídos do repositório via `.gitignore`.
 
 ### 7.3 Boas práticas operacionais
@@ -147,3 +149,5 @@ Antes de uso real, recomenda-se limpar ou exportar e reiniciar a base.
 | Versão | Data | Alteração |
 |---|---|---|
 | 1.0 | 2025-12 | Criação — inventário, bases legais, pseudonimização, retenção, segurança |
+| 1.1 | 2026-12 | Atualização — criptografia Fernet (`ACUOS_DADOS_KEY`), índice cego, backup AES-256 (`BACKUP_SENHA`), Meta WhatsApp Cloud API, gateways (Asaas/MP/Stripe), NVIDIA NIM, regra de exposição restrita do webhook e redução de exposição em `AIRun.input_resumo` |
+| 1.2 | 2026-12 | v1.31.0 — `AIRun.output` e `AnexoClinico` criptografados com Fernet, exportação LGPD (art. 18) em JSON na ficha, pré-anamnese com link assinado de 24h, 2FA (TOTP) + rate limit no login, assets locais sem CDN |

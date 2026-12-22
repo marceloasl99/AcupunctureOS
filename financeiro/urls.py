@@ -12,5 +12,7 @@ urlpatterns = [
     path("insumos/", views.insumos, name="financeiro_insumos"),
     path("planos/", views.planos, name="financeiro_planos"),
     path("imposto/", views.settings_financeiro, name="financeiro_imposto"),
+    path("indicadores/", views.bi_dashboard, name="financeiro_bi"),
     path("cobranca/<int:pk>/", views.cobranca_link, name="cobranca_link"),
+    path("webhook/<str:gateway>/", views.webhook_pagamento, name="financeiro_webhook"),
 ]

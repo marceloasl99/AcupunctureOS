@@ -14,7 +14,7 @@ Agenda · Pacientes · Prontuário com IA · Planos de tratamento · Financeiro 
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 ![License](https://img.shields.io/badge/Gratuito-para%20uso-success)
 
-**v1.30.32** — Uso exclusivo do profissional · VPS própria · Acesso via VPN WireGuard · Dados nunca saem do seu servidor
+**v1.31.0** — Uso exclusivo do profissional · VPS própria · Acesso via VPN WireGuard · Dados nunca saem do seu servidor
 
 > 💛 **O AcupunctureOS é gratuito para uso.** Se precisar de ajuda para instalar,
 > configurar ou usar o sistema, entre em contato com o desenvolvedor
@@ -51,12 +51,13 @@ Agenda · Pacientes · Prontuário com IA · Planos de tratamento · Financeiro 
 
 | Área | O que resolve |
 |---|---|
-| 📅 **Agenda** | Calendário visual (dia/semana/mês) estilo Google Calendar, **séries recorrentes semanais**, expediente configurável, duração real dos atendimentos e ficha do paciente ao vivo no formulário |
-| 👥 **Pacientes** | Cadastro completo com ID único (`PAC-0001`), **checklist de segurança** (gestante, anticoagulante, marcapasso, alertas), busca ao vivo sem acentos, pacotes/planos com compra na ficha, consumo e baixa por atendimento, **modais** de pacote/lançamento/custo e **cobranças pendentes** |
-| 📋 **Prontuário** | Anamnese inicial/retorno guiada, **notas rápidas com autosave**, **sessão de atendimento sob demanda** com auto-encerramento, **EVA de dor por sessão** com gráfico de evolução, **insumos por sessão** (usos → baixa de estoque) e **finalização com dados financeiros** (avulsa/pacote/convênio/cortesia/pendente) |
-| 🤖 **IA copiloto** | Transcrição de áudio (Whisper local ou API), estruturação de anamnese, planos de tratamento e ajustes pós-sessão — **sempre com aprovação humana** |
-| 💵 **Financeiro** | 5 abas (Resumo/Transações/Custos fixos/Insumos/**Planos**), taxas e impostos provisionados, dashboard mensal, **link de pagamento automático via API** (Asaas/Mercado Pago/Stripe), **conta contábil** por transação e extrato |
-| 🧾 **Fiscal** | Recibo em PDF automático, NFS-e com dados prontos para o Emissor Nacional, registro de número/chave oficial, cancelamento guiado, envio por e-mail e **📒 Resumo contábil** (livro caixa, balancete por conta, fluxo de caixa) |
+| 📅 **Agenda** | Calendário visual (dia/semana/mês) estilo Google Calendar, **séries recorrentes semanais com `serie_id` e cancelamento em lote**, **lista de espera / encaixes**, expediente configurável, duração real dos atendimentos e ficha do paciente ao vivo no formulário |
+| 👥 **Pacientes** | Cadastro completo com ID único (`PAC-0001`), **checklist de segurança** (gestante, anticoagulante, marcapasso, alertas), busca ao vivo sem acentos, paginação, telefone compartilhável entre familiares, **anexos clínicos criptografados**, **exportação LGPD (art. 18)**, pacotes/planos e **cobranças pendentes** |
+| 📋 **Prontuário** | Anamnese inicial/retorno guiada, **pré-anamnese com link temporário (24h)**, **mapa corporal/auriculoterapia SVG clicável**, **regras determinísticas de contraindicação MTC**, **orientações pós-sessão em PDF**, **notas rápidas com autosave**, **EVA de dor por sessão**, **insumos por sessão** e **finalização com dados financeiros** |
+| 🤖 **IA copiloto** | Transcrição de áudio (Whisper local ou API), estruturação de anamnese, planos de tratamento e ajustes pós-sessão — **sempre com aprovação humana** e **`AIRun.output` criptografado em repouso** |
+| 💵 **Financeiro** | **6 abas** (Resumo/Transações/Custos fixos/Insumos/Planos/**Indicadores BI**), taxas e impostos provisionados, **link de pagamento automático via API** e **webhooks de confirmação** (Asaas/Mercado Pago/Stripe) |
+| 🧾 **Fiscal** | Recibo em PDF automático, NFS-e (rascunho + **adaptador DPS/e-CNPJ A1** em simulação local), registro oficial, cancelamento guiado, envio por e-mail e **📒 Resumo contábil** com **exportação CSV (Excel) e impressão** |
+| 🔐 **Segurança** | **2FA (TOTP RFC 6238)** + 8 códigos de recuperação, **rate limit no login** (5 falhas/15 min → 429), **assets locais (zero CDN)** e criptografia Fernet em repouso |
 | 📦 **Estoque** | Materiais de consumo com **previsão de zeragem e último dia para pedir**, categorias e **custo estimado por sessão/paciente** |
 | 💰 **Custos** | Painel único de custos fixos rateados por sessão + insumos + deslocamento a domicílio |
 | 💬 **Comunicação** | Templates de WhatsApp (confirmação, lembrete, retorno, pagamento) com links `wa.me` prontos, **régua de retorno**, **lembretes do dia**, **WhatsApp Cloud API** (webhook + bot interativo + inbox de mensagens) |
@@ -119,7 +120,7 @@ WireGuard VPN
   ```
 
 - **Sessão:** expira após 10 horas de uso.
-- 🔑 A tela de login mostra o comando de recuperação de senha via SSH em fonte pequena e o rodapé *"AcupunctureOS v1.30.32 — Todos os direitos reservados"*.
+- 🔑 A tela de login mostra o comando de recuperação de senha via SSH em fonte pequena e o rodapé *"AcupunctureOS v1.31.0 — Todos os direitos reservados"*.
 
 ---
 
@@ -543,11 +544,14 @@ Backup **automático e manual** integrado (Ajustes → 💾 Backup):
 | ✅ | Baixa financeira manual por atendimento (modal Finalizar: avulsa/pacote/convênio/cortesia) + pendências | **Feito** |
 | ✅ | Insumos por sessão com equivalência "usos → estoque" e configuração em Ajustes | **Feito** |
 | ✅ | Link de pagamento automático via API (Asaas/Mercado Pago/Stripe) no agendamento | **Feito** |
-| 🔴 Alta | 2FA/autenticação forte no login | Pendente |
-| 🟡 Média | Regras determinísticas de contraindicação além do checklist | Pendente |
-| 🟡 Média | Certificado digital e-CNPJ → NFS-e 100% via API | Pendente |
-| 🟡 Média | Gateway de pagamento — webhook de confirmação → baixa automática da transação | Parcial: links via API prontos (Asaas/MP/Stripe); falta webhook p/ conciliar pagamento |
-| 🟢 Baixa | Relatórios anuais / exportação contábil | Parcial: livro caixa, balancete e fluxo de caixa prontos no Fiscal → Resumo contábil; falta exportação CSV/Excel |
+| ✅ | 2FA (TOTP RFC 6238) + códigos de recuperação + rate limit no login | **Feito** (`v1.31.0`) |
+| ✅ | Regras determinísticas de contraindicação MTC (gestação, marcapasso, anticoagulante) | **Feito** (`v1.31.0`) |
+| ✅ | Gateway de pagamento — webhook de confirmação (Asaas/MP/Stripe) → baixa automática + taxa real | **Feito** (`v1.31.0`) |
+| ✅ | Exportação contábil CSV (Livro Caixa / Balancete) + modo imprimível | **Feito** (`v1.31.0`) |
+| ✅ | Exportação LGPD (art. 18) + anexos clínicos cifrados + `AIRun.output` criptografado | **Feito** (`v1.31.0`) |
+| ✅ | Mapa corporal / auriculoterapia SVG + PDF pós-sessão + lista de espera + BI + pré-anamnese 24h | **Feito** (`v1.31.0`) |
+| ✅ | Assets locais em `static/vendor/` (zero CDN externo) | **Feito** (`v1.31.0`) |
+| 🟡 Média | Certificado digital e-CNPJ A1 → transmissão oficial NFS-e 100% via API | Adaptador DPS + validador `.pfx` prontos em modo simulação; falta certificado A1 real |
 | ⚪ Futuro | Site público para pacientes | Não planejado |
 
 ---
@@ -590,6 +594,6 @@ Backup **automático e manual** integrado (Ajustes → 💾 Backup):
 
 <div align="center">
 
-**AcupunctureOS v1.30.32** — Todos os direitos reservados · Uso interno do consultório
+**AcupunctureOS v1.31.0** — Todos os direitos reservados · Uso interno do consultório
 
 </div>

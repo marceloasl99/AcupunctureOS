@@ -93,11 +93,12 @@
   lança uma <strong>entrada "a receber"</strong> no financeiro (categoria Pacote) — quando o
   pagamento cair, confirme o recebimento em Financeiro → Transações.
   Na ficha, cada pacote mostra <code>2/10 usadas</code> e o restante.</p>
-  <p>Na <strong>tela de atendimento</strong>, o profissional escolhe qual pacote está sendo usado —
-  cartões visuais mostram <strong>quantas sessões restam</strong> de cada plano, mais a opção
-  <strong>"Sessão avulsa"</strong> (paga por sessão, não consome pacote). Ao salvar,
-  <strong>1 sessão é baixada automaticamente</strong> e o contador da ficha atualiza.
-  Na ficha, cada pacote mostra barra de progresso, restantes e <strong>em quais datas foi usada</strong>.</p>
+  <p>Na <strong>tela de atendimento</strong>, ao clicar em <strong>💰 Finalizar atendimento</strong>,
+  você escolhe se a sessão foi avulsa, convênio, cortesia ou consumiu um <strong>plano/pacote</strong>
+  (cartões visuais mostram quantas sessões restam de cada plano). A baixa é sempre
+  <strong>manual e confirmada por você</strong> — o sistema nunca desconta sessão de pacote
+  automaticamente. Na ficha, cada pacote mostra barra de progresso, restantes e
+  <strong>em quais datas foi usada</strong>.</p>
   <p>Quando o pacote está acabando, o card lateral "Pacotes acabando" avisa.</p>
 </div>
 
@@ -210,7 +211,7 @@
 
 <div class="ajuda-sec" id="financeiro">
   <h5>💰 Financeiro</h5>
-  <p>O financeiro tem <strong>4 abas</strong>:</p>
+  <p>O financeiro tem <strong>6 abas</strong> (Resumo, Transações, Custos fixos, Insumos, Planos e 📈 Indicadores/BI):</p>
   <ul>
     <li><strong>📊 Resumo</strong> — entradas/saídas do mês, saldo, detalhamento
       (taxas, impostos, saídas previstas) e sessões concluídas sem baixa
@@ -268,9 +269,10 @@
 
 <div class="ajuda-sec" id="pagamentos">
   <h5>💳 Gateways de pagamento (cartão, Pix)</h5>
-  <p>O AcupunctureOS <strong>calcula e registra</strong> os recebimentos por cartão —
-  a cobrança em si acontece no gateway que você escolher (a integração de checkout
-  automático está no roadmap). Os 3 gateways configurados:</p>
+  <p>O AcupunctureOS <strong>calcula e registra</strong> os recebimentos por cartão e já
+  <strong>gera links de pagamento automáticos via API</strong> (Asaas, Mercado Pago e Stripe —
+  veja a subseção "Cobrança automática via API" abaixo). Falta apenas o webhook de baixa
+  automática (no roadmap). Os 3 gateways de referência no simulador de taxas:</p>
   <table class="table table-sm">
     <thead><tr><th>Gateway</th><th>Por que</th><th>Facilidade de integração</th><th>Docs</th></tr></thead>
     <tbody>
@@ -338,9 +340,12 @@
   digite 150 e compare os 9 cenários. No Mercado Pago D30 (~3,99%) você recebe ~R$ 144;
   no Pix (~0,99%) ~R$ 148,50. Muitas vezes vale a pena oferecer Pix para o paciente —
   taxa 4–5× menor.</p>
-  <p class="text-muted small"><strong>Roadmap:</strong> integração automática via API
-  (botão "Cobrar" dentro do sistema, baixa automática da transação) está planejada —
-  por ora o fluxo é link + lançamento manual, que leva menos de 1 minuto por consulta.</p>
+  <p class="text-muted small"><strong>Webhooks de baixa automática:</strong> disponíveis em
+  <code>/financeiro/webhook/asaas/</code>, <code>/financeiro/webhook/mercadopago/</code> e
+  <code>/financeiro/webhook/stripe/</code>. Configure os segredos correspondentes em
+  <strong>Ajustes → 💳 Pagamentos</strong> (<code>ASAAS_WEBHOOK_TOKEN</code>,
+  <code>MP_WEBHOOK_SECRET</code>, <code>STRIPE_WEBHOOK_SECRET</code>). Sem segredo configurado,
+  o endpoint recusa chamadas com HTTP 403.</p>
 </div>
 
 <div class="ajuda-sec" id="fiscal">
@@ -504,6 +509,10 @@
       <code>cloudflared tunnel --url http://localhost:8000</code> ou container.</li>
     <li>Alternativa: qualquer proxy reverso com HTTPS (Caddy + DuckDNS, ngrok…).</li>
   </ul>
+  <div class="aviso">⚠️ <strong>Segurança:</strong> ao usar túnel HTTPS (Cloudflare Tunnel,
+  Caddy, ngrok…), exponha <strong>somente</strong> a rota <code>/comunicacao/webhook/</code>.
+  Nunca publique a raiz do sistema (<code>/accounts/login/</code>, <code>/admin/</code>) na internet —
+  o painel deve permanecer acessível apenas via VPN WireGuard.</div>
   <p>A URL do webhook será <code>https://SEU-HOST/comunicacao/webhook/</code>.</p>
 
   <h6>Passo a passo — parte 3: ativar no AcupunctureOS</h6>
@@ -623,7 +632,8 @@
   </div>
 
   <h6>Histórico de backups</h6>
-  <p>Tabela com as últimas 10 execuções. Colunas:</p>
+  <p>Tabela paginada (<strong>20 execuções por página</strong>), com totais de arquivos e MB
+  ocupados no servidor e botão para limpar backups com mais de 30 dias. Colunas:</p>
   <ul>
     <li><strong>Tipo</strong>: badges <span class="badge bg-primary">completo</span>,
     <span class="badge bg-info text-dark">simples</span>,
@@ -660,15 +670,31 @@
 
 <div class="ajuda-sec" id="ajustes">
   <h5>⚙️ Ajustes</h5>
-  <p>Seis abas:</p>
+  <p>Sete abas:</p>
   <ul>
     <li><strong>🤖 Provedor de IA</strong> — credenciais, múltiplas chaves, modelos, testes, ativar/excluir (ver seção IA).</li>
     <li><strong>🎙️ Transcrição</strong> — provedor de áudio (Groq/Whisper local), retenção de áudios.</li>
     <li><strong>💬 WhatsApp do escritório</strong> — número, nome de exibição, assinatura e modelos de mensagem.</li>
+    <li><strong>💳 Pagamentos</strong> — gateway de cobrança online via API (Asaas/Mercado Pago/Stripe) e taxas do simulador.</li>
     <li><strong>📅 Preferências</strong> — nome do consultório, duração de sessão, grade da agenda,
       dias para sugerir retorno, imposto provisionado.</li>
-    <li><strong>💾 Backup</strong> — backups automáticos/manuais, envio por e-mail/FTP, restauração (ver seção Backup).</li>
     <li><strong>📊 Consumo e logs de IA</strong> — histórico de chamadas, tokens, custo estimado, erros.</li>
+    <li><strong>💾 Backup</strong> — backups automáticos/manuais, envio por e-mail/FTP, restauração (ver seção Backup).</li>
+  </ul>
+</div>
+
+  <h6>Novidades v1.31.0 — Segurança, BI, MTC, SVG e LGPD</h6>
+  <ul>
+    <li><strong>🔐 2FA (TOTP) e rate limit</strong> — em <strong>Segurança / 2FA</strong> (<code>/seguranca/</code>) ative segundo fator com qualquer app autenticador (Google Authenticator, Authy, Bitwarden…) + 8 códigos de recuperação. O login bloqueia temporariamente após 5 falhas em 15 min (HTTP 429).</li>
+    <li><strong>🛡️ Contraindicações MTC determinísticas</strong> — antes de aprovar um plano de tratamento, o sistema valida automaticamente pontos críticos na gestação (IG4, BP6, B60, B67, VB21, E12, VC3–VC7, B31–B34), eletroacupuntura com marcapasso e risco de sangramento com anticoagulante.</li>
+    <li><strong>🗺️ Mapa de pontos / auriculoterapia (SVG)</strong> — na tela de atendimento, clique nos pontos corporais ou auriculares (com lateralidade) para preencher o campo <em>Pontos aplicados</em>.</li>
+    <li><strong>📎 Anexos clínicos criptografados</strong> — na ficha do paciente, envie exames/PDFs/fotos (cifrados com Fernet em disco); fotos da língua verificam o consentimento <code>foto_lingua</code>.</li>
+    <li><strong>🔗 Pré-anamnese com link temporário (24h)</strong> — botão na ficha gera link assinado para o paciente preencher queixa, EVA, segurança e aceitar o termo LGPD.</li>
+    <li><strong>📄 Orientações pós-sessão em PDF</strong> — botão <code>PDF</code> ao lado de cada evolução na ficha.</li>
+    <li><strong>⏳ Lista de espera e séries recorrentes</strong> — botão <code>Espera</code> na Agenda (<code>/agenda/lista-espera/</code>) e cancelamento em lote das ocorrências futuras de uma série.</li>
+    <li><strong>📈 Indicadores (BI)</strong> — aba <strong>Indicadores</strong> no Financeiro (no-show, faltas por dia da semana, receita líquida, margem, retenção, ticket médio e LTV).</li>
+    <li><strong>⬇ Exportação CSV contábil e LGPD</strong> — no Fiscal → Resumo contábil (<code>CSV Livro</code>, <code>CSV Balancete</code>, <code>Imprimir</code>) e botão <code>⬇ LGPD</code> (JSON completo) na ficha do paciente.</li>
+    <li><strong>Assets locais (zero CDN)</strong> — Bootstrap e HTMX servidos diretamente do servidor em <code>static/vendor/</code>.</li>
   </ul>
 </div>
 

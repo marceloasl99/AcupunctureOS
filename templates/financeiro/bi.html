@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Indicadores (BI) — AcupunctureOS{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <div>
+    <h4 class="mb-0">📈 Indicadores do consultório (BI)</h4>
+    <small class="text-muted">Período: {{ ini|date:"d/m/Y" }} a {{ hoje|date:"d/m/Y" }} ({{ dias }} dias)</small>
+  </div>
+  <div class="btn-group btn-group-sm">
+    <a href="?dias=30" class="btn btn-outline-secondary {% if dias == 30 %}active{% endif %}">30d</a>
+    <a href="?dias=90" class="btn btn-outline-secondary {% if dias == 90 %}active{% endif %}">90d</a>
+    <a href="?dias=180" class="btn btn-outline-secondary {% if dias == 180 %}active{% endif %}">180d</a>
+    <a href="?dias=365" class="btn btn-outline-secondary {% if dias == 365 %}active{% endif %}">365d</a>
+  </div>
+</div>
+
+{% include "financeiro/_tabs.html" %}
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3">
+    <div class="card p-3 h-100">
+      <div class="small text-muted">Receita líquida (pós taxas/impostos)</div>
+      <div class="fs-5 fw-bold text-success">R$ {{ receita_liquida|floatformat:2 }}</div>
+      <div class="small text-muted">Bruta: R$ {{ receita_bruta|floatformat:2 }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card p-3 h-100">
+      <div class="small text-muted">Margem operacional</div>
+      <div class="fs-5 fw-bold {% if margem_operacional >= 0 %}text-primary{% else %}text-danger{% endif %}">R$ {{ margem_operacional|floatformat:2 }}</div>
+      <div class="small text-muted">{{ margem_pct }}% · saídas R$ {{ saidas_tot|floatformat:2 }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card p-3 h-100">
+      <div class="small text-muted">Taxa de faltas (no-show)</div>
+      <div class="fs-5 fw-bold {% if taxa_noshow >= 15 %}text-danger{% elif taxa_noshow >= 8 %}text-warning{% else %}text-success{% endif %}">{{ taxa_noshow }}%</div>
+      <div class="small text-muted">{{ faltas }} falta(s) de {{ total_appts }} agend.</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card p-3 h-100">
+      <div class="small text-muted">LTV médio por paciente</div>
+      <div class="fs-5 fw-bold">R$ {{ ltv_medio|floatformat:2 }}</div>
+      <div class="small text-muted">Ticket: R$ {{ ticket_medio|floatformat:2 }} · {{ media_sessoes }} sessões/pac.</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-7">
+    <div class="card p-3 h-100">
+      <h6 class="mb-3">💰 Receita e margem por categoria</h6>
+      <table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Categoria</th><th class="text-center">Qtd</th><th class="text-end">Bruto</th><th class="text-end">Taxas+Imp.</th><th class="text-end">Líquido</th><th class="text-end">Ticket</th></tr></thead>
+        <tbody>
+          {% for t in por_tipo %}
+          <tr>
+            <td>
+              {{ t.label }}
+              <div class="progress mt-1" style="height:4px"><div class="progress-bar bg-success" style="width:{{ t.pct_bruto }}%"></div></div>
+            </td>
+            <td class="text-center">{{ t.qtd }}</td>
+            <td class="text-end">R$ {{ t.bruto|floatformat:2 }}</td>
+            <td class="text-end text-muted small">R$ {{ t.taxas|add:t.impostos|floatformat:2 }}</td>
+            <td class="text-end fw-semibold text-success">R$ {{ t.liquido|floatformat:2 }}</td>
+            <td class="text-end small">R$ {{ t.ticket|floatformat:2 }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="text-muted small">Sem entradas efetivadas no período.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <div class="small text-muted mt-2">Custo estimado unitário atual: <strong>R$ {{ custo_sessao_est|floatformat:2 }}/sessão</strong> (× {{ concluidos }} concluídas ≈ R$ {{ custo_sessoes_periodo|floatformat:2 }}).</div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card p-3 h-100">
+      <h6 class="mb-3">📅 Comparecimento & retenção</h6>
+      <div class="row g-2 text-center mb-3">
+        <div class="col-4"><div class="border rounded p-2"><div class="small text-muted">Concluídos</div><strong class="text-success">{{ taxa_concl }}%</strong><div class="small">{{ concluidos }}</div></div></div>
+        <div class="col-4"><div class="border rounded p-2"><div class="small text-muted">Cancelados</div><strong class="text-secondary">{{ taxa_cancel }}%</strong><div class="small">{{ cancelados }}</div></div></div>
+        <div class="col-4"><div class="border rounded p-2"><div class="small text-muted">Retenção</div><strong class="text-primary">{{ taxa_retencao }}%</strong><div class="small">{{ pac_retidos }}/{{ pac_com_sessao }}</div></div></div>
+      </div>
+      <div class="small fw-semibold mb-2">Faltas por dia da semana</div>
+      {% for d in dia_stats %}
+      <div class="d-flex align-items-center gap-2 mb-1 small">
+        <span style="width:32px">{{ d.dia }}</span>
+        <div class="progress flex-grow-1" style="height:8px">
+          <div class="progress-bar {% if d.pct >= 15 %}bg-danger{% elif d.pct >= 8 %}bg-warning{% else %}bg-success{% endif %}" style="width:{{ d.pct }}%"></div>
+        </div>
+        <span class="text-muted" style="width:72px;text-align:right">{{ d.faltas }}/{{ d.total }} ({{ d.pct }}%)</span>
+      </div>
+      {% endfor %}
+      <div class="small text-muted mt-3">Pacientes ativos: <strong>{{ total_pacientes }}</strong> · Novos no período: <strong>{{ novos_periodo }}</strong></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

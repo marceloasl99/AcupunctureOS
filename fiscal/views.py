@@ -18,20 +18,26 @@ from .models import DocumentoFiscal
 
 
 def _contexto(request):
-    docs = DocumentoFiscal.objects.select_related("patient", "transaction")[:100]
+    from django.core.paginator import Paginator
+
+    docs_qs = DocumentoFiscal.objects.select_related("patient", "transaction")
+    docs = Paginator(docs_qs, 25).get_page(request.GET.get("page"))
     # transações de entrada efetivadas que ainda não têm documento fiscal
     com_doc = DocumentoFiscal.objects.exclude(transaction__isnull=True).values_list(
         "transaction_id", flat=True
     )
-    elegiveis = (
+    elegiveis_qs = (
         Transaction.objects.filter(tipo="entrada", status="efetivado", valor__gt=0)
         .exclude(pk__in=com_doc)
         .select_related("patient")
-        .order_by("-data")[:50]
+        .order_by("-data")
     )
+    elegiveis = Paginator(elegiveis_qs, 20).get_page(request.GET.get("page_el"))
     return {
         "docs": docs,
         "elegiveis": elegiveis,
+        "docs_page": docs,
+        "elegiveis_page": elegiveis,
         "pacientes": Patient.objects.filter(ativo=True).order_by("nome"),
         "config": {
             "regime": cfg.regime(),
@@ -124,6 +130,90 @@ def contabil(request):
             if not c[0].startswith(("receita", "rendimento"))
         ],
     })
+
+
+@login_required
+def contabil_csv(request):
+    """Exporta Livro Caixa ou Balancete do mês em CSV (UTF-8 BOM, separador ';')."""
+    import csv
+
+    tipo = request.GET.get("tipo", "livro")
+    primeiro, proximo, _, _ = _periodo(request.GET.get("mes"))
+    mes_str = primeiro.strftime("%Y-%m")
+    qs = (
+        Transaction.objects.filter(
+            data__gte=primeiro, data__lt=proximo, status="efetivado"
+        )
+        .select_related("patient")
+        .order_by("data", "criado_em")
+    )
+
+    resp = HttpResponse(content_type="text/csv; charset=utf-8")
+    nome_arq = f"acuos-{'balancete' if tipo == 'balancete' else 'livro-caixa'}-{mes_str}.csv"
+    resp["Content-Disposition"] = f'attachment; filename="{nome_arq}"'
+    resp.write("\ufeff")  # BOM para acentos no Excel
+    w = csv.writer(resp, delimiter=";")
+
+    def _fmt(val):
+        return f"{Decimal(val or 0):.2f}".replace(".", ",")
+
+    if tipo == "balancete":
+        contas = {}
+        for t in qs:
+            c = contas.setdefault(
+                t.conta or "sem_conta", {"ent": Decimal("0"), "sai": Decimal("0")}
+            )
+            if t.tipo == "entrada":
+                c["ent"] += t.valor
+            else:
+                c["sai"] += t.valor
+        w.writerow(["Conta", "Label", "Entradas (R$)", "Saidas (R$)", "Saldo (R$)"])
+        plano_dict = dict(Transaction.PLANO_CONTAS)
+        for k, v in sorted(contas.items(), key=lambda item: -abs(item[1]["ent"] - item[1]["sai"])):
+            w.writerow([
+                k,
+                plano_dict.get(k, "Sem conta definida"),
+                _fmt(v["ent"]),
+                _fmt(v["sai"]),
+                _fmt(v["ent"] - v["sai"]),
+            ])
+        return resp
+
+    ent_ant = Transaction.objects.filter(
+        data__lt=primeiro, status="efetivado", tipo="entrada"
+    ).aggregate(t=Sum("valor"))["t"] or Decimal("0")
+    sai_ant = Transaction.objects.filter(
+        data__lt=primeiro, status="efetivado", tipo="saida"
+    ).aggregate(t=Sum("valor"))["t"] or Decimal("0")
+    saldo = ent_ant - sai_ant
+
+    w.writerow([
+        "Data", "Tipo", "Categoria", "Conta contabil", "Historico",
+        "Paciente", "Metodo", "Debito (R$)", "Credito (R$)",
+        "Taxa (R$)", "Imposto (R$)", "Saldo corrido (R$)",
+    ])
+    for t in qs:
+        if t.tipo == "entrada":
+            saldo += t.valor
+            debito, credito = Decimal("0"), t.valor
+        else:
+            saldo -= t.valor
+            debito, credito = t.valor, Decimal("0")
+        w.writerow([
+            t.data.strftime("%d/%m/%Y"),
+            t.get_tipo_display(),
+            t.get_categoria_display_custom(),
+            t.get_conta_display_custom(),
+            t.descricao or "",
+            t.patient.nome if t.patient else "",
+            t.get_metodo_display(),
+            _fmt(debito),
+            _fmt(credito),
+            _fmt(t.taxa),
+            _fmt(t.imposto),
+            _fmt(saldo),
+        ])
+    return resp
 
 
 @login_required
@@ -259,6 +349,18 @@ def doc_emitir(request):
     tipo = request.POST.get("tipo", "recibo")
     if tipo not in ("recibo", "nfse"):
         tipo = "recibo"
+    existente = (
+        DocumentoFiscal.objects.filter(transaction=transacao, tipo=tipo)
+        .exclude(status="cancelado")
+        .first()
+    )
+    if existente:
+        messages.warning(
+            request,
+            f"Já existe {existente.get_tipo_display()} {existente.numero} "
+            f"({existente.get_status_display()}) vinculado a esta transação.",
+        )
+        return redirect("fiscal_dashboard")
     _criar_doc(request, patient, transacao, tipo, transacao.valor, descricao)
     return redirect("fiscal_dashboard")
 
@@ -397,15 +499,24 @@ def fiscal_config(request):
             "CODIGO_SERVICO", "ALIQ_ISS", "SERIE_RPS",
         ]
         for c in campos:
-            valor = request.POST.get(c.lower(), "").strip()
-            if valor:
+            key = c.lower()
+            if key in request.POST:
+                valor = request.POST.get(key, "").strip()
                 Setting.set(f"FISCAL_{c}", valor, descricao=f"Fiscal {c}")
         # SMTP para envio de documentos por e-mail
         for c in ["EMAIL_HOST", "EMAIL_PORT", "EMAIL_HOST_USER",
-                  "EMAIL_HOST_PASSWORD", "EMAIL_FROM", "EMAIL_USE_TLS"]:
-            valor = request.POST.get(c.lower(), "").strip()
-            if valor:
+                  "EMAIL_FROM", "EMAIL_USE_TLS"]:
+            key = c.lower()
+            if key in request.POST:
+                valor = request.POST.get(key, "").strip()
                 Setting.set(c, valor, descricao=f"SMTP {c}")
+        if "email_host_password" in request.POST:
+            senha = request.POST.get("email_host_password", "").strip()
+            if senha:
+                Setting.set(
+                    "EMAIL_HOST_PASSWORD", senha,
+                    descricao="SMTP EMAIL_HOST_PASSWORD", sensivel=True,
+                )
         messages.success(request, "Configuração fiscal salva.")
         return redirect("fiscal_config")
 
@@ -435,3 +546,16 @@ def Setting_val(chave):
     from core.models import Setting
 
     return Setting.get(chave, "")
+
+
+@login_required
+def nfse_simular_dps(request, pk):
+    """Testa localmente o adaptador NFS-e Nacional (gera DPS sem transmitir)."""
+    from django.http import JsonResponse
+
+    from .nfse_api import transmitir_nfse
+
+    doc = get_object_or_404(DocumentoFiscal, pk=pk)
+    if doc.tipo != "nfse":
+        return JsonResponse({"ok": False, "mensagem": "Apenas documentos do tipo NFS-e."}, status=400)
+    return JsonResponse(transmitir_nfse(doc))

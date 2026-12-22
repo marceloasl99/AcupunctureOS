@@ -11,4 +11,8 @@ urlpatterns = [
     path("<int:pk>/lancar/", views.patient_lancar, name="patient_lancar"),
     path("<int:pk>/custo/", views.patient_custo, name="patient_custo"),
     path("<int:pk>/cobranca/<int:note_pk>/", views.patient_cobranca, name="patient_cobranca"),
+    path("<int:pk>/exportar-lgpd/", views.patient_export_lgpd, name="patient_export_lgpd"),
+    path("<int:pk>/anexos/novo/", views.patient_anexo_upload, name="patient_anexo_upload"),
+    path("<int:pk>/anexos/<int:anexo_pk>/baixar/", views.patient_anexo_download, name="patient_anexo_download"),
+    path("<int:pk>/anexos/<int:anexo_pk>/excluir/", views.patient_anexo_delete, name="patient_anexo_delete"),
 ]

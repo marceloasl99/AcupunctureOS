@@ -10,6 +10,12 @@
     {% if plano.status != 'aprovado' %}
     <button class="btn btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#painelAjustes">Pedir ajustes à IA</button>
     <form method="post" action="{% url 'plan_approve' plano.pk %}" class="d-inline">{% csrf_token %}
+      {% if tem_critico_mtc %}
+      <div class="form-check form-check-inline align-middle ms-2 me-1">
+        <input class="form-check-input" type="checkbox" name="confirmar_contraindicacoes" value="1" id="confMtc" required>
+        <label class="form-check-label small text-danger fw-semibold" for="confMtc">Revisei contraindicações</label>
+      </div>
+      {% endif %}
       <button class="btn btn-success">Aprovar</button>
     </form>
     {% endif %}
@@ -31,6 +37,20 @@
       </form>
     </div>
   </div>
+</div>
+{% endif %}
+
+{% if alertas_mtc %}
+<div class="alert {% if tem_critico_mtc %}alert-danger{% else %}alert-warning{% endif %}">
+  <strong>🛡️ Verificação determinística de contraindicações MTC:</strong>
+  <ul class="mb-0 mt-1 small">
+    {% for a in alertas_mtc %}
+    <li>
+      {% if a.nivel == 'critico' %}<span class="badge bg-danger">CRÍTICO</span>{% else %}<span class="badge bg-warning text-dark">ALERTA</span>{% endif %}
+      <strong>{{ a.regra }}:</strong> {{ a.detalhe }}
+    </li>
+    {% endfor %}
+  </ul>
 </div>
 {% endif %}
 

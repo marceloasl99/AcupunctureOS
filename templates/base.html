@@ -6,8 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
   <title>{% block title %}AcupunctureOS{% endblock %}</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+  <link href="{% static 'vendor/bootstrap.min.css' %}" rel="stylesheet">
+  <script src="{% static 'vendor/htmx.min.js' %}"></script>
   <style>
     body { background: #f6f7f9; }
     .sidebar { min-height: 100vh; background: #1f2937; }
@@ -58,6 +58,23 @@
       .mob-nav a .ic { font-size: 1.15rem; line-height: 1.2; }
       .mob-nav a.active { color: #fff; }
       .mob-nav a.active .ic { filter: brightness(1.3); }
+      .mob-nav button {
+        flex: 1; display: flex; flex-direction: column; align-items: center;
+        background: transparent; border: 0; color: #cbd5e1; font-size: .62rem; gap: 1px;
+        padding: 4px 0;
+      }
+      .mob-nav button .ic { font-size: 1.15rem; line-height: 1.2; }
+      .mob-nav button.active { color: #fff; }
+      .mob-more-menu {
+        position: fixed; right: 8px; bottom: 62px; z-index: 1035;
+        background: #1f2937; border: 1px solid #374151; border-radius: 10px;
+        padding: 6px; min-width: 170px; box-shadow: 0 8px 24px rgba(0,0,0,.35);
+      }
+      .mob-more-menu a {
+        display: flex; align-items: center; gap: 8px; color: #e5e7eb;
+        text-decoration: none; font-size: .85rem; padding: 8px 10px; border-radius: 6px;
+      }
+      .mob-more-menu a:hover, .mob-more-menu a.active { background: #374151; color: #fff; }
       .modal-dialog { margin: .5rem; }
       .modal-body { padding: .75rem; }
       .aj-tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; }
@@ -74,24 +91,32 @@
         AcupunctureOS
       </h5>
       <ul class="nav flex-column">
-        <li><a class="nav-link" href="{% url 'dashboard' %}">📊 Dashboard</a></li>
-        <li><a class="nav-link" href="{% url 'patient_list' %}">👥 Pacientes</a></li>
-        <li><a class="nav-link" href="{% url 'agenda' %}">📅 Agenda</a></li>
-        <li><a class="nav-link d-flex justify-content-between align-items-center" href="{% url 'message_list' %}">
+        {% with url_name=request.resolver_match.url_name|default:'' %}
+        <li><a class="nav-link{% if url_name == 'dashboard' %} active{% endif %}" href="{% url 'dashboard' %}">📊 Dashboard</a></li>
+        <li><a class="nav-link{% if 'patient' in url_name %} active{% endif %}" href="{% url 'patient_list' %}">👥 Pacientes</a></li>
+        <li><a class="nav-link{% if url_name == 'agenda' or 'appointment' in url_name or 'package' in url_name %} active{% endif %}" href="{% url 'agenda' %}">📅 Agenda</a></li>
+        <li><a class="nav-link d-flex justify-content-between align-items-center{% if 'message' in url_name %} active{% endif %}" href="{% url 'message_list' %}">
           <span>💬 Mensagens</span>
           <span class="d-flex gap-1">
             <span class="badge bg-danger" id="badgeMsgUrg" style="display:none" title="Mensagens urgentes aguardando resposta">0</span>
             <span class="badge bg-warning text-dark" id="badgeMsgPend" style="display:none" title="Mensagens aguardando ação (recebidas + a enviar)">0</span>
           </span>
         </a></li>
-        <li><a class="nav-link" href="{% url 'financeiro_dashboard' %}">💰 Financeiro</a></li>
-        <li><a class="nav-link" href="{% url 'fiscal_dashboard' %}">🧾 Fiscal</a></li>
-        <li><a class="nav-link" href="{% url 'estoque_list' %}">📦 Estoque</a></li>
-        <li><a class="nav-link" href="{% url 'ajustes' %}">⚙️ Ajustes</a></li>
-        <li><a class="nav-link" href="{% url 'ajuda' %}">❓ Ajuda</a></li>
+        <li><a class="nav-link{% if 'financeiro' in url_name or 'transaction' in url_name %} active{% endif %}" href="{% url 'financeiro_dashboard' %}">💰 Financeiro</a></li>
+        <li><a class="nav-link{% if 'fiscal' in url_name or 'doc_' in url_name %} active{% endif %}" href="{% url 'fiscal_dashboard' %}">🧾 Fiscal</a></li>
+        <li><a class="nav-link{% if 'estoque' in url_name %} active{% endif %}" href="{% url 'estoque_list' %}">📦 Estoque</a></li>
+        <li><a class="nav-link{% if url_name == 'ajustes' %} active{% endif %}" href="{% url 'ajustes' %}">⚙️ Ajustes</a></li>
+        <li><a class="nav-link{% if url_name == 'seguranca_2fa' %} active{% endif %}" href="{% url 'seguranca_2fa' %}">🔐 Segurança / 2FA</a></li>
+        <li><a class="nav-link{% if url_name == 'ajuda' %} active{% endif %}" href="{% url 'ajuda' %}">❓ Ajuda</a></li>
         <li><hr class="border-secondary"></li>
         <li><a class="nav-link" href="/admin/">🛠️ Admin Django</a></li>
-        <li><a class="nav-link" href="{% url 'logout' %}">🚪 Sair</a></li>
+        <li>
+          <form method="post" action="{% url 'logout' %}" class="m-0">
+            {% csrf_token %}
+            <button type="submit" class="nav-link w-100 text-start border-0 bg-transparent">🚪 Sair</button>
+          </form>
+        </li>
+        {% endwith %}
       </ul>
 
       <div class="mt-4">
@@ -168,14 +193,31 @@
 </div>
 
 {# Navegação inferior mobile #}
+{% with url_name=request.resolver_match.url_name|default:'' %}
 <nav class="mob-nav">
-  <a href="{% url 'dashboard' %}" {% if request.resolver_match.url_name == 'dashboard' %}class="active"{% endif %}><span class="ic">📊</span>Início</a>
-  <a href="{% url 'patient_list' %}" {% if 'patient' in request.resolver_match.url_name %}class="active"{% endif %}><span class="ic">👥</span>Pacientes</a>
-  <a href="{% url 'agenda' %}" {% if 'appointment' in request.resolver_match.url_name or request.resolver_match.url_name == 'agenda' %}class="active"{% endif %}><span class="ic">📅</span>Agenda</a>
-  <a href="{% url 'message_list' %}" {% if 'message' in request.resolver_match.url_name %}class="active"{% endif %}><span class="ic">💬</span>Msgs</a>
-  <a href="{% url 'financeiro_dashboard' %}" {% if 'financeiro' in request.resolver_match.app_name or 'transaction' in request.resolver_match.url_name %}class="active"{% endif %}><span class="ic">💰</span>Financ.</a>
-  <a href="{% url 'ajustes' %}" {% if request.resolver_match.url_name == 'ajustes' or request.resolver_match.url_name == 'ajuda' %}class="active"{% endif %}><span class="ic">⚙️</span>Ajustes</a>
+  <a href="{% url 'dashboard' %}" {% if url_name == 'dashboard' %}class="active"{% endif %}><span class="ic">📊</span>Início</a>
+  <a href="{% url 'patient_list' %}" {% if 'patient' in url_name %}class="active"{% endif %}><span class="ic">👥</span>Pacientes</a>
+  <a href="{% url 'agenda' %}" {% if 'appointment' in url_name or url_name == 'agenda' %}class="active"{% endif %}><span class="ic">📅</span>Agenda</a>
+  <a href="{% url 'message_list' %}" {% if 'message' in url_name %}class="active"{% endif %}><span class="ic">💬</span>Msgs</a>
+  <a href="{% url 'financeiro_dashboard' %}" {% if 'financeiro' in url_name or 'transaction' in url_name %}class="active"{% endif %}><span class="ic">💰</span>Financ.</a>
+  <button type="button" id="mobMoreBtn" aria-expanded="false" aria-controls="mobMoreMenu"
+          class="{% if 'fiscal' in url_name or 'doc_' in url_name or 'estoque' in url_name or url_name == 'ajustes' or url_name == 'ajuda' %}active{% endif %}">
+    <span class="ic">☰</span>Mais
+  </button>
 </nav>
+<div class="mob-more-menu d-none d-md-none" id="mobMoreMenu" role="menu">
+  <a href="{% url 'fiscal_dashboard' %}" {% if 'fiscal' in url_name or 'doc_' in url_name %}class="active"{% endif %}>🧾 Fiscal</a>
+  <a href="{% url 'estoque_list' %}" {% if 'estoque' in url_name %}class="active"{% endif %}>📦 Estoque</a>
+  <a href="{% url 'ajustes' %}" {% if url_name == 'ajustes' %}class="active"{% endif %}>⚙️ Ajustes</a>
+  <a href="{% url 'seguranca_2fa' %}" {% if url_name == 'seguranca_2fa' %}class="active"{% endif %}>🔐 Segurança / 2FA</a>
+  <a href="{% url 'ajuda' %}" {% if url_name == 'ajuda' %}class="active"{% endif %}>❓ Ajuda</a>
+  <hr class="border-secondary my-1">
+  <form method="post" action="{% url 'logout' %}" class="m-0">
+    {% csrf_token %}
+    <button type="submit" class="w-100 text-start border-0 bg-transparent d-flex align-items-center gap-2" style="color:#e5e7eb;font-size:.85rem;padding:8px 10px;border-radius:6px">🚪 Sair</button>
+  </form>
+</div>
+{% endwith %}
 {% block extra_js %}{% endblock %}
 <script>
 // Tabelas sem .table-responsive ganham scroll horizontal no mobile
@@ -195,6 +237,7 @@
   var whEl = document.getElementById('procWhisper');
   if (!iaEl || !whEl) return;
   function poll() {
+    if (document.hidden) return;
     fetch('{% url "processamento_status" %}', {headers: {'X-Requested-With': 'XMLHttpRequest'}})
       .then(function (r) { return r.json(); })
       .then(function (d) {
@@ -215,8 +258,30 @@
   }
   poll();
   setInterval(poll, 3000);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) poll();
+  });
+})();
+(function () {
+  var btn = document.getElementById('mobMoreBtn');
+  var menu = document.getElementById('mobMoreMenu');
+  if (!btn || !menu) return;
+  function fechar() {
+    menu.classList.add('d-none');
+    btn.setAttribute('aria-expanded', 'false');
+  }
+  btn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    var aberto = menu.classList.toggle('d-none') === false;
+    btn.setAttribute('aria-expanded', aberto ? 'true' : 'false');
+  });
+  document.addEventListener('click', function (e) {
+    if (!menu.classList.contains('d-none') && !menu.contains(e.target) && e.target !== btn) {
+      fechar();
+    }
+  });
 })();
 </script>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{% static 'vendor/bootstrap.bundle.min.js' %}"></script>
 </body>
 </html>

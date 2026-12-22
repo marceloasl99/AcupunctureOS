@@ -185,8 +185,6 @@ def gerar_link(appointment) -> dict:
             f"{chaves[gw]} em Ajustes → 💳 Pagamentos."
         )
     valor = appointment.valor
-    if valor is None and appointment.pacote_id and appointment.paciente:
-        pass  # valor nulo → ErroCobranca abaixo
     if valor is None:
         raise ErroCobranca(
             "Este atendimento não tem valor — preencha o campo 'valor' "

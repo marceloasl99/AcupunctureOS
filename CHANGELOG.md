@@ -81,3 +81,4 @@ Histórico de versões (gerado do git log).
 - v1.30.31: historico de backups paginado (20/pag), totais de arquivos e MB no servidor, botao limpar backups +30d
 - v1.30.32: responsivo mobile — nav inferior fixa, tabelas com scroll, ajustes de tipografia/padding; desktop inalterado
 - docs: README atualizado — resumo contabil, links de pagamento, insumos, baixa financeira, WhatsApp API e mobile
+- v1.31.0: auditoria, correcoes criticas (logout POST Django 5, cobrancas, agenda, fiscal, settings, AIRun), UX mobile/desktop, zero CDN local, CSV contabil, exportacao LGPD, 2FA TOTP + rate limit, webhooks de pagamento, regras MTC deterministicas, mapa SVG corporal/auricular, anexos clinicos cifrados, PDF pos-sessao, lista de espera, series recorrentes, BI gerencial, pre-anamnese 24h e adaptador NFS-e DPS

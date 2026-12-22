@@ -106,6 +106,20 @@
         </div>
       </div>
 
+      {% if appointment and serie_futuros > 1 %}
+      <div class="card mt-3 border-warning">
+        <div class="card-header py-2 fw-semibold small bg-warning-subtle">🔁 Série recorrente</div>
+        <div class="card-body py-2">
+          <p class="small mb-2">Este agendamento faz parte de uma série com <strong>{{ serie_futuros }} ocorrência(s) futura(s) ativa(s)</strong> (incluindo esta).</p>
+          <form method="post" action="{% url 'appointment_cancelar_serie' appointment.pk %}"
+                onsubmit="return confirm('Cancelar esta e todas as {{ serie_futuros|add:"-1" }} ocorrências futuras desta série?')">
+            {% csrf_token %}
+            <button class="btn btn-sm btn-outline-danger w-100">Cancelar futuras da série</button>
+          </form>
+        </div>
+      </div>
+      {% endif %}
+
       {% if appointment %}
       <div class="card mt-3">
         <div class="card-header py-2 fw-semibold small">💸 Custos extras deste atendimento</div>

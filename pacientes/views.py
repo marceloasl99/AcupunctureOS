@@ -140,8 +140,13 @@ def patient_list(request):
             or (qd and qd in _digitos(p.telefone))
         ]
 
+    from django.core.paginator import Paginator
+
+    page_obj = Paginator(qs, 25).get_page(request.GET.get("page"))
+
     context = {
-        "patients": qs,
+        "patients": page_obj,
+        "page_obj": page_obj,
         "q": q,
         "ord": ordenacao,
         "pagamento": pagamento,
@@ -237,6 +242,10 @@ def patient_detail(request, pk):
         ).select_related("appointment").order_by("-data", "-criado_em"),
         "pacotes_ativos": patient.pacotes.filter(status="ativo"),
         "consents": patient.consents.all(),
+        "anexos": patient.anexos.all(),
+        "consent_foto_lingua": patient.consents.filter(
+            tipo="foto_lingua", revogado_em__isnull=True
+        ).exists(),
         "ai_runs": patient.ai_runs.all()[:10],
         "transacoes": patient.transacoes.order_by("-data")[:10],
         "total_pago": patient.transacoes.filter(
@@ -429,4 +438,254 @@ def patient_custo(request, pk):
     patient.custo_sessao_manual = valor
     patient.save(update_fields=["custo_sessao_manual"])
     messages.success(request, f"Custo por sessão definido: R$ {valor}.")
+    return redirect("patient_detail", pk=pk)
+
+
+@login_required
+def patient_export_lgpd(request, pk):
+    """Exporta todos os dados do paciente em JSON (art. 18 LGPD — portabilidade/acesso)."""
+    import json
+
+    from django.http import HttpResponse
+
+    patient = get_object_or_404(Patient, pk=pk)
+    dados = {
+        "gerado_em": timezone.now().isoformat(),
+        "codigo": patient.codigo,
+        "cadastro": {
+            "nome": patient.nome,
+            "telefone": patient.telefone,
+            "email": patient.email,
+            "nascimento": patient.nascimento.isoformat() if patient.nascimento else None,
+            "sexo": patient.get_sexo_display() if patient.sexo else "",
+            "documento": patient.documento,
+            "nome_fiscal": patient.nome_fiscal,
+            "endereco": {
+                "cep": patient.cep,
+                "logradouro": patient.endereco,
+                "numero": patient.numero,
+                "complemento": patient.complemento,
+                "bairro": patient.bairro,
+                "cidade": patient.cidade,
+                "uf": patient.uf,
+            },
+            "seguranca": {
+                "gestante": patient.gestante,
+                "usa_anticoagulante": patient.usa_anticoagulante,
+                "tem_marcapasso": patient.tem_marcapasso,
+                "alertas_saude": patient.alertas_saude,
+            },
+            "observacoes": patient.observacoes,
+            "tags": patient.tags,
+            "ativo": patient.ativo,
+            "criado_em": patient.criado_em.isoformat(),
+        },
+        "consentimentos": [
+            {
+                "tipo": c.get_tipo_display(),
+                "versao_texto": c.versao_texto,
+                "aceito_em": c.aceito_em.isoformat(),
+                "revogado_em": c.revogado_em.isoformat() if c.revogado_em else None,
+            }
+            for c in patient.consents.all()
+        ],
+        "agendamentos": [
+            {
+                "inicio": a.inicio.isoformat(),
+                "fim": a.fim.isoformat(),
+                "local": a.get_local_display(),
+                "status": a.get_status_display(),
+                "valor": str(a.valor) if a.valor is not None else None,
+                "observacoes": a.observacoes,
+            }
+            for a in patient.appointments.order_by("inicio")
+        ],
+        "pacotes": [
+            {
+                "total_sessoes": p.total_sessoes,
+                "sessoes_usadas": p.sessoes_usadas,
+                "valor_total": str(p.valor_total) if p.valor_total is not None else None,
+                "comprado_em": p.comprado_em.isoformat(),
+                "validade": p.validade.isoformat() if p.validade else None,
+                "status": p.get_status_display(),
+                "observacoes": p.observacoes,
+            }
+            for p in patient.pacotes.order_by("criado_em")
+        ],
+        "anamneses": [
+            {
+                "versao": a.versao,
+                "tipo": a.get_tipo_display(),
+                "status": a.get_status_display(),
+                "criado_em": a.criado_em.isoformat(),
+                "payload": a.payload,
+                "transcricao": a.transcricao,
+                "assinado_em": a.assinado_em.isoformat() if a.assinado_em else None,
+            }
+            for a in patient.anamneses.order_by("versao")
+        ],
+        "evolucoes_sessao": [
+            {
+                "data": s.data.isoformat(),
+                "eva_dor": s.eva_dor,
+                "status": s.get_status_display(),
+                "seguiu_plano": s.seguiu_plano,
+                "justificativa_desvio": s.justificativa_desvio,
+                "payload": s.payload,
+                "cobranca_pendente": s.cobranca_pendente,
+                "assinado_em": s.assinado_em.isoformat() if s.assinado_em else None,
+            }
+            for s in patient.sessoes.order_by("data", "criado_em")
+        ],
+        "planos_tratamento": [
+            {
+                "versao": p.versao,
+                "status": p.get_status_display(),
+                "hipotese": p.hipotese,
+                "principio_terapeutico": p.principio_terapeutico,
+                "pontos_sugeridos": p.pontos_sugeridos,
+                "objetivos": p.objetivos,
+                "alertas": p.alertas,
+                "texto": p.texto,
+                "aprovado_em": p.aprovado_em.isoformat() if p.aprovado_em else None,
+            }
+            for p in patient.planos.order_by("versao")
+        ],
+        "transacoes_financeiras": [
+            {
+                "data": t.data.isoformat(),
+                "tipo": t.get_tipo_display(),
+                "categoria": t.get_categoria_display_custom(),
+                "conta": t.get_conta_display_custom(),
+                "descricao": t.descricao,
+                "valor": str(t.valor),
+                "taxa": str(t.taxa),
+                "imposto": str(t.imposto),
+                "metodo": t.get_metodo_display(),
+                "status": t.get_status_display(),
+            }
+            for t in patient.transacoes.order_by("data", "criado_em")
+        ],
+        "documentos_fiscais": [
+            {
+                "tipo": d.get_tipo_display(),
+                "numero": d.numero,
+                "status": d.get_status_display(),
+                "valor_servico": str(d.valor_servico),
+                "discriminacao": d.discriminacao,
+                "numero_oficial": d.numero_oficial,
+                "chave_acesso": d.chave_acesso,
+                "emitido_em": d.emitido_em.isoformat() if d.emitido_em else None,
+            }
+            for d in patient.documentos_fiscais.order_by("criado_em")
+        ],
+    }
+    resp = HttpResponse(
+        json.dumps(dados, ensure_ascii=False, indent=2, default=str),
+        content_type="application/json; charset=utf-8",
+    )
+    resp["Content-Disposition"] = f'attachment; filename="lgpd-{patient.codigo}.json"'
+    return resp
+
+
+@login_required
+def patient_anexo_upload(request, pk):
+    """Upload de anexo clínico criptografado com Fernet em disco."""
+    import uuid
+    from pathlib import Path
+
+    from django.conf import settings as dj_settings
+
+    from core.crypto import fernet
+    from .models import AnexoClinico
+
+    patient = get_object_or_404(Patient, pk=pk)
+    if request.method != "POST":
+        return redirect("patient_detail", pk=pk)
+    arq = request.FILES.get("arquivo")
+    if not arq:
+        messages.error(request, "Selecione um arquivo.")
+        return redirect("patient_detail", pk=pk)
+    if arq.size > 10 * 1024 * 1024:
+        messages.error(request, "Arquivo maior que 10 MB.")
+        return redirect("patient_detail", pk=pk)
+
+    tipo = request.POST.get("tipo", "exame")
+    if tipo not in dict(AnexoClinico.TIPO_CHOICES):
+        tipo = "outro"
+
+    tem_consent_foto = patient.consents.filter(
+        tipo="foto_lingua", revogado_em__isnull=True
+    ).exists()
+    if tipo == "foto_lingua" and not tem_consent_foto:
+        if request.POST.get("confirmar_consentimento") != "1":
+            messages.error(
+                request,
+                "Foto da língua exige consentimento 'foto_lingua' vigente ou confirmação manual.",
+            )
+            return redirect("patient_detail", pk=pk)
+
+    rel_path = f"anexos_cifrados/{uuid.uuid4().hex}.bin"
+    full_path = Path(dj_settings.MEDIA_ROOT) / rel_path
+    full_path.parent.mkdir(parents=True, exist_ok=True)
+    raw = arq.read()
+    encrypted = fernet().encrypt(raw)
+    full_path.write_bytes(encrypted)
+
+    AnexoClinico.objects.create(
+        patient=patient,
+        tipo=tipo,
+        titulo=request.POST.get("titulo", "").strip() or arq.name,
+        nome_original=arq.name,
+        content_type=arq.content_type or "application/octet-stream",
+        tamanho_bytes=len(raw),
+        arquivo_cifrado=rel_path,
+        consentimento_ok=(tipo != "foto_lingua" or tem_consent_foto),
+    )
+    messages.success(request, f"Anexo '{arq.name}' salvo com criptografia em repouso.")
+    return redirect("patient_detail", pk=pk)
+
+
+@login_required
+def patient_anexo_download(request, pk, anexo_pk):
+    """Descriptografa e devolve o anexo clínico autenticado."""
+    from pathlib import Path
+
+    from django.conf import settings as dj_settings
+    from django.http import HttpResponse
+
+    from core.crypto import fernet
+    from .models import AnexoClinico
+
+    patient = get_object_or_404(Patient, pk=pk)
+    anexo = get_object_or_404(AnexoClinico, pk=anexo_pk, patient=patient)
+    full_path = Path(dj_settings.MEDIA_ROOT) / anexo.arquivo_cifrado
+    if not full_path.exists():
+        messages.error(request, "Arquivo cifrado não encontrado no servidor.")
+        return redirect("patient_detail", pk=pk)
+    raw = fernet().decrypt(full_path.read_bytes())
+    resp = HttpResponse(raw, content_type=anexo.content_type or "application/octet-stream")
+    nome = (anexo.nome_original or "anexo").replace('"', "")
+    resp["Content-Disposition"] = f'attachment; filename="{nome}"'
+    return resp
+
+
+@login_required
+def patient_anexo_delete(request, pk, anexo_pk):
+    from pathlib import Path
+
+    from django.conf import settings as dj_settings
+
+    from .models import AnexoClinico
+
+    patient = get_object_or_404(Patient, pk=pk)
+    anexo = get_object_or_404(AnexoClinico, pk=anexo_pk, patient=patient)
+    if request.method == "POST":
+        full_path = Path(dj_settings.MEDIA_ROOT) / anexo.arquivo_cifrado
+        try:
+            full_path.unlink(missing_ok=True)
+        except OSError:
+            pass
+        anexo.delete()
+        messages.success(request, "Anexo excluído do servidor.")
     return redirect("patient_detail", pk=pk)

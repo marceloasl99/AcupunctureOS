@@ -15,7 +15,7 @@ class Patient(models.Model):
     nome = models.CharField("nome", max_length=200)
     telefone = EncryptedCharField("telefone (WhatsApp)", blank=True)
     telefone_idx = models.CharField(
-        "índice cego do telefone", max_length=64, unique=True,
+        "índice cego do telefone", max_length=64, db_index=True,
         null=True, blank=True,
     )
     email = EncryptedCharField("e-mail", blank=True)
@@ -165,3 +165,34 @@ class Consent(models.Model):
     @property
     def vigente(self):
         return self.revogado_em is None
+
+
+class AnexoClinico(models.Model):
+    """Arquivo clínico criptografado em disco (foto da língua, pulso, exames)."""
+
+    TIPO_CHOICES = [
+        ("foto_lingua", "Foto da língua"),
+        ("foto_pulso", "Foto / registro complementar"),
+        ("exame", "Exame (PDF / imagem)"),
+        ("outro", "Outro anexo"),
+    ]
+
+    patient = models.ForeignKey(
+        Patient, on_delete=models.CASCADE, related_name="anexos"
+    )
+    tipo = models.CharField("tipo", max_length=20, choices=TIPO_CHOICES, default="exame")
+    titulo = EncryptedCharField("título / descrição", blank=True)
+    nome_original = EncryptedCharField("nome original do arquivo", blank=True)
+    content_type = models.CharField("content-type", max_length=120, default="application/octet-stream")
+    tamanho_bytes = models.PositiveIntegerField("tamanho (bytes)", default=0)
+    arquivo_cifrado = models.CharField("caminho relativo cifrado", max_length=255)
+    consentimento_ok = models.BooleanField("consentimento verificado", default=True)
+    criado_em = models.DateTimeField("criado em", default=timezone.now)
+
+    class Meta:
+        ordering = ["-criado_em"]
+        verbose_name = "anexo clínico"
+        verbose_name_plural = "anexos clínicos"
+
+    def __str__(self):
+        return f"{self.get_tipo_display()} — {self.patient}"

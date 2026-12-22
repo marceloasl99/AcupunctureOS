@@ -8,6 +8,9 @@ urlpatterns = [
     path("<int:pk>/editar/", views.appointment_edit, name="appointment_edit"),
     path("<int:pk>/status/", views.appointment_status, name="appointment_status"),
     path("<int:pk>/custo/", views.appointment_custo, name="appointment_custo"),
+    path("<int:pk>/cancelar-serie/", views.cancelar_serie, name="appointment_cancelar_serie"),
+    path("lista-espera/", views.lista_espera_view, name="agenda_lista_espera"),
+    path("lista-espera/<int:pk>/status/", views.lista_espera_status, name="agenda_lista_espera_status"),
     path("pacotes/novo/<int:patient_id>/", views.package_create, name="package_create"),
     path("api/paciente/<int:pk>/resumo/", views.patient_summary_api, name="patient_summary_api"),
 ]

@@ -60,9 +60,31 @@ class AppointmentForm(forms.ModelForm):
             self.fields.pop("repetir_semanas", None)
         self.fields["patient"].queryset = Patient.objects.filter(ativo=True)
         self.fields["patient"].required = False
-        self.fields["pacote"].queryset = SessionPackage.objects.filter(
+        pacote_qs = SessionPackage.objects.filter(
             status="ativo", patient__isnull=False
         ).select_related("patient")
+        patient_id = (
+            self.data.get("patient")
+            if self.is_bound
+            else (
+                self.instance.patient_id
+                if self.instance.pk and self.instance.patient_id
+                else self.initial.get("patient")
+            )
+        )
+        if hasattr(patient_id, "pk"):
+            patient_id = patient_id.pk
+        if patient_id:
+            try:
+                pid = int(patient_id)
+                pacote_qs = pacote_qs.filter(patient_id=pid)
+            except (TypeError, ValueError):
+                pass
+        if self.instance.pk and self.instance.pacote_id:
+            pacote_qs = SessionPackage.objects.filter(
+                pk=self.instance.pacote_id
+            ) | pacote_qs
+        self.fields["pacote"].queryset = pacote_qs.distinct()
         self.fields["pacote"].required = False
         self.fields["pacote"].empty_label = "— avulsa / sem pacote —"
 
@@ -70,11 +92,23 @@ class AppointmentForm(forms.ModelForm):
         cleaned = super().clean()
         inicio, fim = cleaned.get("inicio"), cleaned.get("fim")
         patient = cleaned.get("patient")
+        pacote = cleaned.get("pacote")
+        status = cleaned.get("status") or "agendado"
         if inicio and fim and fim <= inicio:
             self.add_error("fim", "O fim deve ser depois do início.")
         if inicio and not patient and not cleaned.get("nome_paciente_livre"):
             self.add_error("patient", "Selecione um paciente ou informe um nome.")
-        if inicio and fim:
+        if pacote and patient and pacote.patient_id != patient.pk:
+            self.add_error(
+                "pacote",
+                f"Este pacote pertence a {pacote.patient.nome}, não a {patient.nome}.",
+            )
+        elif pacote and not patient:
+            self.add_error(
+                "pacote",
+                "Selecione o paciente titular antes de vincular um pacote.",
+            )
+        if inicio and fim and status in Appointment.STATUS_ATIVOS:
             conflito = Appointment.objects.filter(
                 periodo__overlap=(inicio, fim),
                 status__in=Appointment.STATUS_ATIVOS,
@@ -183,7 +217,7 @@ def agenda(request):
             inicio__gte=ini_d, inicio__lt=fim_d
         ).select_related("patient").order_by("inicio")
         ctx.update(
-            titulo=formats.date_format(ref, "l, d \d\e F"),
+            titulo=formats.date_format(ref, r"l, d \d\e F"),
             titulo_curto=ref.strftime("%d/%m/%Y"),
             dias=[{"data": ref, "blocos": [_bloco(a, hora_ini, hora_fim) for a in appts]}],
             anterior=link(view, ref - datetime.timedelta(days=1)),
@@ -333,9 +367,12 @@ def _criar_serie(form, semanas):
 
     Ocorrências com conflito de horário são puladas e retornadas.
     """
+    import uuid
+
     base = form.cleaned_data
     inicio0, fim0 = base["inicio"], base["fim"]
     duracao = fim0 - inicio0
+    serie_id = str(uuid.uuid4())
     campos = {
         k: base[k]
         for k in (
@@ -355,7 +392,7 @@ def _criar_serie(form, semanas):
             pulados.append(ini.date())
             continue
         Appointment.objects.create(
-            inicio=ini, fim=fim, origem="serie_semanal", **campos
+            inicio=ini, fim=fim, origem="serie_semanal", serie_id=serie_id, **campos
         )
         criados.append(ini)
     return criados, pulados
@@ -451,6 +488,15 @@ def appointment_edit(request, pk):
             "cobranca_gateway": cobrancas.GATEWAYS[gw_key],
             "cobranca_pronto": bool(cobrancas.gateway_sigiloso(gw_key)),
             "patient_wa": digitos,
+            "serie_futuros": (
+                Appointment.objects.filter(
+                    serie_id=appt.serie_id,
+                    inicio__gte=appt.inicio,
+                    status__in=Appointment.STATUS_ATIVOS,
+                ).count()
+                if appt.serie_id
+                else 0
+            ),
         },
     )
 
@@ -538,3 +584,65 @@ def appointment_status(request, pk):
                 pacote.save()
         messages.success(request, f"Status alterado para {appt.get_status_display()}.")
     return redirect("agenda")
+
+
+@login_required
+def cancelar_serie(request, pk):
+    """Cancela esta e todas as ocorrências futuras ativas da mesma série recorrente."""
+    appt = get_object_or_404(Appointment, pk=pk)
+    if request.method == "POST" and appt.serie_id:
+        qtd = Appointment.objects.filter(
+            serie_id=appt.serie_id,
+            inicio__gte=appt.inicio,
+            status__in=Appointment.STATUS_ATIVOS,
+        ).update(status="cancelado", atualizado_em=timezone.now())
+        messages.success(request, f"Série cancelada: {qtd} agendamento(s) encerrado(s).")
+    return redirect("agenda")
+
+
+@login_required
+def lista_espera_view(request):
+    """Gerencia fila de espera e sugere encaixes para horários vagos."""
+    from .models import ListaEspera
+
+    if request.method == "POST":
+        pid = request.POST.get("patient")
+        patient = Patient.objects.filter(pk=pid, ativo=True).first()
+        if not patient:
+            messages.error(request, "Selecione um paciente válido.")
+        else:
+            ListaEspera.objects.create(
+                patient=patient,
+                turno=request.POST.get("turno") or "qualquer",
+                dias_preferidos=request.POST.get("dias_preferidos", "").strip()[:100],
+                observacoes=request.POST.get("observacoes", "").strip(),
+            )
+            messages.success(request, f"{patient.nome} adicionado à lista de espera.")
+        return redirect("agenda_lista_espera")
+
+    aguardando = ListaEspera.objects.filter(status="aguardando").select_related("patient")
+    historico = ListaEspera.objects.exclude(status="aguardando").select_related("patient")[:20]
+    return render(
+        request,
+        "agenda/lista_espera.html",
+        {
+            "aguardando": aguardando,
+            "historico": historico,
+            "pacientes": Patient.objects.filter(ativo=True).order_by("nome"),
+            "turnos": ListaEspera.TURNO_CHOICES,
+        },
+    )
+
+
+@login_required
+def lista_espera_status(request, pk):
+    from .models import ListaEspera
+
+    item = get_object_or_404(ListaEspera, pk=pk)
+    if request.method == "POST":
+        novo = request.POST.get("status")
+        if novo in dict(ListaEspera.STATUS_CHOICES):
+            item.status = novo
+            item.save(update_fields=["status"])
+            messages.success(request, f"Lista de espera atualizada: {item.get_status_display()}.")
+    return redirect("agenda_lista_espera")

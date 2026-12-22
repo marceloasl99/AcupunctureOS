@@ -425,3 +425,153 @@ def planos(request):
             ),
         },
     )
+
+
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
+
+
+@csrf_exempt
+@require_POST
+def webhook_pagamento(request, gateway):
+    """Recebe confirmação de pagamento (Asaas / Mercado Pago / Stripe)."""
+    from .webhooks import processar_webhook
+
+    return processar_webhook(request, gateway)
+
+
+@login_required
+def bi_dashboard(request):
+    """Painel de indicadores gerenciais (no-show, margem real, retenção e LTV)."""
+    from django.db.models import Count
+
+    try:
+        dias = int(request.GET.get("dias") or 90)
+    except ValueError:
+        dias = 90
+    if dias not in (30, 90, 180, 365):
+        dias = 90
+
+    hoje = timezone.localdate()
+    ini = hoje - datetime.timedelta(days=dias)
+
+    appts = Appointment.objects.filter(inicio__date__gte=ini, inicio__date__lte=hoje)
+    total_appts = appts.count()
+    concluidos = appts.filter(status="concluido").count()
+    faltas = appts.filter(status="faltou").count()
+    cancelados = appts.filter(status="cancelado").count()
+    remarcados = appts.filter(status="remarcado").count()
+    taxa_noshow = round(100 * faltas / total_appts, 1) if total_appts else 0
+    taxa_cancel = round(100 * cancelados / total_appts, 1) if total_appts else 0
+    taxa_concl = round(100 * concluidos / total_appts, 1) if total_appts else 0
+
+    # no-show por dia da semana
+    nomes_dia = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]
+    dia_stats = [{"dia": n, "total": 0, "faltas": 0} for n in nomes_dia]
+    for a in appts.values("inicio", "status"):
+        idx = timezone.localtime(a["inicio"]).weekday()
+        dia_stats[idx]["total"] += 1
+        if a["status"] == "faltou":
+            dia_stats[idx]["faltas"] += 1
+    for d in dia_stats:
+        d["pct"] = round(100 * d["faltas"] / d["total"], 1) if d["total"] else 0
+
+    # receitas/margem por categoria
+    tx_ent = Transaction.objects.filter(
+        tipo="entrada", status="efetivado", data__gte=ini, data__lte=hoje
+    )
+    tx_sai = Transaction.objects.filter(
+        tipo="saida", status="efetivado", data__gte=ini, data__lte=hoje
+    )
+    receita_bruta = tx_ent.aggregate(t=Sum("valor"))["t"] or Decimal("0")
+    taxas_tot = tx_ent.aggregate(t=Sum("taxa"))["t"] or Decimal("0")
+    impostos_tot = tx_ent.aggregate(t=Sum("imposto"))["t"] or Decimal("0")
+    saidas_tot = tx_sai.aggregate(t=Sum("valor"))["t"] or Decimal("0")
+    custo_est = custos_svc.breakdown_custo_sessao()
+    custo_sessao_est = custo_est["total"] or Decimal("0")
+    custo_sessoes_periodo = custo_sessao_est * concluidos
+    receita_liquida = receita_bruta - taxas_tot - impostos_tot
+    margem_operacional = receita_liquida - saidas_tot
+    margem_pct = round(float(100 * margem_operacional / receita_bruta), 1) if receita_bruta > 0 else 0
+
+    por_tipo = []
+    for cat, lbl in Transaction.CATEGORIA_ENTRADA:
+        sub = tx_ent.filter(categoria=cat)
+        agg = sub.aggregate(v=Sum("valor"), tx=Sum("taxa"), imp=Sum("imposto"), n=Count("id"))
+        if agg["n"]:
+            v = agg["v"] or Decimal("0")
+            t_ = agg["tx"] or Decimal("0")
+            i_ = agg["imp"] or Decimal("0")
+            liq = v - t_ - i_
+            por_tipo.append({
+                "label": lbl,
+                "qtd": agg["n"],
+                "bruto": v,
+                "taxas": t_,
+                "impostos": i_,
+                "liquido": liq,
+                "ticket": (v / agg["n"]).quantize(Decimal("0.01")),
+                "pct_bruto": round(float(100 * v / receita_bruta), 1) if receita_bruta > 0 else 0,
+            })
+
+    # retenção e LTV (histórico geral)
+    total_pacientes = Patient.objects.filter(ativo=True).count()
+    novos_periodo = Patient.objects.filter(criado_em__date__gte=ini).count()
+    sess_por_pac = list(
+        SessionNote.objects.values("patient_id").annotate(n=Count("id")).values_list("n", flat=True)
+    )
+    pac_com_sessao = len(sess_por_pac)
+    pac_retidos = sum(1 for n in sess_por_pac if n >= 2)
+    taxa_retencao = round(100 * pac_retidos / pac_com_sessao, 1) if pac_com_sessao else 0
+
+    receita_hist = (
+        Transaction.objects.filter(tipo="entrada", status="efetivado", patient__isnull=False)
+        .aggregate(t=Sum("valor"))["t"] or Decimal("0")
+    )
+    pagantes = (
+        Transaction.objects.filter(tipo="entrada", status="efetivado", patient__isnull=False)
+        .values("patient_id").distinct().count()
+    )
+    ltv_medio = (receita_hist / pagantes).quantize(Decimal("0.01")) if pagantes else Decimal("0")
+    media_sessoes = round(sum(sess_por_pac) / pac_com_sessao, 1) if pac_com_sessao else 0
+    ticket_medio = (
+        (receita_bruta / tx_ent.count()).quantize(Decimal("0.01"))
+        if tx_ent.exists() else Decimal("0")
+    )
+
+    return render(
+        request,
+        "financeiro/bi.html",
+        {
+            "dias": dias,
+            "ini": ini,
+            "hoje": hoje,
+            "total_appts": total_appts,
+            "concluidos": concluidos,
+            "faltas": faltas,
+            "cancelados": cancelados,
+            "remarcados": remarcados,
+            "taxa_noshow": taxa_noshow,
+            "taxa_cancel": taxa_cancel,
+            "taxa_concl": taxa_concl,
+            "dia_stats": dia_stats,
+            "receita_bruta": receita_bruta,
+            "taxas_tot": taxas_tot,
+            "impostos_tot": impostos_tot,
+            "saidas_tot": saidas_tot,
+            "receita_liquida": receita_liquida,
+            "custo_sessao_est": custo_sessao_est,
+            "custo_sessoes_periodo": custo_sessoes_periodo,
+            "margem_operacional": margem_operacional,
+            "margem_pct": margem_pct,
+            "por_tipo": por_tipo,
+            "total_pacientes": total_pacientes,
+            "novos_periodo": novos_periodo,
+            "taxa_retencao": taxa_retencao,
+            "pac_retidos": pac_retidos,
+            "pac_com_sessao": pac_com_sessao,
+            "ltv_medio": ltv_medio,
+            "media_sessoes": media_sessoes,
+            "ticket_medio": ticket_medio,
+        },
+    )
