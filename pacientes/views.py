@@ -261,8 +261,14 @@ def patient_detail(request, pk):
         "categorias_saida": Transaction.CATEGORIA_SAIDA,
         "metodos": Transaction.METODO_CHOICES,
         "status_tx": Transaction.STATUS_CHOICES,
+        "pre_anamnese_ativa": _pre_anamnese_ativa(),
     }
     return render(request, "pacientes/detail.html", context)
+
+
+def _pre_anamnese_ativa() -> bool:
+    from core.models import Setting
+    return Setting.get("PRE_ANAMNESE_ATIVA", "0") == "1"
 
 
 def _parse_valor(raw):

@@ -9,7 +9,7 @@ Monolito Django 5 + PostgreSQL 16, deploy em VPS própria via Docker Compose
 |---|---|
 | `pacientes` | Cadastro, ficha, pacotes, transações do paciente, `AnexoClinico` cifrado, exportação LGPD (art. 18), telefone compartilhável (`telefone_idx` não-único) |
 | `agenda` | Agendamentos (exclusion constraint anti-overlap), séries recorrentes (`serie_id`, cancelamento em lote), `ListaEspera`, `SessionPackage`, custos extras |
-| `prontuario` | `SessionNote`, `TreatmentPlan`, `Anamnesis`, `AIRun` (`output` cifrado), `contraindicacoes.py` (regras MTC), `orientacoes_pdf.py`, `pre_anamnese.py` (token 24h), mapa SVG |
+| `prontuario` | `SessionNote` (`payload.mtc`), `TreatmentPlan`, `Anamnesis`, `Protocolo`, `AIRun` (`output` cifrado), `contraindicacoes.py`, `orientacoes_pdf.py`, `documentos_pdf.py`, `_gravador_audio.html` (3 opções), `pre_anamnese.py` (desligada por padrão), mapa SVG |
 | `ia` | Providers intercambiáveis (Claude/Groq/OpenRouter/OpenAI/NVIDIA/Ollama), Whisper p/ transcrição, `AIRun` (sem texto clínico em claro) |
 | `financeiro` | `Transaction`, `Plano`, `cobrancas.py` (links Asaas/MP/Stripe), `webhooks.py` (baixa automática), `pagamentos.py`, BI (`/indicadores/`) |
 | `fiscal` | Recibos PDF, NFS-e, `nfse_api.py` (adaptador DPS/A1), `DocumentoFiscal`, **contábil**: livro caixa / balancete / fluxo de caixa + exportação CSV & impressão |

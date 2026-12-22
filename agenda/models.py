@@ -48,6 +48,14 @@ class SessionPackage(models.Model):
         return None
 
 
+def atualizar_pacotes_vencidos() -> int:
+    """Marca automaticamente como 'vencido' pacotes ativos com validade expirada."""
+    hoje = timezone.localdate()
+    return SessionPackage.objects.filter(
+        status="ativo", validade__isnull=False, validade__lt=hoje
+    ).update(status="vencido")
+
+
 class Appointment(models.Model):
     STATUS_CHOICES = [
         ("agendado", "Agendado"),
@@ -75,6 +83,7 @@ class Appointment(models.Model):
     periodo = DateTimeRangeField("período", null=True, blank=True)
     status = models.CharField("status", max_length=20, choices=STATUS_CHOICES, default="agendado")
     origem = models.CharField("origem", max_length=50, default="manual")
+    is_bloqueio = models.BooleanField("bloqueio de agenda", default=False)
     serie_id = models.CharField(
         "id da série recorrente", max_length=36, blank=True, db_index=True
     )

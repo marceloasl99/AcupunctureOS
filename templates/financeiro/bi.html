@@ -16,6 +16,38 @@
 
 {% include "financeiro/_tabs.html" %}
 
+<div class="card p-3 mb-3">
+  <div class="row g-3 align-items-center">
+    <div class="col-md-5">
+      <div class="small text-muted">🎯 Ponto de equilíbrio (Break-even)</div>
+      <div class="fw-bold">
+        {% if breakeven_sessoes %}
+          {{ breakeven_sessoes }} sessões/mês
+          <span class="text-muted fw-normal small">(fixos R$ {{ fixos_mes|floatformat:2 }} ÷ ticket R$ {{ ticket_medio|floatformat:2 }})</span>
+        {% else %}
+          <span class="text-muted fw-normal small">Cadastre custos fixos mensais e entradas efetivadas para calcular.</span>
+        {% endif %}
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="d-flex justify-content-between small mb-1">
+        <span class="text-muted">Meta mensal ({{ hoje|date:"m/Y" }})</span>
+        <strong>R$ {{ receita_mes_atual|floatformat:2 }}{% if meta_mensal > 0 %} / R$ {{ meta_mensal|floatformat:2 }} ({{ meta_pct }}%){% endif %}</strong>
+      </div>
+      <div class="progress" style="height:8px">
+        <div class="progress-bar bg-success" style="width:{{ meta_pct }}%"></div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <form method="post" class="d-flex gap-1">
+        {% csrf_token %}<input type="hidden" name="acao" value="salvar_meta">
+        <input name="meta_mensal" class="form-control form-control-sm" value="{% if meta_mensal %}{{ meta_mensal|floatformat:2 }}{% endif %}" placeholder="Meta R$">
+        <button class="btn btn-sm btn-outline-primary text-nowrap">Salvar</button>
+      </form>
+    </div>
+  </div>
+</div>
+
 <div class="row g-3 mb-3">
   <div class="col-6 col-md-3">
     <div class="card p-3 h-100">

@@ -351,7 +351,7 @@ def run_backup(incluir_media: bool | None = None) -> BackupRun:
         return run
 
 
-def backup_agendado():
+def backup_agendado(*args, **kwargs):
     """Task django-q: roda o backup (chamada pelo agendamento)."""
     if not backup_ativo():
         logger.info("Backup agendado ignorado: BACKUP_ATIVO != 1")

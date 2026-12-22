@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% load app_filters %}
+{% block body_class %}has-atend-bar{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
   <div>
     <h4 class="mb-0">Atendimento — {{ patient.nome }}</h4>
     <small class="text-muted">
@@ -9,14 +10,26 @@
       {% if appointment %}· Agendamento {{ appointment.inicio|date:"d/m/Y H:i" }} · {{ appointment.get_status_display }}{% else %}· Sem agendamento vinculado{% endif %}
     </small>
   </div>
-  <a href="{% url 'patient_detail' patient.pk %}" class="btn btn-outline-secondary btn-sm">← Ficha do paciente</a>
+  <div class="d-flex gap-2 align-items-center flex-wrap">
+    {# Timer de retenção de agulhas #}
+    <div class="d-inline-flex align-items-center gap-1 border rounded px-2 py-1 bg-white" id="needleTimer">
+      <span class="small fw-semibold">⏱️</span>
+      <span class="font-monospace fw-bold small" id="ntDisplay" style="min-width:44px">20:00</span>
+      <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1 nt-preset" data-min="15" style="font-size:.7rem">15m</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1 nt-preset" data-min="20" style="font-size:.7rem">20m</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1 nt-preset" data-min="30" style="font-size:.7rem">30m</button>
+      <button type="button" class="btn btn-sm btn-success py-0 px-2" id="ntToggle" style="font-size:.72rem">▶</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1" id="ntReset" style="font-size:.72rem" title="Reiniciar">↺</button>
+    </div>
+    <a href="{% url 'patient_detail' patient.pk %}" class="btn btn-outline-secondary btn-sm">← Ficha</a>
+  </div>
 </div>
 
 {% if sessao_aberta %}
-<div class="alert alert-success d-flex justify-content-between align-items-center py-2">
+<div class="alert alert-success d-flex justify-content-between align-items-center py-2 flex-wrap gap-2">
   <span>
     <strong>Atendimento em aberto</strong> — iniciado às {{ sessao_aberta.iniciado_em|time:"H:i" }}.
-    Será encerrado automaticamente após 2h sem atividade nesta tela.
+    Encerra automaticamente após 2h sem atividade nesta tela.
   </span>
   <form method="post" action="{% url 'atendimento_encerrar' sessao_aberta.pk %}"
         onsubmit="return confirm('Encerrar este atendimento sem salvar registro?')">
@@ -43,8 +56,15 @@
 </div>
 {% endif %}
 
+{# Abas mobile (no desktop >=768px todas as colunas ficam visíveis) #}
+<ul class="nav nav-pills d-md-none mb-3 gap-1" id="atendMobTabs">
+  <li class="nav-item flex-fill"><button type="button" class="nav-link active w-100 py-1 small" data-pane="evolucao">📝 Evolução</button></li>
+  <li class="nav-item flex-fill"><button type="button" class="nav-link w-100 py-1 small" data-pane="plano">🤖 Plano IA</button></li>
+  <li class="nav-item flex-fill"><button type="button" class="nav-link w-100 py-1 small" data-pane="insumos">🧵 Insumos</button></li>
+</ul>
+
 <div class="row g-3">
-  <div class="col-md-5">
+  <div class="col-md-5 atend-pane d-none d-md-block" data-pane="plano">
     {% if plano %}
     <div class="card p-3 mb-3 {% if plano.status == 'aprovado' %}border-success{% else %}border-warning{% endif %}">
       <div class="d-flex justify-content-between align-items-center mb-2">
@@ -52,18 +72,18 @@
         <span class="badge bg-{% if plano.status == 'aprovado' %}success{% else %}warning text-dark{% endif %}">{{ plano.get_status_display }}</span>
       </div>
 
-      {% if plano.hipotese %}<div class="mb-2"><strong>Hipóteses (MTC):</strong><br>{{ plano.hipotese }}</div>{% endif %}
-      {% if plano.principio_terapeutico %}<div class="mb-2"><strong>Princípio terapêutico:</strong> {{ plano.principio_terapeutico }}</div>{% endif %}
+      {% if plano.hipotese %}<div class="mb-2 small"><strong>Hipóteses (MTC):</strong><br>{{ plano.hipotese }}</div>{% endif %}
+      {% if plano.principio_terapeutico %}<div class="mb-2 small"><strong>Princípio terapêutico:</strong> {{ plano.principio_terapeutico }}</div>{% endif %}
 
       {% if plano.pontos_sugeridos %}
-      <div class="mb-2">
+      <div class="mb-2 small">
         <strong>Pontos sugeridos:</strong>
         <ul class="mb-1">
           {% for p in plano.pontos_sugeridos %}
           <li>
             {% if p.ponto %}<strong>{{ p.ponto }}</strong>{% endif %}
             {% if p.funcao %}— {{ p.funcao }}{% endif %}
-            {% if p.tecnica %}<span class="text-muted small">({{ p.tecnica }})</span>{% endif %}
+            {% if p.tecnica %}<span class="text-muted">({{ p.tecnica }})</span>{% endif %}
           </li>
           {% endfor %}
         </ul>
@@ -71,7 +91,7 @@
       {% endif %}
 
       {% if plano.objetivos %}
-      <div class="mb-2"><strong>Objetivos:</strong>
+      <div class="mb-2 small"><strong>Objetivos:</strong>
         <ul class="mb-0">{% for o in plano.objetivos %}<li>{{ o }}</li>{% endfor %}</ul>
       </div>
       {% endif %}
@@ -83,42 +103,58 @@
       </div>
       {% endif %}
 
-      {% if plano.texto %}<div class="small text-muted border-top pt-2">{{ plano.texto }}</div>{% endif %}
+      {% if plano.texto %}<div class="small text-muted border-top pt-2">{{ plano.texto|truncatechars:420 }}</div>{% endif %}
 
-      <div class="mt-2">
+      <div class="mt-2 d-flex gap-2 flex-wrap">
         <a href="{% url 'plan_detail' plano.pk %}" class="btn btn-sm btn-outline-secondary">Ver plano completo</a>
         {% if plano.status != 'aprovado' %}
         <form method="post" action="{% url 'plan_approve' plano.pk %}" class="d-inline">{% csrf_token %}
-          <button class="btn btn-sm btn-outline-success">Aprovar este plano</button>
+          <button class="btn btn-sm btn-outline-success">Aprovar</button>
         </form>
         {% endif %}
       </div>
     </div>
     {% else %}
     <div class="card p-3 mb-3">
-      <p class="text-muted mb-2">Nenhum plano de tratamento ainda.</p>
-      <a href="{% url 'plan_generate' patient.pk %}" class="btn btn-sm btn-outline-primary"
-         onclick="event.preventDefault(); fetch(this.href,{method:'POST',headers:{'X-CSRFToken':'{{ csrf_token }}'}}).then(()=>location.reload())">Gerar plano com IA</a>
+      <p class="text-muted mb-2 small">Nenhum plano de tratamento ainda.</p>
+      <form method="post" action="{% url 'plan_generate' patient.pk %}">
+        {% csrf_token %}
+        <button class="btn btn-sm btn-outline-primary">Gerar plano com IA</button>
+      </form>
       <small class="text-muted d-block mt-1">Requer anamnese preenchida.</small>
     </div>
     {% endif %}
 
+    {# Comparador — últimas 3 evoluções #}
     <div class="card p-3">
-      <h6>Últimas evoluções</h6>
-      {% for s in patient.sessoes.all|slice:":3" %}
-      <div class="small border-bottom py-1">
-        <strong>{{ s.data|date:"d/m/Y" }}</strong>
-        {% if s.payload.pontos %}· pontos: {{ s.payload.pontos|join:", " }}{% endif %}
-        {% if s.payload.insumos %}· insumos: {{ s.payload.insumos|length }} item(ns){% endif %}
-        {% if s.seguiu_plano == False %}<span class="badge bg-warning text-dark">desviou</span>{% endif %}
+      <h6 class="mb-2">🔄 Comparador — últimas sessões</h6>
+      {% for s in ultimas_sessoes %}
+      <div class="small border-bottom py-2">
+        <div class="d-flex justify-content-between align-items-center">
+          <strong>{{ s.data|date:"d/m/Y" }}</strong>
+          {% if s.eva_dor is not None %}
+          <span class="badge bg-{% if s.eva_dor >= 7 %}danger{% elif s.eva_dor >= 4 %}warning text-dark{% else %}success{% endif %}">EVA {{ s.eva_dor }}</span>
+          {% endif %}
+        </div>
+        {% if s.payload.pontos %}<div><strong>Pontos:</strong> {{ s.payload.pontos|join:", " }}</div>{% endif %}
+        {% if s.payload.tecnicas %}<div class="text-muted"><strong>Técnicas:</strong> {{ s.payload.tecnicas|join:", " }}</div>{% endif %}
+        {% if s.payload.mtc.lingua_corpo or s.payload.mtc.pulso %}
+        <div class="text-muted">
+          {% if s.payload.mtc.lingua_corpo %}<strong>Língua:</strong> {{ s.payload.mtc.lingua_corpo|join:", " }}{% endif %}
+          {% if s.payload.mtc.pulso %} · <strong>Pulso:</strong> {{ s.payload.mtc.pulso|join:", " }}{% endif %}
+        </div>
+        {% endif %}
+        {% if s.payload.subjetivo %}<div class="text-muted fst-italic">{{ s.payload.subjetivo|truncatechars:140 }}</div>{% endif %}
       </div>
       {% empty %}
-      <p class="text-muted small mb-0">Nenhuma sessão registrada.</p>
+      <p class="text-muted small mb-0">Nenhuma sessão anterior registrada.</p>
       {% endfor %}
     </div>
   </div>
 
-  <div class="col-md-7">
+  <div class="col-md-7 atend-pane" data-pane="evolucao">
+    {% url 'transcrever_audio_rapido' as trans_url %}
+    {% include "prontuario/_gravador_audio.html" with grav_id="gravAtend" grav_url=trans_url grav_modo="atendimento" grav_target="#subjetivo" grav_badge="insere no subjetivo" %}
     {% include "prontuario/_notas_rapidas.html" with box_id="nrAtendimento" modo="local" local_key=draft_key append_selector="#subjetivo" collapsed="1" titulo="Notas rápidas — fala do paciente nesta sessão" %}
 
     <div class="alert alert-warning py-2 small d-none" id="avisoRascunho">
@@ -132,34 +168,62 @@
         {% csrf_token %}
 
         <div class="mb-3">
-          <label class="form-label fw-semibold">Como o tratamento foi conduzido? *</label>
+          <label class="form-label fw-semibold small">Como o tratamento foi conduzido? *</label>
           {% for chave, label in decisoes.items %}
           <div class="form-check">
             <input class="form-check-input" type="radio" name="decisao" id="dec_{{ chave }}"
                    value="{{ chave }}" {% if forloop.first %}checked{% endif %}>
-            <label class="form-check-label" for="dec_{{ chave }}">{{ label }}</label>
+            <label class="form-check-label small" for="dec_{{ chave }}">{{ label }}</label>
           </div>
           {% endfor %}
-          <div class="form-text">Se desviar ou improvisar, a justificativa é obrigatória.</div>
         </div>
 
         <div class="mb-3">
-          <label class="form-label">Justificativa do desvio (se não seguiu exatamente o plano)</label>
-          <textarea name="justificativa_desvio" rows="2" class="form-control"
-                    placeholder="Ex.: paciente relatou piora no sono; optei por trocar LV3 por PC6 e adicionar moxa"></textarea>
+          <label class="form-label small">Justificativa do desvio (obrigatória se ajustar/improvisar)</label>
+          <textarea name="justificativa_desvio" rows="2" class="form-control form-control-sm"
+                    placeholder="Ex.: paciente relatou piora no sono; troquei LV3 por PC6 e adicionei moxa"></textarea>
         </div>
 
-        <hr>
-        <h6 class="mb-3">Evolução da sessão</h6>
+        <hr class="my-2">
+
+        {# Chips MTC — Língua & Pulso #}
+        <div class="mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label class="form-label small fw-semibold mb-0">👅 Língua & Pulso (MTC)</label>
+            <button type="button" class="btn btn-sm btn-link p-0 small" data-bs-toggle="collapse" data-bs-target="#mtcChipsWrap">mostrar/ocultar</button>
+          </div>
+          <div class="collapse show border rounded p-2" id="mtcChipsWrap">
+            <div class="small text-muted mb-1">Corpo da língua:</div>
+            <div class="d-flex flex-wrap gap-1 mb-2">
+              {% for opt in mtc_lingua_corpo %}
+              <label class="mtc-chip"><input type="checkbox" name="mtc_lingua_corpo" value="{{ opt }}" class="d-none">{{ opt }}</label>
+              {% endfor %}
+            </div>
+            <div class="small text-muted mb-1">Saburra:</div>
+            <div class="d-flex flex-wrap gap-1 mb-2">
+              {% for opt in mtc_lingua_saburra %}
+              <label class="mtc-chip"><input type="checkbox" name="mtc_lingua_saburra" value="{{ opt }}" class="d-none">{{ opt }}</label>
+              {% endfor %}
+            </div>
+            <div class="small text-muted mb-1">Pulso:</div>
+            <div class="d-flex flex-wrap gap-1">
+              {% for opt in mtc_pulso %}
+              <label class="mtc-chip"><input type="checkbox" name="mtc_pulso" value="{{ opt }}" class="d-none">{{ opt }}</label>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+
+        <h6 class="mb-2">Evolução da sessão</h6>
 
         <div class="row g-2">
           <div class="col-md-6 mb-2">
             <label class="form-label small">Subjetivo (relato do paciente)</label>
-            <textarea name="subjetivo" id="subjetivo" rows="2" class="form-control form-control-sm"></textarea>
+            <textarea name="subjetivo" id="subjetivo" rows="3" class="form-control form-control-sm"></textarea>
           </div>
           <div class="col-md-6 mb-2">
             <label class="form-label small">Objetivo (observações)</label>
-            <textarea name="objetivo" rows="2" class="form-control form-control-sm"></textarea>
+            <textarea name="objetivo" rows="3" class="form-control form-control-sm"></textarea>
           </div>
           <div class="col-md-6 mb-2">
             <label class="form-label small">Avaliação</label>
@@ -171,45 +235,64 @@
           </div>
         </div>
 
+        {# Atalhos de protocolo & repetir última sessão #}
+        <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+          {% if protocolos_ativos %}
+          <select id="selProtocolo" class="form-select form-select-sm" style="max-width:260px">
+            <option value="">📚 Aplicar protocolo salvo…</option>
+            {% for pr in protocolos_ativos %}
+            <option value="{{ pr.pk }}" data-pontos="{{ pr.pontos }}" data-tecnicas="{{ pr.tecnicas }}">{{ pr.nome }}</option>
+            {% endfor %}
+          </select>
+          {% endif %}
+          {% if ultimos_pontos %}
+          <button type="button" id="btnRepetirUltima" class="btn btn-sm btn-outline-secondary"
+                  data-pontos="{{ ultimos_pontos }}" data-tecnicas="{{ ultimas_tecnicas }}">
+            ↺ Repetir última sessão
+          </button>
+          {% endif %}
+          <a href="{% url 'protocolo_list' %}" target="_blank" class="small text-muted">gerenciar protocolos</a>
+        </div>
+
         <div class="row g-2">
           <div class="col-md-4 mb-2">
             <label class="form-label small">Pontos aplicados</label>
-            <input type="text" name="pontos" class="form-control form-control-sm"
+            <input type="text" name="pontos" id="id_pontos" class="form-control form-control-sm"
                    value="{{ pontos_sugeridos|join:', ' }}"
                    placeholder="Ex: IG4, E36, BP6">
-            <div class="form-text">Vem preenchido com a sugestão — edite com o que foi realmente feito.</div>
           </div>
           <div class="col-md-4 mb-2">
             <label class="form-label small">Técnicas utilizadas</label>
-            <input type="text" name="tecnicas" class="form-control form-control-sm"
+            <input type="text" name="tecnicas" id="id_tecnicas" class="form-control form-control-sm"
                    placeholder="Ex: moxa, ventosa, auriculoterapia">
           </div>
           <div class="col-md-4 mb-2">
             <label class="form-label small">EVA — dor agora (0–10)</label>
             <input type="number" name="eva_dor" class="form-control form-control-sm"
-                   min="0" max="10" placeholder="Ex: 6">
-            <div class="form-text">Escala de dor relatada pelo paciente. Vazio = não informado.</div>
+                   min="0" max="10" placeholder="0–10">
           </div>
         </div>
         {% include "prontuario/_mapa_pontos.html" %}
 
-        <button class="btn btn-primary mt-2">
-          {% if sessao_aberta %}Salvar e encerrar atendimento{% else %}Salvar atendimento{% endif %}
-        </button>
-        <button type="button" class="btn btn-success mt-2" data-bs-toggle="modal" data-bs-target="#modalCobranca">
-          💰 Finalizar atendimento
-        </button>
-        <a href="{% url 'patient_detail' patient.pk %}" class="btn btn-outline-secondary mt-2">Cancelar</a>
+        <div class="d-none d-md-flex gap-2 mt-3">
+          <button class="btn btn-primary">
+            {% if sessao_aberta %}Salvar e encerrar atendimento{% else %}Salvar atendimento{% endif %}
+          </button>
+          <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#modalCobranca">
+            💰 Finalizar atendimento
+          </button>
+          <a href="{% url 'patient_detail' patient.pk %}" class="btn btn-outline-secondary">Cancelar</a>
+        </div>
       </form>
     </div>
   </div>
 </div>
 
-{# Insumos — largura total, fora do grid; inputs vinculadas ao formAtendimento #}
-<div class="card p-3 mt-3">
+{# Insumos — largura total no desktop; aba própria no mobile #}
+<div class="card p-3 mt-3 atend-pane d-none d-md-block" data-pane="insumos">
   <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
     <h6 class="mb-0">🧵 Insumos utilizados</h6>
-    <span class="text-muted small">Marque o que foi usado — quantidade inteira, já vem com o uso médio por sessão</span>
+    <span class="text-muted small">Marque o que foi usado — quantidade em usos</span>
   </div>
   {% for grupo in insumos_grupos %}
   <div class="text-muted small fw-semibold text-uppercase mt-2 mb-1" style="letter-spacing:.04em">{{ grupo.categoria }}</div>
@@ -219,7 +302,7 @@
       <div class="border rounded p-2 h-100">
         <div class="form-check mb-1">
           <input class="form-check-input" type="checkbox" name="insumo_{{ m.pk }}" id="ins_{{ m.pk }}" form="formAtendimento">
-          <label class="form-check-label small" for="ins_{{ m.pk }}">{{ m.nome}}
+          <label class="form-check-label small" for="ins_{{ m.pk }}">{{ m.nome }}
             <span class="text-muted">— {{ m.qtd_por_uso }} {{ m.get_unidade_display }}/uso</span></label>
         </div>
         <div class="input-group input-group-sm" style="max-width:170px">
@@ -236,7 +319,7 @@
     {% endfor %}
   </div>
   {% empty %}
-  <div class="col-12 text-muted small">Nenhum insumo configurado para o atendimento — ajuste em Ajustes → Preferências.</div>
+  <div class="text-muted small">Nenhum insumo configurado para o atendimento — ajuste em Ajustes → Preferências.</div>
   {% endfor %}
   <input type="text" name="insumos_outros" form="formAtendimento"
          class="form-control form-control-sm mt-2" style="max-width:480px"
@@ -244,33 +327,38 @@
   <div class="form-text mt-1">Ao salvar, os itens marcados <strong>baixam do estoque</strong> automaticamente e ficam gravados na evolução da sessão.</div>
 </div>
 
+{# Barra fixa de ação no mobile #}
+<div class="mob-atend-bar d-md-none">
+  <button type="submit" form="formAtendimento" class="btn btn-primary btn-sm flex-fill">Salvar</button>
+  <button type="button" class="btn btn-success btn-sm flex-fill" data-bs-toggle="modal" data-bs-target="#modalCobranca">💰 Finalizar</button>
+</div>
+
 {# Modal — dados financeiros ao finalizar o atendimento #}
 <div class="modal fade" id="modalCobranca" tabindex="-1">
-  <div class="modal-dialog">
+  <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
-      <div class="modal-header">
+      <div class="modal-header py-2">
         <h6 class="modal-title">💰 Finalizar atendimento — dados financeiros</h6>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body">
-        <p class="small text-muted mb-2">Como esta sessão foi cobrada? As informações clínicas já estão
-          no formulário — confirme para salvar tudo junto.</p>
+        <p class="small text-muted mb-2">Como esta sessão foi cobrada? As informações clínicas já estão no formulário — confirme para salvar tudo junto.</p>
         <div class="mb-2">
           {% for val, lbl in cobr_tipos %}
           <div class="form-check">
             <input class="form-check-input cobr-tipo" type="radio" name="cobr_tipo" id="ct_{{ val }}"
                    value="{{ val }}" form="formAtendimento" {% if val == 'pendente' %}checked{% endif %}>
-            <label class="form-check-label" for="ct_{{ val }}">{{ lbl }}</label>
+            <label class="form-check-label small" for="ct_{{ val }}">{{ lbl }}</label>
           </div>
           {% endfor %}
         </div>
 
-        <div id="cobrAvulsa" class="border rounded p-2 d-none">
+        <div id="cobrAvulsa" class="border rounded p-2 d-none cobr-sec">
           <div class="row g-2">
             <div class="col-6">
               <label class="form-label small mb-0">Valor (R$) *</label>
               <input type="text" name="cobr_valor" form="formAtendimento" class="form-control form-control-sm"
-                     inputmode="decimal" placeholder="{{ valor_sessao }}">
+                     inputmode="decimal" placeholder="{{ valor_sessao }}" value="{{ valor_sessao }}">
             </div>
             <div class="col-6">
               <label class="form-label small mb-0">Recebimento</label>
@@ -288,13 +376,13 @@
           </div>
         </div>
 
-        <div id="cobrPacote" class="border rounded p-2 d-none">
+        <div id="cobrPacote" class="border rounded p-2 d-none cobr-sec">
           {% if pacotes_disponiveis %}
           <label class="form-label small mb-1">Qual pacote consumir? (baixa 1 sessão)</label>
           <select name="cobr_pacote" form="formAtendimento" class="form-select form-select-sm">
             {% for pac in pacotes_disponiveis %}
             <option value="{{ pac.pk }}" {% if pac.pk == pacote_appt_id %}selected{% endif %}>
-              {{ pac.total_sessoes }}x — restam {{ pac.sessoes_restantes }}{% if pac.valor_total %} · R$ {{ pac.valor_total }}{% endif %}
+              {{ pac.total_sessoes }}x — restam {{ pac.sessoes_restantes }}{% if pac.valor_total %} · R$ {{ pac.valor_total|floatformat:2 }}{% endif %}
             </option>
             {% endfor %}
           </select>
@@ -303,7 +391,7 @@
           {% endif %}
         </div>
 
-        <div id="cobrConvenio" class="border rounded p-2 d-none">
+        <div id="cobrConvenio" class="border rounded p-2 d-none cobr-sec">
           <div class="row g-2">
             <div class="col-12">
               <label class="form-label small mb-0">Qual convênio/plano? *</label>
@@ -325,19 +413,16 @@
           </div>
         </div>
 
-        <div id="cobrCortesia" class="border rounded p-2 d-none">
+        <div id="cobrCortesia" class="border rounded p-2 d-none cobr-sec">
           <p class="small text-muted mb-0">Sessão cortesia — nenhuma cobrança será lançada.</p>
         </div>
-        <div id="cobrPendente" class="border rounded p-2">
-          <p class="small text-muted mb-0">Fica <strong>pendente</strong> — você pode completar depois na
-            ficha do paciente ou no Financeiro.</p>
+        <div id="cobrPendente" class="border rounded p-2 cobr-sec">
+          <p class="small text-muted mb-0">Fica <strong>pendente</strong> — você pode completar depois na ficha do paciente ou no Financeiro.</p>
         </div>
       </div>
-      <div class="modal-footer">
+      <div class="modal-footer py-2">
         <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Voltar</button>
-        <button type="submit" form="formAtendimento" name="finalizar" value="1" class="btn btn-success btn-sm">
-          Confirmar e finalizar
-        </button>
+        <button type="submit" form="formAtendimento" name="finalizar" value="1" class="btn btn-success btn-sm">Confirmar e finalizar</button>
       </div>
     </div>
   </div>
@@ -346,7 +431,116 @@
 
 {% block extra_js %}
 <script>
-// alterna seções do modal de cobrança conforme o tipo escolhido
+// Abas mobile
+(function () {
+  var btns = document.querySelectorAll('#atendMobTabs button');
+  if (!btns.length) return;
+  btns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var alvo = b.dataset.pane;
+      btns.forEach(function (x) { x.classList.toggle('active', x === b); });
+      document.querySelectorAll('.atend-pane').forEach(function (p) {
+        if (p.dataset.pane === alvo) {
+          p.classList.remove('d-none');
+        } else {
+          p.classList.add('d-none');
+        }
+      });
+    });
+  });
+})();
+
+// Timer de retenção de agulhas (Web Audio API beep suave, sem arquivo externo)
+(function () {
+  var disp = document.getElementById('ntDisplay');
+  var btnToggle = document.getElementById('ntToggle');
+  var btnReset = document.getElementById('ntReset');
+  var box = document.getElementById('needleTimer');
+  if (!disp || !btnToggle) return;
+  var baseSec = 20 * 60, left = baseSec, iv = null;
+
+  function fmt(s) {
+    var m = Math.floor(s / 60), r = s % 60;
+    return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+  }
+  function beep() {
+    try {
+      var ctx = new (window.AudioContext || window.webkitAudioContext)();
+      var osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = 'sine'; osc.frequency.value = 660;
+      gain.gain.value = 0.08;
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(); setTimeout(function () { osc.stop(); ctx.close(); }, 600);
+    } catch (e) {}
+  }
+  function draw() { disp.textContent = fmt(left); }
+  function stop() {
+    if (iv) { clearInterval(iv); iv = null; }
+    btnToggle.textContent = '▶';
+  }
+  document.querySelectorAll('.nt-preset').forEach(function (b) {
+    b.addEventListener('click', function () {
+      stop();
+      baseSec = parseInt(b.dataset.min, 10) * 60;
+      left = baseSec;
+      box.classList.remove('border-danger', 'bg-danger-subtle');
+      draw();
+    });
+  });
+  btnToggle.addEventListener('click', function () {
+    if (iv) { stop(); return; }
+    box.classList.remove('border-danger', 'bg-danger-subtle');
+    btnToggle.textContent = '⏸';
+    iv = setInterval(function () {
+      left -= 1;
+      draw();
+      if (left <= 0) {
+        stop();
+        left = 0;
+        draw();
+        box.classList.add('border-danger', 'bg-danger-subtle');
+        beep();
+      }
+    }, 1000);
+  });
+  btnReset.addEventListener('click', function () {
+    stop();
+    left = baseSec;
+    box.classList.remove('border-danger', 'bg-danger-subtle');
+    draw();
+  });
+})();
+
+// Chips MTC (Língua & Pulso)
+document.querySelectorAll('.mtc-chip input[type=checkbox]').forEach(function (cb) {
+  cb.addEventListener('change', function () {
+    cb.closest('.mtc-chip').classList.toggle('on', cb.checked);
+  });
+});
+
+// Aplicar protocolo salvo / repetir última sessão
+(function () {
+  var sel = document.getElementById('selProtocolo');
+  var inpPt = document.getElementById('id_pontos');
+  var inpTec = document.getElementById('id_tecnicas');
+  if (sel) {
+    sel.addEventListener('change', function () {
+      var op = sel.options[sel.selectedIndex];
+      if (!op || !op.dataset.pontos) return;
+      if (inpPt) inpPt.value = op.dataset.pontos;
+      if (inpTec && op.dataset.tecnicas) inpTec.value = op.dataset.tecnicas;
+    });
+  }
+  var btnRep = document.getElementById('btnRepetirUltima');
+  if (btnRep) {
+    btnRep.addEventListener('click', function () {
+      if (inpPt && btnRep.dataset.pontos) inpPt.value = btnRep.dataset.pontos;
+      if (inpTec && btnRep.dataset.tecnicas) inpTec.value = btnRep.dataset.tecnicas;
+    });
+  }
+})();
+
+// Modal de cobrança: alterna seções E desabilita inputs ocultos (evita conflito de name="cobr_valor")
 (function () {
   var map = {avulsa:'cobrAvulsa', pacote:'cobrPacote', convenio:'cobrConvenio', cortesia:'cobrCortesia', pendente:'cobrPendente'};
   function sync() {
@@ -354,7 +548,12 @@
     var v = sel ? sel.value : 'pendente';
     Object.keys(map).forEach(function (k) {
       var el = document.getElementById(map[k]);
-      if (el) el.classList.toggle('d-none', k !== v);
+      if (!el) return;
+      var ativo = (k === v);
+      el.classList.toggle('d-none', !ativo);
+      el.querySelectorAll('input, select, textarea').forEach(function (f) {
+        f.disabled = !ativo;
+      });
     });
   }
   document.querySelectorAll('.cobr-tipo').forEach(function (r) {
@@ -363,7 +562,7 @@
   sync();
 })();
 
-// steppers −/+ das quantidades de insumos (unidades inteiras)
+// Steppers −/+ das quantidades de insumos
 document.querySelectorAll('.btn-step').forEach(function (btn) {
   btn.addEventListener('click', function () {
     var inp = document.getElementById(btn.dataset.alvo);
@@ -376,8 +575,9 @@ document.querySelectorAll('.btn-step').forEach(function (btn) {
     inp.dispatchEvent(new Event('input', {bubbles: true}));
   });
 });
+
 {% if sessao_aberta %}
-// heartbeat: mantém o atendimento aberto enquanto a tela estiver visível
+// Heartbeat: mantém o atendimento aberto enquanto a tela estiver visível
 (function () {
   var url = "{% url 'atendimento_ping' sessao_aberta.pk %}";
   var token = "{{ csrf_token }}";
@@ -387,16 +587,18 @@ document.querySelectorAll('.btn-step').forEach(function (btn) {
   }, 60000);
 })();
 {% endif %}
+
+// Rascunho local (autosave 15s + pagehide)
 (function () {
   var form = document.getElementById('formAtendimento');
   if (!form) return;
   var KEY = 'draft_atend_{{ patient.pk }}_{{ appointment.pk|default:"sem" }}';
-  var campos = form.querySelectorAll('textarea[name], input[name]:not([type=hidden]), select[name], input[type=radio][name]');
   var aviso = document.getElementById('avisoRascunho');
 
   function coletar() {
     var d = {};
-    form.querySelectorAll('textarea[name], input[name]:not([type=hidden]), select[name]').forEach(function (el) {
+    form.querySelectorAll('textarea[name], input[name]:not([type=hidden]):not([type=checkbox]):not([type=radio]), select[name]').forEach(function (el) {
+      if (el.disabled) return;
       d[el.name] = el.value;
     });
     var dec = form.querySelector('input[name=decisao]:checked');
@@ -409,33 +611,27 @@ document.querySelectorAll('.btn-step').forEach(function (btn) {
       var raw = localStorage.getItem(KEY);
       if (!raw) return;
       var d = JSON.parse(raw);
-      var algumVazio = true;
+      var algum = false;
       Object.keys(d).forEach(function (k) {
         if (k === 'decisao') return;
         var el = form.querySelector('[name="' + k + '"]');
-        if (el && d[k]) { el.value = d[k]; algumVazio = false; }
+        if (el && !el.disabled && d[k]) { el.value = d[k]; algum = true; }
       });
       if (d.decisao) {
         var r = form.querySelector('input[name=decisao][value="' + d.decisao + '"]');
         if (r) r.checked = true;
       }
-      if (!algumVazio || d.decisao) {
-        aviso.classList.remove('d-none');
-      }
+      if (algum) aviso.classList.remove('d-none');
     } catch (e) {}
   }
 
   function limpar() { try { localStorage.removeItem(KEY); } catch (e) {} }
-
   restaurar();
 
   document.getElementById('btnDescartarRascunho').addEventListener('click', function () {
-    limpar();
-    form.reset();
-    aviso.classList.add('d-none');
+    limpar(); form.reset(); aviso.classList.add('d-none');
   });
 
-  // autosave do formulário inteiro a cada 15s
   setInterval(function () {
     var d = coletar();
     var vazio = Object.keys(d).every(function (k) { return !d[k]; });
@@ -448,13 +644,11 @@ document.querySelectorAll('.btn-step').forEach(function (btn) {
   form.addEventListener('submit', function () {
     var dec = form.querySelector('input[name=decisao]:checked');
     var just = form.querySelector('textarea[name=justificativa_desvio]');
-    // se o servidor vai rejeitar (desvio sem justificativa), mantém o rascunho
     if (dec && dec.value !== 'seguir' && just && !just.value.trim()) return;
     limpar();
   });
   window.addEventListener('pagehide', function () {
-    var d = coletar();
-    try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {}
+    try { localStorage.setItem(KEY, JSON.stringify(coletar())); } catch (e) {}
   });
 })();
 </script>

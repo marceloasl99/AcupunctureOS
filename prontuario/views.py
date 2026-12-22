@@ -337,6 +337,107 @@ def plan_approve(request, pk):
 
 
 @login_required
+def session_declaracao_pdf(request, pk):
+    """Declaração de comparecimento à sessão em PDF."""
+    from django.http import HttpResponse
+
+    from .documentos_pdf import gerar_declaracao_pdf
+
+    note = get_object_or_404(
+        SessionNote.objects.select_related("patient", "appointment"), pk=pk
+    )
+    pdf_bytes = gerar_declaracao_pdf(note)
+    resp = HttpResponse(pdf_bytes, content_type="application/pdf")
+    resp["Content-Disposition"] = f'inline; filename="declaracao-{note.patient.codigo}-{note.data:%Y%m%d}.pdf"'
+    return resp
+
+
+@login_required
+def patient_prontuario_pdf(request, patient_pk):
+    """Prontuário completo consolidado do paciente em PDF."""
+    from django.http import HttpResponse
+
+    from .documentos_pdf import gerar_prontuario_completo_pdf
+
+    patient = get_object_or_404(Patient, pk=patient_pk)
+    pdf_bytes = gerar_prontuario_completo_pdf(patient)
+    resp = HttpResponse(pdf_bytes, content_type="application/pdf")
+    resp["Content-Disposition"] = f'inline; filename="prontuario-{patient.codigo}.pdf"'
+    return resp
+
+
+@login_required
+def transcrever_audio_rapido(request):
+    """Transcreve áudio enviado no atendimento (gravação direta ou upload)."""
+    if request.method != "POST":
+        return JsonResponse({"ok": False, "erro": "Método inválido."}, status=405)
+    arq = request.FILES.get("audio")
+    if not arq:
+        return JsonResponse({"ok": False, "erro": "Nenhum arquivo de áudio recebido."}, status=400)
+    if arq.size > 15 * 1024 * 1024:
+        return JsonResponse({"ok": False, "erro": "Áudio acima de 15 MB."}, status=400)
+
+    from ia.providers import AIProviderError, get_transcription_provider
+
+    transcriber = get_transcription_provider()
+    if transcriber is None:
+        return JsonResponse(
+            {
+                "ok": False,
+                "erro": "Nenhum serviço de transcrição configurado — ajuste em Ajustes → Transcrição ou digite o texto manualmente.",
+            },
+            status=400,
+        )
+    try:
+        raw = arq.read()
+        texto = transcriber.transcrever_audio(
+            raw, arq.name or "audio.webm", arq.content_type or "audio/webm"
+        )
+        return JsonResponse({"ok": True, "texto": texto})
+    except AIProviderError as e:
+        return JsonResponse({"ok": False, "erro": str(e)}, status=400)
+    except Exception as e:
+        return JsonResponse({"ok": False, "erro": f"Falha na transcrição: {e}"}, status=500)
+
+
+@login_required
+def protocolo_list(request):
+    """Biblioteca pessoal de protocolos / combinações de pontos (MTC)."""
+    from .models import Protocolo
+
+    if request.method == "POST":
+        acao = request.POST.get("acao", "salvar")
+        if acao == "excluir":
+            Protocolo.objects.filter(pk=request.POST.get("pk")).delete()
+            messages.success(request, "Protocolo removido.")
+            return redirect("protocolo_list")
+        nome = (request.POST.get("nome") or "").strip()
+        pontos = (request.POST.get("pontos") or "").strip()
+        if not nome or not pontos:
+            messages.error(request, "Informe nome e pontos do protocolo.")
+            return redirect("protocolo_list")
+        pk = request.POST.get("pk") if acao == "editar" else None
+        defaults = {
+            "nome": nome,
+            "indicacao": (request.POST.get("indicacao") or "").strip(),
+            "pontos": pontos,
+            "tecnicas": (request.POST.get("tecnicas") or "").strip(),
+            "observacoes": (request.POST.get("observacoes") or "").strip(),
+            "ativo": request.POST.get("ativo") == "1",
+        }
+        if pk:
+            Protocolo.objects.filter(pk=pk).update(**defaults)
+            messages.success(request, "Protocolo atualizado.")
+        else:
+            Protocolo.objects.create(**defaults)
+            messages.success(request, f"Protocolo '{nome}' criado.")
+        return redirect("protocolo_list")
+
+    protocolos = Protocolo.objects.all()
+    return render(request, "prontuario/protocolos.html", {"protocolos": protocolos})
+
+
+@login_required
 def session_orientacoes_pdf(request, pk):
     """Gera e baixa o PDF de orientações pós-sessão para o paciente."""
     from django.http import HttpResponse
@@ -355,8 +456,14 @@ def session_orientacoes_pdf(request, pk):
 @login_required
 def pre_anamnese_gerar(request, patient_pk):
     """Gera link temporário assinado (24h) de pré-anamnese para um paciente."""
+    from core.models import Setting
     from .pre_anamnese import gerar_token
 
+    if Setting.get("PRE_ANAMNESE_ATIVA", "0") != "1":
+        return JsonResponse(
+            {"ok": False, "erro": "Pré-anamnese externa desativada (uso 100% interno)."},
+            status=403,
+        )
     patient = get_object_or_404(Patient, pk=patient_pk)
     token = gerar_token(patient.pk)
     url = request.build_absolute_uri(reverse("pre_anamnese_form", args=[token]))
@@ -364,10 +471,15 @@ def pre_anamnese_gerar(request, patient_pk):
 
 
 def pre_anamnese_form(request, token):
-    """Formulário de pré-anamnese via link temporário assinado (sem login)."""
-    from pacientes.models import Consent
+    """Formulário de pré-anamnese via link temporário assinado (desativado por padrão)."""
+    from django.http import Http404
 
+    from core.models import Setting
+    from pacientes.models import Consent
     from .pre_anamnese import validar_token
+
+    if Setting.get("PRE_ANAMNESE_ATIVA", "0") != "1":
+        raise Http404("Pré-anamnese externa desativada.")
 
     pid, motivo = validar_token(token)
     if not pid:
@@ -463,6 +575,7 @@ def atendimento_iniciar(request):
     proximos = (
         Appointment.objects.filter(
             status__in=Appointment.STATUS_ATIVOS,
+            is_bloqueio=False,
             fim__gte=agora - datetime.timedelta(hours=2),
         )
         .select_related("patient")
@@ -640,6 +753,11 @@ def atendimento(request, patient_pk):
                     eva = max(0, min(10, int(eva_raw)))
                 except ValueError:
                     eva = None
+            mtc = {
+                "lingua_corpo": [x.strip() for x in request.POST.getlist("mtc_lingua_corpo") if x.strip()],
+                "lingua_saburra": [x.strip() for x in request.POST.getlist("mtc_lingua_saburra") if x.strip()],
+                "pulso": [x.strip() for x in request.POST.getlist("mtc_pulso") if x.strip()],
+            }
             payload = {
                 "subjetivo": request.POST.get("subjetivo", "").strip(),
                 "objetivo": request.POST.get("objetivo", "").strip(),
@@ -649,6 +767,7 @@ def atendimento(request, patient_pk):
                 "tecnicas": tecnicas,
                 "insumos": insumos,
                 "decisao": decisao,
+                "mtc": mtc,
             }
             # dados financeiros (modal "Finalizar atendimento")
             finalizar = request.POST.get("finalizar") == "1"
@@ -757,6 +876,13 @@ def atendimento(request, patient_pk):
         m.qtd_padrao = str(usos_padrao) if usos_padrao > 0 else "1"
         insumos_grupos[-1]["materiais"].append(m)
 
+    from .models import Protocolo
+
+    ultimas_sessoes = list(patient.sessoes.order_by("-data", "-criado_em")[:3])
+    ultima_sessao = ultimas_sessoes[0] if ultimas_sessoes else None
+    ultimos_pontos = ", ".join((ultima_sessao.payload or {}).get("pontos", [])) if ultima_sessao else ""
+    ultimas_tecnicas = ", ".join((ultima_sessao.payload or {}).get("tecnicas", [])) if ultima_sessao else ""
+
     return render(
         request,
         "prontuario/atendimento.html",
@@ -770,6 +896,13 @@ def atendimento(request, patient_pk):
             "sessao_aberta": sessao_aberta,
             "outro_aberto": outro_aberto,
             "insumos_grupos": insumos_grupos,
+            "protocolos_ativos": list(Protocolo.objects.filter(ativo=True)),
+            "ultimas_sessoes": ultimas_sessoes,
+            "ultimos_pontos": ultimos_pontos,
+            "ultimas_tecnicas": ultimas_tecnicas,
+            "mtc_lingua_corpo": ["Pálida", "Rosada", "Vermelha", "Bordas/ponta vermelhas", "Púrpura", "Edemaciada", "Marcas dentárias", "Fissurada"],
+            "mtc_lingua_saburra": ["Fina branca", "Espessa branca", "Amarela fina", "Amarela espessa", "Pegajosa/gordurosa", "Ausente/descascada"],
+            "mtc_pulso": ["Corda (tenso)", "Escorregadio", "Fino", "Fraco/vazio", "Profundo", "Superficial", "Rápido", "Lento", "Irregular"],
             "pacotes_disponiveis": list(
                 patient.pacotes.filter(status="ativo").order_by("-criado_em")
             ),

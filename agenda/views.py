@@ -48,13 +48,22 @@ class AppointmentForm(forms.ModelForm):
             "observacoes",
         ]
         widgets = {
-            "inicio": forms.DateTimeInput(attrs={"type": "datetime-local"}),
-            "fim": forms.DateTimeInput(attrs={"type": "datetime-local"}),
-            "observacoes": forms.Textarea(attrs={"rows": 2}),
+            "inicio": forms.DateTimeInput(
+                format="%Y-%m-%dT%H:%M",
+                attrs={"type": "datetime-local", "class": "form-control form-control-sm"},
+            ),
+            "fim": forms.DateTimeInput(
+                format="%Y-%m-%dT%H:%M",
+                attrs={"type": "datetime-local", "class": "form-control form-control-sm"},
+            ),
+            "observacoes": forms.Textarea(attrs={"rows": 2, "class": "form-control form-control-sm"}),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        fmts = ["%Y-%m-%dT%H:%M", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M"]
+        self.fields["inicio"].input_formats = fmts
+        self.fields["fim"].input_formats = fmts
         if self.instance.pk:
             # recorrência só na criação; edição é unitária
             self.fields.pop("repetir_semanas", None)
@@ -87,6 +96,11 @@ class AppointmentForm(forms.ModelForm):
         self.fields["pacote"].queryset = pacote_qs.distinct()
         self.fields["pacote"].required = False
         self.fields["pacote"].empty_label = "— avulsa / sem pacote —"
+        for field in self.fields.values():
+            if isinstance(field.widget, forms.Select):
+                field.widget.attrs.setdefault("class", "form-select form-select-sm")
+            else:
+                field.widget.attrs.setdefault("class", "form-control form-control-sm")
 
     def clean(self):
         cleaned = super().clean()
@@ -160,7 +174,7 @@ def _bloco(a, hora_ini, hora_fim):
         "height": int(round(height)),
         "hora": ini.strftime("%H:%M"),
         "duracao": round((fim_min - ini_min) / 60, 1),
-        "cor": STATUS_CORES.get(a.status, "#3b82f6"),
+        "cor": "#475569" if a.is_bloqueio else STATUS_CORES.get(a.status, "#3b82f6"),
         "hoje": timezone.localtime(a.inicio).date() == timezone.localdate(),
     }
 
@@ -320,6 +334,19 @@ def _resumo_paciente(patient):
         .first()
     )
     pacote_ativo = patient.pacotes.filter(status="ativo").order_by("-criado_em").first()
+    pacotes_ativos = [
+        {
+            "id": pac.pk,
+            "label": f"Pacote {pac.total_sessoes}x ({pac.sessoes_restantes} restante(s))",
+        }
+        for pac in patient.pacotes.filter(status="ativo").order_by("-criado_em")
+    ]
+    ultimo_valor = (
+        Appointment.objects.filter(patient=patient, valor__gt=0)
+        .order_by("-inicio")
+        .values_list("valor", flat=True)
+        .first()
+    )
 
     if p.previsto_total > 0:
         pagamento = {"status": "pendente", "texto": f"A receber R$ {p.previsto_total}", "valor": float(p.previsto_total)}
@@ -346,6 +373,8 @@ def _resumo_paciente(patient):
             else None
         ),
         "pagamento": pagamento,
+        "pacotes_ativos": pacotes_ativos,
+        "ultimo_valor": str(ultimo_valor) if ultimo_valor is not None else "",
         "prox_consulta": proximo.isoformat() if proximo else None,
         "prox_consulta_label": (
             tz.localtime(proximo).strftime("%d/%m/%Y %H:%M") if proximo else ""
@@ -401,7 +430,7 @@ def _criar_serie(form, semanas):
 @login_required
 def appointment_create(request):
     initial = {}
-    # ?data=2025-01-15 → pré-preenche início/fim no dia escolhido
+    # ?data=2025-01-15&hora=14:00 → pré-preenche início/fim no dia e hora escolhidos
     data_str = request.GET.get("data")
     if data_str:
         try:
@@ -409,9 +438,12 @@ def appointment_create(request):
             from core.models import Setting
 
             dur = int(Setting.get("SESSAO_DURACAO_MIN", "50") or 50)
-            ini = timezone.make_aware(
-                datetime.datetime.combine(d, datetime.time(9, 0))
-            )
+            hora_t = datetime.time(9, 0)
+            hora_str = (request.GET.get("hora") or "").strip()
+            if hora_str and ":" in hora_str:
+                hh, mm = (int(x) for x in hora_str.split(":", 1))
+                hora_t = datetime.time(max(0, min(23, hh)), max(0, min(59, mm)))
+            ini = timezone.make_aware(datetime.datetime.combine(d, hora_t))
             initial = {"inicio": ini, "fim": ini + datetime.timedelta(minutes=dur)}
         except (ValueError, TypeError):
             pass
@@ -632,6 +664,50 @@ def lista_espera_view(request):
             "turnos": ListaEspera.TURNO_CHOICES,
         },
     )
+
+
+@login_required
+def agenda_bloqueio(request):
+    """Cria um bloqueio de horário (almoço, férias, curso) na agenda."""
+    if request.method != "POST":
+        return redirect("agenda")
+    data_str = (request.POST.get("data") or "").strip()
+    h_ini = (request.POST.get("hora_ini") or "").strip()
+    h_fim = (request.POST.get("hora_fim") or "").strip()
+    motivo = (request.POST.get("motivo") or "Horário bloqueado").strip()[:120]
+    try:
+        d = datetime.date.fromisoformat(data_str)
+        hi_h, hi_m = (int(x) for x in h_ini.split(":", 1))
+        hf_h, hf_m = (int(x) for x in h_fim.split(":", 1))
+        ini = timezone.make_aware(datetime.datetime.combine(d, datetime.time(hi_h, hi_m)))
+        fim = timezone.make_aware(datetime.datetime.combine(d, datetime.time(hf_h, hf_m)))
+        if fim <= ini:
+            raise ValueError("fim")
+    except Exception:
+        messages.error(request, "Informe data, hora inicial e hora final válidas.")
+        return redirect("agenda")
+
+    conflito = Appointment.objects.filter(
+        periodo__overlap=(ini, fim),
+        status__in=Appointment.STATUS_ATIVOS,
+    ).first()
+    if conflito:
+        messages.error(
+            request,
+            f"Conflito com '{conflito.paciente_nome}' ({conflito.inicio:%d/%m %H:%M}).",
+        )
+        return redirect("agenda")
+
+    Appointment.objects.create(
+        inicio=ini,
+        fim=fim,
+        nome_paciente_livre=motivo,
+        status="agendado",
+        origem="bloqueio",
+        is_bloqueio=True,
+    )
+    messages.success(request, f"Bloqueio criado: {motivo} ({d:%d/%m} {h_ini}–{h_fim}).")
+    return redirect(f"{reverse('agenda')}?view=dia&data={d.isoformat()}")
 
 
 @login_required

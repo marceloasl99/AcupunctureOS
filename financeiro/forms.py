@@ -90,6 +90,13 @@ class TransactionForm(forms.ModelForm):
             }
         )
         self.sugestoes_json = json.dumps(SUGESTOES_DESCRICAO)
+        for field in self.fields.values():
+            if isinstance(field.widget, forms.Select):
+                field.widget.attrs.setdefault("class", "form-select form-select-sm")
+            elif isinstance(field.widget, forms.CheckboxInput):
+                field.widget.attrs.setdefault("class", "form-check-input")
+            else:
+                field.widget.attrs.setdefault("class", "form-control form-control-sm")
 
     def clean_categoria(self):
         tipo = self.cleaned_data.get("tipo") or (

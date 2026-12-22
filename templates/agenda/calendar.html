@@ -60,14 +60,54 @@
     <a href="{{ anterior }}" class="btn btn-outline-secondary btn-sm">‹ Anterior</a>
     <a href="{{ hoje_link }}" class="btn btn-outline-primary btn-sm">Hoje</a>
     <a href="{{ proximo }}" class="btn btn-outline-secondary btn-sm">Próximo ›</a>
+    <button type="button" class="btn btn-outline-dark btn-sm" data-bs-toggle="modal" data-bs-target="#modalBloqueio">🚫 Bloquear</button>
     <a href="{% url 'agenda_lista_espera' %}" class="btn btn-outline-warning btn-sm">⏳ Espera</a>
     <a href="{{ novo_link }}" class="btn btn-primary btn-sm">+ Agendar</a>
   </div>
 </div>
 
 {% if view != "mes" %}
-{# ============ VISÃO DIA / SEMANA — grid de horas ============ #}
-<div class="card overflow-hidden">
+{# ============ VISÃO MOBILE: seletor de dias + lista limpa ============ #}
+<div class="d-md-none mb-3">
+  <div class="d-flex gap-1 overflow-auto pb-2 mb-2">
+    {% for dia in dias %}
+    <a href="?view=dia&data={{ dia.data|date:'Y-m-d' }}"
+       class="btn btn-sm flex-shrink-0 {% if dia.data == hoje %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+      <div style="font-size:.65rem">{{ dia.data|date:"D" }}</div>
+      <strong>{{ dia.data.day }}</strong>
+    </a>
+    {% endfor %}
+  </div>
+  {% for dia in dias %}
+    <div class="small fw-semibold text-muted text-uppercase mb-1">{{ dia.data|date:"l, d/m" }}</div>
+    {% for b in dia.blocos %}
+    <div class="card p-2 mb-2" style="border-left:4px solid {{ b.cor }}">
+      <div class="d-flex justify-content-between align-items-start gap-2">
+        <div>
+          <div class="fw-semibold">{% if b.a.is_bloqueio %}🚫 {% endif %}{{ b.hora }} — {{ b.a.paciente_nome }}</div>
+          <div class="small text-muted">
+            {% if b.a.is_bloqueio %}Bloqueio de agenda{% else %}{{ b.a.get_local_display }} · {{ b.a.get_status_display }}{% if b.a.valor %} · R$ {{ b.a.valor|floatformat:2 }}{% endif %}{% endif %}
+          </div>
+        </div>
+        <div class="d-flex gap-1">
+          {% if not b.a.is_bloqueio and b.a.patient %}
+          <a href="{% url 'atendimento' b.a.patient.pk %}" class="btn btn-sm btn-success py-1 px-2">Atender</a>
+          {% endif %}
+          {% if not b.a.is_bloqueio and b.a.local == 'domicilio' and b.a.patient and b.a.patient.endereco_completo %}
+          <a href="https://www.google.com/maps/search/?api=1&query={{ b.a.patient.endereco_completo|urlencode }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-info py-1 px-2" title="Abrir rota">🗺️</a>
+          {% endif %}
+          <a href="{% url 'appointment_edit' b.a.pk %}" class="btn btn-sm btn-outline-secondary py-1 px-2">✎</a>
+        </div>
+      </div>
+    </div>
+    {% empty %}
+    <div class="text-muted small mb-2">Horário livre neste dia.</div>
+    {% endfor %}
+  {% endfor %}
+</div>
+
+{# ============ VISÃO DIA / SEMANA (DESKTOP) — grid de horas clicável ============ #}
+<div class="card overflow-hidden d-none d-md-block">
   <div class="d-flex">
     {# gutter de horas #}
     <div class="hora-gutter">
@@ -81,21 +121,28 @@
       {% for dia in dias %}
       <div class="flex-grow-1 cal-col {% if view == 'dia' %}cal-col-single{% endif %}">
         <div class="dia-head text-center py-1 border-bottom"
-             {% if dia.eh_hoje or dia.data == hoje %}style="background:#eff6ff"{% endif %}>
+             {% if dia.eh_hoje or dia.data == hoje %}style="background:rgba(15,118,110,.08)"{% endif %}>
           <div class="small text-muted text-uppercase">{{ dia.data|date:"D" }}</div>
           <div class="fw-bold {% if dia.eh_hoje or dia.data == hoje %}text-primary{% endif %}">{{ dia.data.day }}</div>
         </div>
         <div class="cal-lines position-relative" style="height:{{ grid_altura }}px">
+          {# Células clicáveis para agendar rápido no horário vazio #}
+          {% for h in horas %}
+          <a href="{% url 'appointment_create' %}?data={{ dia.data|date:'Y-m-d' }}&hora={{ h|stringformat:'02d' }}:00"
+             class="cal-slot"
+             style="top:{% widthratio forloop.counter0 1 grid_px_hora %}px; height:{{ grid_px_hora }}px;"
+             title="Clique para agendar às {{ h|stringformat:'02d' }}:00"></a>
+          {% endfor %}
           {% for b in dia.blocos %}
-          <a href="{% url 'appointment_edit' b.a.pk %}" class="cal-bloco {% if b.a.status == 'cancelado' %}cancelado{% endif %}"
-             style="top:{{ b.top }}px; height:{{ b.height }}px; background:{{ b.cor }}"
-             title="{{ b.a.paciente_nome }} — {{ b.a.get_status_display }}{% if b.a.local %} · {{ b.a.get_local_display }}{% endif %}">
+          <a href="{% url 'appointment_edit' b.a.pk %}" class="cal-bloco {% if b.a.status == 'cancelado' %}cancelado{% endif %} {% if b.a.is_bloqueio %}bloqueio{% endif %}"
+             style="top:{{ b.top }}px; height:{{ b.height }}px; background:{{ b.cor }}; z-index:2"
+             title="{% if b.a.is_bloqueio %}Bloqueio: {% endif %}{{ b.a.paciente_nome }} — {{ b.a.get_status_display }}{% if b.a.local %} · {{ b.a.get_local_display }}{% endif %}">
             <span class="hora">{{ b.hora }}</span>
-            <span class="d-block text-truncate fw-semibold">{{ b.a.paciente_nome }}</span>
-            {% if b.height > 44 %}
+            <span class="d-block text-truncate fw-semibold">{% if b.a.is_bloqueio %}🚫 {% endif %}{{ b.a.paciente_nome }}</span>
+            {% if b.height > 44 and not b.a.is_bloqueio %}
             <span class="sub d-block text-truncate">
-              {{ b.a.get_local_display }}{% if b.duracao > 0.2 %} · {{ b.duracao|floatformat:1 }}h{% endif %}
-              {% if b.a.pacote %}· pacote{% endif %}{% if b.a.valor %}· R$ {{ b.a.valor }}{% endif %}
+              {% if b.a.local == 'domicilio' %}🗺️ {% endif %}{{ b.a.get_local_display }}{% if b.duracao > 0.2 %} · {{ b.duracao|floatformat:1 }}h{% endif %}
+              {% if b.a.pacote %}· pacote{% endif %}{% if b.a.valor %}· R$ {{ b.a.valor|floatformat:0 }}{% endif %}
             </span>
             {% endif %}
           </a>
@@ -135,9 +182,9 @@
           </div>
           {% for a in dia.appointments %}
             <a href="{% url 'appointment_edit' a.pk %}" class="mes-chip {% if a.status == 'cancelado' %}cancelado{% endif %}"
-               style="background:{{ status_cores|get_item:a.status|default:'#999' }}"
-               title="{{ a.inicio|time:'H:i' }} {{ a.paciente_nome }} — {{ a.get_status_display }}">
-              {{ a.inicio|time:"H:i" }} {{ a.paciente_nome }}
+               style="background:{% if a.is_bloqueio %}#475569{% else %}{{ status_cores|get_item:a.status|default:'#999' }}{% endif %}"
+               title="{% if a.is_bloqueio %}Bloqueio: {% endif %}{{ a.inicio|time:'H:i' }} {{ a.paciente_nome }} — {{ a.get_status_display }}">
+              {% if a.is_bloqueio %}🚫 {% endif %}{{ a.inicio|time:"H:i" }} {{ a.paciente_nome }}
             </a>
           {% endfor %}
         </td>
@@ -149,4 +196,43 @@
 </div>
 </div>
 {% endif %}
+
+{# Modal — Bloqueio rápido de horário #}
+<div class="modal fade" id="modalBloqueio" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:400px">
+    <div class="modal-content">
+      <form method="post" action="{% url 'agenda_bloqueio' %}">
+        {% csrf_token %}
+        <div class="modal-header py-2">
+          <h6 class="modal-title">🚫 Bloquear horário na agenda</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Data *</label>
+            <input type="date" name="data" value="{{ ref_iso }}" class="form-control form-control-sm" required>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Das *</label>
+              <input type="time" name="hora_ini" value="12:00" class="form-control form-control-sm" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Até *</label>
+              <input type="time" name="hora_fim" value="13:00" class="form-control form-control-sm" required>
+            </div>
+          </div>
+          <div class="mb-1">
+            <label class="form-label small fw-semibold">Motivo</label>
+            <input type="text" name="motivo" class="form-control form-control-sm" placeholder="Ex.: Almoço, Curso, Compromisso pessoal">
+          </div>
+        </div>
+        <div class="modal-footer py-2">
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button class="btn btn-sm btn-dark">Bloquear horário</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
 {% endblock %}

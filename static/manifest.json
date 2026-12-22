@@ -1,0 +1,23 @@
+{
+  "name": "AcupunctureOS",
+  "short_name": "AcuOS",
+  "description": "Sistema interno de gestão para consultório de acupuntura",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f7f8",
+  "theme_color": "#1e293b",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/static/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/static/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

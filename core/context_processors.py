@@ -17,10 +17,14 @@ def sidebar_stats(request):
     if cached is not None:
         return cached
     try:
-        from agenda.models import Appointment, SessionPackage
+        from datetime import timedelta
+
+        from agenda.models import Appointment, SessionPackage, atualizar_pacotes_vencidos
         from comunicacao.models import Message
         from financeiro.models import Transaction
         from pacientes.models import Patient
+
+        atualizar_pacotes_vencidos()
 
         hoje = timezone.localdate()
         inicio_hoje = timezone.make_aware(
@@ -31,6 +35,7 @@ def sidebar_stats(request):
         consultas_hoje = Appointment.objects.filter(
             inicio__gte=inicio_hoje, inicio__lt=fim_hoje,
             status__in=Appointment.STATUS_ATIVOS,
+            is_bloqueio=False,
         ).count()
 
         a_receber = Transaction.objects.filter(
@@ -43,10 +48,19 @@ def sidebar_stats(request):
             if 0 < p.sessoes_restantes <= 2
         ][:4]
 
+        pacotes_vencendo = list(
+            SessionPackage.objects.filter(
+                status="ativo",
+                validade__isnull=False,
+                validade__gte=hoje,
+                validade__lte=hoje + timedelta(days=15),
+            )
+            .select_related("patient")
+            .order_by("validade")[:4]
+        )
+
         # régua de retorno: pacientes sem consulta futura e sem sessão
         # nos últimos RETORNO_DIAS dias (ou nunca atendidos há X dias)
-        from datetime import timedelta
-
         from comunicacao import msgs
         from core.models import Setting
         from prontuario.models import SessionNote
@@ -54,7 +68,7 @@ def sidebar_stats(request):
         retorno_dias = int(Setting.get("RETORNO_DIAS", "30") or 30)
         limite = hoje - timedelta(days=retorno_dias)
         com_consulta_futura = Appointment.objects.filter(
-            status__in=Appointment.STATUS_ATIVOS, inicio__gte=timezone.now()
+            status__in=Appointment.STATUS_ATIVOS, inicio__gte=timezone.now(), is_bloqueio=False
         ).exclude(patient__isnull=True).values_list("patient_id", flat=True)
         ultimas = {
             r["patient_id"]: r["u"]
@@ -95,6 +109,7 @@ def sidebar_stats(request):
             "side_consultas_hoje": consultas_hoje,
             "side_a_receber": a_receber,
             "side_pacotes": pacotes_acabando,
+            "side_pacotes_vencendo": pacotes_vencendo,
             "side_pacientes": Patient.objects.count(),
             "side_msgs": Message.objects.filter(status="pendente").count(),
             "side_msgs_pendentes": fila.count() + fila_saida.count(),

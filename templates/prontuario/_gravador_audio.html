@@ -1,0 +1,194 @@
+{# Widget de áudio com SEMPRE 3 opções: gravar direto, enviar arquivo e digitar/colar texto #}
+<div class="card mb-3" id="{{ grav_id|default:'gravAudioCard' }}">
+  <div class="card-header py-2 fw-semibold small d-flex justify-content-between align-items-center">
+    <span>🎙️ Áudio & transcrição (3 opções)</span>
+    <span class="badge bg-light text-dark border" style="font-size:.65rem">{{ grav_badge|default:'opcional' }}</span>
+  </div>
+  <div class="card-body py-2">
+    {# Opção 1: Gravação direta no navegador (MediaRecorder) #}
+    <div class="mb-2">
+      <div class="small fw-semibold mb-1">1. Gravar direto no navegador</div>
+      <div id="{{ grav_id|default:'gravAudioCard' }}_ok" class="d-flex flex-wrap gap-1 align-items-center">
+        <button type="button" class="btn btn-sm btn-outline-danger btn-grav-start">● Gravar</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary btn-grav-pause d-none">⏸ Pausar</button>
+        <button type="button" class="btn btn-sm btn-dark btn-grav-stop d-none">■ Parar</button>
+        <span class="small font-monospace text-muted grav-timer">00:00</span>
+      </div>
+      <div class="alert alert-warning py-1 px-2 small mt-1 mb-0 d-none grav-fallback">
+        Gravação direta requer <strong>HTTPS ou localhost</strong> (ou navegador compatível). Use as opções <strong>2</strong> ou <strong>3</strong> abaixo.
+      </div>
+      <div class="mt-2 d-none grav-preview">
+        <audio controls class="w-100 mb-1" style="height:34px"></audio>
+        <button type="button" class="btn btn-sm btn-primary w-100 btn-grav-send">Enviar gravação para transcrever</button>
+      </div>
+    </div>
+
+    <hr class="my-2">
+
+    {# Opção 2: Upload de arquivo de áudio (funciona em HTTP e abre gravador nativo no celular) #}
+    <div class="mb-2">
+      <div class="small fw-semibold mb-1">2. Enviar arquivo de áudio (ou gravador do celular)</div>
+      <div class="d-flex gap-1 align-items-center">
+        <input type="file" accept="audio/*" capture="microphone" class="form-control form-control-sm grav-file">
+        <button type="button" class="btn btn-sm btn-outline-primary text-nowrap btn-grav-upload">Enviar</button>
+      </div>
+    </div>
+
+    <div class="small text-muted">
+      <strong>3. Texto manual:</strong> você sempre pode digitar ou colar diretamente no campo de notas / subjetivo — a transcrição nunca substitui o texto já escrito.
+    </div>
+    <div class="small mt-1 d-none grav-status"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var root = document.getElementById('{{ grav_id|default:"gravAudioCard" }}');
+  if (!root) return;
+  var ENDPOINT = '{{ grav_url }}';
+  var MODO = '{{ grav_modo|default:"atendimento" }}'; // "anamnese" | "atendimento"
+  var TARGET_SEL = '{{ grav_target|default:"#subjetivo" }}';
+  var CSRF = '{{ csrf_token }}';
+
+  var okRow = root.querySelector('.btn-grav-start').parentElement;
+  var btnStart = root.querySelector('.btn-grav-start');
+  var btnPause = root.querySelector('.btn-grav-pause');
+  var btnStop = root.querySelector('.btn-grav-stop');
+  var timerEl = root.querySelector('.grav-timer');
+  var fallback = root.querySelector('.grav-fallback');
+  var preview = root.querySelector('.grav-preview');
+  var audioEl = preview.querySelector('audio');
+  var btnSend = root.querySelector('.btn-grav-send');
+  var fileInp = root.querySelector('.grav-file');
+  var btnUpload = root.querySelector('.btn-grav-upload');
+  var statusEl = root.querySelector('.grav-status');
+
+  var recorder = null, stream = null, chunks = [], blob = null, secs = 0, tickId = null;
+
+  function setStatus(msg, cls) {
+    statusEl.textContent = msg;
+    statusEl.className = 'small mt-1 ' + (cls || 'text-muted');
+  }
+  function fmt(s) {
+    var m = Math.floor(s / 60), r = s % 60;
+    return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+  }
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof window.MediaRecorder === 'undefined') {
+    okRow.classList.add('d-none');
+    fallback.classList.remove('d-none');
+  }
+
+  function enviarBlob(fileObj, filename) {
+    if (!fileObj) { setStatus('Nenhum áudio selecionado.', 'text-danger'); return; }
+    var fd = new FormData();
+    fd.append('audio', fileObj, filename || fileObj.name || 'gravacao.webm');
+    if (MODO === 'anamnese') fd.append('modo', 'audio');
+    setStatus('Enviando e processando áudio…', 'text-primary');
+    btnSend.disabled = true;
+    btnUpload.disabled = true;
+    fetch(ENDPOINT, {
+      method: 'POST',
+      headers: {'X-CSRFToken': CSRF},
+      body: fd,
+    })
+      .then(function (r) {
+        if (MODO === 'anamnese') {
+          setStatus('Áudio enviado para a fila da IA! Atualize em instantes para revisar.', 'text-success');
+          return null;
+        }
+        return r.json();
+      })
+      .then(function (d) {
+        if (!d) return;
+        if (!d.ok) {
+          setStatus(d.erro || 'Não foi possível transcrever o áudio.', 'text-danger');
+          return;
+        }
+        var target = document.querySelector(TARGET_SEL);
+        if (target) {
+          target.value = (target.value ? target.value.trim() + '\n\n' : '') + d.texto;
+          target.dispatchEvent(new Event('input', {bubbles: true}));
+          target.focus();
+        }
+        setStatus('Transcrição adicionada ao campo!', 'text-success');
+      })
+      .catch(function () {
+        setStatus('Falha ao enviar áudio. Verifique a conexão ou use a opção de texto manual.', 'text-danger');
+      })
+      .finally(function () {
+        btnSend.disabled = false;
+        btnUpload.disabled = false;
+      });
+  }
+
+  btnStart.addEventListener('click', function () {
+    navigator.mediaDevices.getUserMedia({audio: true})
+      .then(function (st) {
+        stream = st;
+        chunks = [];
+        blob = null;
+        recorder = new MediaRecorder(stream);
+        recorder.ondataavailable = function (e) { if (e.data && e.data.size > 0) chunks.push(e.data); };
+        recorder.onstop = function () {
+          var mime = (recorder && recorder.mimeType) || 'audio/webm';
+          blob = new Blob(chunks, {type: mime});
+          audioEl.src = URL.createObjectURL(blob);
+          preview.classList.remove('d-none');
+          if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+        };
+        recorder.start();
+        secs = 0;
+        timerEl.textContent = '00:00';
+        tickId = setInterval(function () {
+          if (recorder && recorder.state === 'recording') {
+            secs += 1;
+            timerEl.textContent = fmt(secs);
+          }
+        }, 1000);
+        btnStart.classList.add('d-none');
+        btnPause.classList.remove('d-none');
+        btnStop.classList.remove('d-none');
+        preview.classList.add('d-none');
+        setStatus('Gravando…', 'text-danger');
+      })
+      .catch(function () {
+        okRow.classList.add('d-none');
+        fallback.classList.remove('d-none');
+        setStatus('Permissão de microfone negada ou indisponível.', 'text-warning');
+      });
+  });
+
+  btnPause.addEventListener('click', function () {
+    if (!recorder) return;
+    if (recorder.state === 'recording') {
+      recorder.pause();
+      btnPause.textContent = '▶ Retomar';
+      setStatus('Gravação pausada.', 'text-muted');
+    } else if (recorder.state === 'paused') {
+      recorder.resume();
+      btnPause.textContent = '⏸ Pausar';
+      setStatus('Gravando…', 'text-danger');
+    }
+  });
+
+  btnStop.addEventListener('click', function () {
+    if (tickId) clearInterval(tickId);
+    if (recorder && recorder.state !== 'inactive') recorder.stop();
+    btnStart.classList.remove('d-none');
+    btnPause.classList.add('d-none');
+    btnPause.textContent = '⏸ Pausar';
+    btnStop.classList.add('d-none');
+    setStatus('Gravação concluída — ouça e clique em enviar.', 'text-success');
+  });
+
+  btnSend.addEventListener('click', function () {
+    enviarBlob(blob, 'gravacao.webm');
+  });
+
+  btnUpload.addEventListener('click', function () {
+    var f = fileInp.files && fileInp.files[0];
+    enviarBlob(f, f ? f.name : 'audio.webm');
+  });
+})();
+</script>

@@ -60,18 +60,22 @@
 
 <div class="card">
   <table class="table mb-0 align-middle">
-    <thead><tr><th>De / Para</th><th>Tipo</th><th>Mensagem</th><th>Status</th><th>Data</th><th class="text-end">Ações</th></tr></thead>
+    <thead><tr><th>De / Para</th><th class="d-none d-md-table-cell">Tipo</th><th>Mensagem</th><th class="d-none d-lg-table-cell">Status</th><th class="d-none d-sm-table-cell">Data</th><th class="text-end">Ações</th></tr></thead>
     <tbody>
-      {% for m in messages %}
+      {% for m in mensagens %}
       <tr class="{% if m.urgente %}table-warning{% elif m.direction == 'entrada' and m.status == 'recebido' %}table-info{% endif %}">
         <td>
           {% if m.direction == 'entrada' %}
-            {% if m.patient %}<a href="{% url 'patient_detail' m.patient.pk %}">{{ m.patient.nome }}</a>{% else %}<span class="text-muted">📱 {{ m.remetente|default:"número não cadastrado" }}</span>{% endif %}
+            {% if m.patient %}<a href="{% url 'patient_detail' m.patient.pk %}" class="fw-semibold">{{ m.patient.nome }}</a>{% else %}<span class="text-muted">📱 {{ m.remetente|default:"número não cadastrado" }}</span>{% endif %}
           {% else %}
-            {% if m.patient %}<a href="{% url 'patient_detail' m.patient.pk %}">{{ m.patient.nome }}</a>{% else %}<span class="text-muted">—</span>{% endif %}
+            {% if m.patient %}<a href="{% url 'patient_detail' m.patient.pk %}" class="fw-semibold">{{ m.patient.nome }}</a>{% else %}<span class="text-muted">—</span>{% endif %}
           {% endif %}
+          <div class="d-md-none small mt-1">
+            {% if m.urgente %}<span class="badge bg-danger">🔥 urgente</span>{% endif %}
+            <span class="text-muted">{{ m.criado_em|date:"d/m H:i" }} · {{ m.get_status_display }}</span>
+          </div>
         </td>
-        <td class="text-nowrap">
+        <td class="text-nowrap d-none d-md-table-cell">
           {% if m.direction == 'entrada' %}<span class="badge bg-info text-dark me-1" title="Recebida do paciente">📥</span>{% else %}<span class="badge bg-secondary me-1" title="Enviada">📤</span>{% endif %}
           {{ m.get_tipo_display }}
           {% if m.urgente %}<span class="badge bg-danger ms-1" title="Requer atenção prioritária">🔥 urgente</span>{% endif %}
@@ -79,8 +83,8 @@
         <td class="small" style="max-width:380px">
           {% if m.direction == 'entrada' %}<span class="text-primary">{{ m.corpo|truncatechars:300 }}</span>{% else %}{{ m.corpo|truncatechars:160 }}{% endif %}
         </td>
-        <td class="text-nowrap">{{ m.get_status_display }}</td>
-        <td class="text-nowrap small text-muted">{{ m.criado_em|date:"d/m H:i" }}</td>
+        <td class="text-nowrap d-none d-lg-table-cell">{{ m.get_status_display }}</td>
+        <td class="text-nowrap small text-muted d-none d-sm-table-cell">{{ m.criado_em|date:"d/m H:i" }}</td>
         <td class="text-nowrap text-end">
           {% if m.direction == 'entrada' and m.status == 'recebido' %}
             {% if m.wa_link_remetente %}

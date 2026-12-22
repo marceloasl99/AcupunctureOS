@@ -9,7 +9,7 @@
 </div>
 {% include "financeiro/_tabs.html" %}
 
-<form method="get" class="card p-2 mb-3 d-flex gap-2 align-items-center">
+<form method="get" class="card p-2 mb-3 d-flex flex-row flex-wrap gap-2 align-items-center">
   <select name="tipo" class="form-select form-select-sm" style="max-width:140px" onchange="this.form.submit()">
     <option value="">Todos os tipos</option>
     <option value="entrada" {% if request.GET.tipo == 'entrada' %}selected{% endif %}>Entradas</option>
@@ -22,29 +22,51 @@
     <option value="cancelado" {% if request.GET.status == 'cancelado' %}selected{% endif %}>Cancelado</option>
   </select>
   <input type="month" name="mes" value="{{ request.GET.mes }}" class="form-control form-control-sm" style="max-width:160px" onchange="this.form.submit()">
+  {% if request.GET.tipo or request.GET.status or request.GET.mes %}
+  <a href="{% url 'transaction_list' %}" class="btn btn-sm btn-outline-secondary">Limpar</a>
+  {% endif %}
 </form>
 
 <div class="card">
-  <table class="table table-sm mb-0">
-    <thead><tr><th>Data</th><th>Descrição</th><th>Paciente</th><th>Categoria</th><th>Método</th><th>Status</th><th class="text-end">Valor</th><th>Taxa</th><th>Imposto</th><th></th></tr></thead>
+  <table class="table table-sm table-hover align-middle mb-0">
+    <thead class="table-light">
+      <tr>
+        <th>Data</th>
+        <th>Descrição</th>
+        <th class="d-none d-md-table-cell">Paciente</th>
+        <th class="d-none d-md-table-cell">Categoria</th>
+        <th class="d-none d-md-table-cell">Método</th>
+        <th class="d-none d-md-table-cell">Status</th>
+        <th class="text-end">Valor</th>
+        <th class="text-end d-none d-lg-table-cell">Taxa</th>
+        <th class="text-end d-none d-lg-table-cell">Imposto</th>
+        <th></th>
+      </tr>
+    </thead>
     <tbody>
       {% for t in transactions %}
       <tr>
-        <td>{{ t.data|date:"d/m/Y" }}</td>
-        <td>{{ t.descricao }}</td>
-        <td>{% if t.patient %}<a href="{% url 'patient_detail' t.patient.pk %}">{{ t.patient.nome }}</a>{% endif %}</td>
-        <td>{{ t.get_categoria_display_custom }}</td>
-        <td>{{ t.get_metodo_display }}</td>
-        <td><span class="badge bg-{% if t.status == 'efetivado' %}success{% elif t.status == 'previsto' %}warning text-dark{% else %}secondary{% endif %}">{{ t.get_status_display }}</span></td>
-        <td class="text-end {% if t.tipo == 'entrada' %}text-success{% else %}text-danger{% endif %}">
+        <td class="text-nowrap small">{{ t.data|date:"d/m/Y" }}</td>
+        <td>
+          <div class="fw-semibold small">{{ t.descricao|default:"—" }}</div>
+          <div class="d-md-none text-muted" style="font-size:.72rem">
+            {{ t.get_categoria_display_custom }} · {{ t.get_metodo_display }} · {{ t.get_status_display }}
+            {% if t.patient %} · {{ t.patient.nome }}{% endif %}
+          </div>
+        </td>
+        <td class="d-none d-md-table-cell small">{% if t.patient %}<a href="{% url 'patient_detail' t.patient.pk %}">{{ t.patient.nome }}</a>{% else %}—{% endif %}</td>
+        <td class="d-none d-md-table-cell small">{{ t.get_categoria_display_custom }}</td>
+        <td class="d-none d-md-table-cell small">{{ t.get_metodo_display }}</td>
+        <td class="d-none d-md-table-cell"><span class="badge bg-{% if t.status == 'efetivado' %}success{% elif t.status == 'previsto' %}warning text-dark{% else %}secondary{% endif %}">{{ t.get_status_display }}</span></td>
+        <td class="text-end text-nowrap fw-semibold small {% if t.tipo == 'entrada' %}text-success{% else %}text-danger{% endif %}">
           {% if t.tipo == 'saida' %}-{% endif %}R$ {{ t.valor|floatformat:2 }}
         </td>
-        <td class="text-end small">{% if t.taxa %}R$ {{ t.taxa|floatformat:2 }}{% endif %}</td>
-        <td class="text-end small">{% if t.imposto %}R$ {{ t.imposto|floatformat:2 }}{% endif %}</td>
-        <td class="text-nowrap">
-          <a href="{% url 'transaction_edit' t.pk %}" class="btn btn-sm btn-outline-secondary">editar</a>
+        <td class="text-end small d-none d-lg-table-cell">{% if t.taxa %}R$ {{ t.taxa|floatformat:2 }}{% endif %}</td>
+        <td class="text-end small d-none d-lg-table-cell">{% if t.imposto %}R$ {{ t.imposto|floatformat:2 }}{% endif %}</td>
+        <td class="text-nowrap text-end">
+          <a href="{% url 'transaction_edit' t.pk %}" class="btn btn-sm btn-outline-secondary py-0 px-2">editar</a>
           <form method="post" action="{% url 'transaction_delete' t.pk %}" class="d-inline" onsubmit="return confirm('Excluir esta transação?')">
-            {% csrf_token %}<button class="btn btn-sm btn-outline-danger">×</button>
+            {% csrf_token %}<button class="btn btn-sm btn-outline-danger py-0 px-2">×</button>
           </form>
         </td>
       </tr>

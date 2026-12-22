@@ -22,14 +22,14 @@
 {% endif %}
 
 <div class="row g-3">
-  <div class="col-lg-7">
+  <div class="col-lg-8">
     <div class="card mb-3">
       <div class="card-header fw-bold">Documentos emitidos</div>
       <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
           <thead class="table-light"><tr>
-            <th>Doc</th><th>Paciente</th><th>Valor</th><th>ISS</th>
-            <th>Status</th><th>E-mail</th><th class="text-end">Ações</th>
+            <th>Doc</th><th>Paciente</th><th class="text-end">Valor</th><th class="text-end d-none d-xl-table-cell">ISS</th>
+            <th class="d-none d-md-table-cell">Status</th><th class="d-none d-xl-table-cell">E-mail</th><th class="text-end">Ações</th>
           </tr></thead>
           <tbody>
           {% for d in docs %}
@@ -37,44 +37,63 @@
               <td class="text-nowrap"><strong>{{ d.numero }}</strong><br>
                 <small class="text-muted">{{ d.get_tipo_display }} · {{ d.criado_em|date:"d/m/Y" }}</small>
                 {% if d.numero_oficial %}<br><small class="text-muted">NFS-e nº {{ d.numero_oficial }}</small>{% endif %}
-                {% if d.chave_acesso %}<br><small class="text-muted font-monospace" style="font-size:.7rem">{{ d.chave_acesso }}</small>{% endif %}</td>
-              <td><a href="{% url 'patient_detail' d.patient.pk %}">{{ d.patient.nome }}</a><br>
-                <small class="text-muted">{{ d.discriminacao|truncatechars:40 }}</small></td>
-              <td class="text-nowrap">R$ {{ d.valor_servico }}</td>
-              <td class="text-nowrap small">R$ {{ d.valor_iss }}</td>
-              <td><span class="badge bg-{% if d.status == 'emitido' %}success{% elif d.status == 'cancelado' %}secondary{% elif d.status == 'cancelamento_solicitado' %}warning text-dark{% elif d.status == 'erro' %}danger{% else %}warning text-dark{% endif %}">{{ d.get_status_display }}</span>
+                {% if d.chave_acesso %}<br><small class="text-muted font-monospace" style="font-size:.68rem">{{ d.chave_acesso|truncatechars:18 }}</small>{% endif %}
+                <div class="d-md-none mt-1">
+                  <span class="badge bg-{% if d.status == 'emitido' %}success{% elif d.status == 'cancelado' %}secondary{% elif d.status == 'cancelamento_solicitado' %}warning text-dark{% elif d.status == 'erro' %}danger{% else %}warning text-dark{% endif %}">{{ d.get_status_display }}</span>
+                </div>
+              </td>
+              <td><a href="{% url 'patient_detail' d.patient.pk %}" class="fw-semibold">{{ d.patient.nome }}</a><br>
+                <small class="text-muted">{{ d.discriminacao|truncatechars:36 }}</small></td>
+              <td class="text-end text-nowrap fw-semibold">R$ {{ d.valor_servico|floatformat:2 }}</td>
+              <td class="text-end text-nowrap small d-none d-xl-table-cell">R$ {{ d.valor_iss|floatformat:2 }}</td>
+              <td class="d-none d-md-table-cell"><span class="badge bg-{% if d.status == 'emitido' %}success{% elif d.status == 'cancelado' %}secondary{% elif d.status == 'cancelamento_solicitado' %}warning text-dark{% elif d.status == 'erro' %}danger{% else %}warning text-dark{% endif %}">{{ d.get_status_display }}</span>
                 {% if d.cancelado_em %}<br><small class="text-muted">{{ d.cancelado_em|date:"d/m/Y" }}</small>{% endif %}
-                {% if d.motivo_cancelamento %}<br><small class="text-muted" title="{{ d.motivo_cancelamento }}">motivo: {{ d.motivo_cancelamento|truncatechars:25 }}</small>{% endif %}</td>
-              <td class="small">
+                {% if d.motivo_cancelamento %}<br><small class="text-muted" title="{{ d.motivo_cancelamento }}">motivo: {{ d.motivo_cancelamento|truncatechars:22 }}</small>{% endif %}</td>
+              <td class="small d-none d-xl-table-cell">
                 {% if d.email_enviado_em %}<span class="text-success">✓ {{ d.email_enviado_em|date:"d/m H:i" }}</span>
                 {% elif d.email_destino %}<span class="text-muted">{{ d.email_destino }}</span>
                 {% else %}<span class="text-muted">—</span>{% endif %}
               </td>
               <td class="text-end text-nowrap">
-                {% if d.pdf %}<a href="{% url 'doc_download' d.pk %}" class="btn btn-sm btn-outline-primary">PDF</a>{% endif %}
-                {% if d.tipo == 'nfse' and not d.pdf %}<a href="{% url 'doc_download' d.pk %}" class="btn btn-sm btn-outline-secondary">JSON</a>{% endif %}
-                {% if d.tipo == 'nfse' %}<a href="{% url 'nfse_simular_dps' d.pk %}" target="_blank" class="btn btn-sm btn-outline-dark" title="Simular DPS (NFS-e Nacional)">DPS</a>{% endif %}
-                {% if d.tipo == 'nfse' and d.status == 'emitido' %}
-                  <a href="https://www.nfse.gov.br" target="_blank" rel="noopener"
-                     class="btn btn-sm btn-outline-info" title="Consultar/cancelar no Emissor Nacional">Portal</a>
-                {% endif %}
-                {% if d.tipo == 'nfse' and d.status == 'rascunho' %}
-                  <button class="btn btn-sm btn-outline-success" data-bs-toggle="collapse" data-bs-target="#em_{{ d.pk }}">Emitida?</button>
-                {% endif %}
-                {% if d.status == 'cancelamento_solicitado' %}
-                  <form method="post" action="{% url 'doc_confirmar_cancelamento' d.pk %}" class="d-inline"
-                        onsubmit="return confirm('Confirmar que o cancelamento foi feito no portal?')">{% csrf_token %}
-                    <button class="btn btn-sm btn-warning">Confirmar cancelamento</button>
-                  </form>
-                {% elif d.status != 'cancelado' and d.status != 'rascunho' %}
-                  <button class="btn btn-sm btn-outline-danger" data-bs-toggle="collapse" data-bs-target="#cx_{{ d.pk }}">Cancelar</button>
-                {% elif d.status == 'rascunho' %}
-                  <form method="post" action="{% url 'doc_cancelar' d.pk %}" class="d-inline"
-                        onsubmit="return confirm('Descartar rascunho {{ d.numero }}?')">{% csrf_token %}
-                    <button class="btn btn-sm btn-outline-danger" title="Descartar rascunho">✕</button>
-                  </form>
-                {% endif %}
-                <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#eml_{{ d.pk }}">✉</button>
+                <div class="d-inline-flex gap-1 align-items-center">
+                  {% if d.pdf %}<a href="{% url 'doc_download' d.pk %}" class="btn btn-sm btn-outline-primary">PDF</a>
+                  {% elif d.tipo == 'nfse' and d.status == 'rascunho' %}
+                    <button class="btn btn-sm btn-outline-success" data-bs-toggle="collapse" data-bs-target="#em_{{ d.pk }}">Emitida?</button>
+                  {% elif d.tipo == 'nfse' %}
+                    <a href="{% url 'doc_download' d.pk %}" class="btn btn-sm btn-outline-secondary">JSON</a>
+                  {% endif %}
+                  <div class="dropdown">
+                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Mais ações">⋮</button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                      {% if d.tipo == 'nfse' %}
+                      <li><a class="dropdown-item small" href="{% url 'doc_download' d.pk %}">⬇ Baixar JSON</a></li>
+                      <li><a class="dropdown-item small" href="{% url 'nfse_simular_dps' d.pk %}" target="_blank">🧪 Simular DPS</a></li>
+                      {% endif %}
+                      {% if d.tipo == 'nfse' and d.status == 'emitido' %}
+                      <li><a class="dropdown-item small" href="https://www.nfse.gov.br" target="_blank" rel="noopener">🏛️ Portal Emissor Nacional</a></li>
+                      {% endif %}
+                      <li><button type="button" class="dropdown-item small" data-bs-toggle="collapse" data-bs-target="#eml_{{ d.pk }}">✉ Enviar por e-mail</button></li>
+                      {% if d.tipo == 'nfse' and d.status == 'rascunho' %}
+                      <li><button type="button" class="dropdown-item small text-success" data-bs-toggle="collapse" data-bs-target="#em_{{ d.pk }}">✓ Registrar emissão</button></li>
+                      {% endif %}
+                      {% if d.status == 'cancelamento_solicitado' %}
+                      <li>
+                        <form method="post" action="{% url 'doc_confirmar_cancelamento' d.pk %}" onsubmit="return confirm('Confirmar que o cancelamento foi feito no portal?')">{% csrf_token %}
+                          <button class="dropdown-item small text-warning">✓ Confirmar cancelamento</button>
+                        </form>
+                      </li>
+                      {% elif d.status != 'cancelado' and d.status != 'rascunho' %}
+                      <li><button type="button" class="dropdown-item small text-danger" data-bs-toggle="collapse" data-bs-target="#cx_{{ d.pk }}">✕ Cancelar</button></li>
+                      {% elif d.status == 'rascunho' %}
+                      <li>
+                        <form method="post" action="{% url 'doc_cancelar' d.pk %}" onsubmit="return confirm('Descartar rascunho {{ d.numero }}?')">{% csrf_token %}
+                          <button class="dropdown-item small text-danger">✕ Descartar rascunho</button>
+                        </form>
+                      </li>
+                      {% endif %}
+                    </ul>
+                  </div>
+                </div>
                 <div class="collapse mt-1" id="eml_{{ d.pk }}">
                   <form method="post" action="{% url 'doc_email' d.pk %}" class="d-flex gap-1">
                     {% csrf_token %}
@@ -131,21 +150,21 @@
     </div>
   </div>
 
-  <div class="col-lg-5">
+  <div class="col-lg-4">
     <div class="card mb-3">
       <div class="card-header fw-bold">Emitir a partir de pagamento recebido</div>
       <div class="table-responsive" style="max-height:340px; overflow:auto">
         <table class="table table-sm table-hover align-middle mb-0">
-          <thead class="table-light"><tr><th>Data</th><th>Paciente</th><th>Valor</th><th></th></tr></thead>
+          <thead class="table-light"><tr><th>Pagamento</th><th class="text-end">Ação</th></tr></thead>
           <tbody>
           {% for t in elegiveis %}
             <tr>
-              <td class="text-nowrap">{{ t.data|date:"d/m" }}</td>
-              <td>{{ t.patient.nome|default:t.descricao|truncatechars:20 }}<br>
-                <small class="text-muted">{{ t.descricao|truncatechars:30 }}</small></td>
-              <td class="text-nowrap">R$ {{ t.valor }}</td>
+              <td>
+                <div class="fw-semibold small">{{ t.data|date:"d/m" }} · {{ t.patient.nome|default:t.descricao|truncatechars:22 }}</div>
+                <div class="text-muted small">R$ {{ t.valor|floatformat:2 }} — {{ t.descricao|truncatechars:26 }}</div>
+              </td>
               <td class="text-end text-nowrap">
-                <form method="post" action="{% url 'doc_emitir' %}" class="d-flex gap-1 justify-content-end">
+                <form method="post" action="{% url 'doc_emitir' %}" class="d-inline-flex gap-1 justify-content-end align-items-center">
                   {% csrf_token %}
                   <input type="hidden" name="transaction" value="{{ t.pk }}">
                   <select name="tipo" class="form-select form-select-sm" style="width:auto">
@@ -157,7 +176,7 @@
               </td>
             </tr>
           {% empty %}
-            <tr><td colspan="4" class="text-center text-muted py-3">Nenhuma entrada efetivada sem documento.</td></tr>
+            <tr><td colspan="2" class="text-center text-muted py-3">Nenhuma entrada efetivada sem documento.</td></tr>
           {% endfor %}
           </tbody>
         </table>

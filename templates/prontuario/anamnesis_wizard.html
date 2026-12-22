@@ -65,24 +65,11 @@
     </form>
   </div>
 
-  {# ---------- Sidebar: áudio + notas rápidas ---------- #}
+  {# ---------- Sidebar: áudio (3 opções) + notas rápidas ---------- #}
   <div class="col-lg-4 order-1 order-lg-2">
-    <div class="sticky-top" style="top: 1rem;">
-
-      <div class="card mb-3">
-        <div class="card-header py-2 fw-semibold small">Áudio da entrevista (opcional)</div>
-        <div class="card-body py-2">
-          <form method="post" enctype="multipart/form-data" class="d-flex gap-2 align-items-center">
-            {% csrf_token %}
-            <input type="hidden" name="modo" value="audio">
-            <input type="file" name="audio" accept="audio/*" class="form-control form-control-sm" required>
-            <button class="btn btn-sm btn-outline-primary text-nowrap">Enviar p/ IA</button>
-          </form>
-          <small class="text-muted d-block mt-1">
-            A IA transcreve e estrutura por cima do que você já preencheu — não apaga respostas manuais.
-          </small>
-        </div>
-      </div>
+    <div class="sticky-lg-top" style="top: 1rem;">
+      {% url 'anamnesis_wizard' anamnesis.pk as wiz_url %}
+      {% include "prontuario/_gravador_audio.html" with grav_id="gravAnamnese" grav_url=wiz_url grav_modo="anamnese" grav_badge="envia p/ fila IA" %}
 
       {% include "prontuario/_notas_rapidas.html" with box_id="nrAnamnese" modo="server" save_url=anamnese_save_url texto_inicial=anamnesis.transcricao %}
 

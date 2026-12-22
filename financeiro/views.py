@@ -213,6 +213,42 @@ def custos_fixos(request):
         elif acao == "excluir_custo":
             CustoFixo.objects.filter(pk=request.POST.get("pk")).delete()
             messages.success(request, "Custo removido.")
+        elif acao == "lancar_mes":
+            hoje = timezone.localdate()
+            primeiro = hoje.replace(day=1)
+            prox = (primeiro.replace(year=primeiro.year + 1, month=1) if primeiro.month == 12
+                    else primeiro.replace(month=primeiro.month + 1))
+            mes_tag = primeiro.strftime("%Y-%m")
+            existentes_obs = [
+                (t.observacoes or "")
+                for t in Transaction.objects.filter(tipo="saida", data__gte=primeiro, data__lt=prox)
+            ]
+            cat_map = {
+                "aluguel": "aluguel", "condominio": "aluguel",
+                "transporte": "transporte",
+                "software": "software", "infra_sistema": "software", "suporte": "software",
+                "pessoal": "pessoal",
+            }
+            criados = 0
+            for cf in CustoFixo.objects.filter(ativo=True, tipo="mensal"):
+                marker = f"[cf:{cf.pk}:{mes_tag}]"
+                if any(marker in obs for obs in existentes_obs):
+                    continue
+                Transaction.objects.create(
+                    tipo="saida",
+                    categoria=cat_map.get(cf.categoria, "outro"),
+                    descricao=f"{cf.nome} ({mes_tag})",
+                    valor=cf.valor,
+                    metodo="transferencia",
+                    status="previsto",
+                    data=primeiro,
+                    observacoes=f"{marker} {cf.observacao}".strip(),
+                )
+                criados += 1
+            if criados:
+                messages.success(request, f"{criados} custo(s) fixo(s) lançado(s) como previsto em {mes_tag}.")
+            else:
+                messages.info(request, f"Todos os custos fixos mensais de {mes_tag} já haviam sido lançados.")
         return redirect("financeiro_custos_fixos")
 
     fixos = list(CustoFixo.objects.all())
@@ -472,10 +508,20 @@ def bi_dashboard(request):
     if dias not in (30, 90, 180, 365):
         dias = 90
 
+    if request.method == "POST" and request.POST.get("acao") == "salvar_meta":
+        raw_m = (request.POST.get("meta_mensal") or "").strip().replace(".", "").replace(",", ".") if "," in (request.POST.get("meta_mensal") or "") else (request.POST.get("meta_mensal") or "").strip()
+        try:
+            if Decimal(raw_m) >= 0:
+                Setting.set("FINANCEIRO_META_MENSAL", str(Decimal(raw_m).quantize(Decimal("0.01"))), descricao="Meta mensal de faturamento (R$)")
+                messages.success(request, "Meta mensal atualizada.")
+        except Exception:
+            messages.error(request, "Valor de meta inválido.")
+        return redirect("financeiro_bi")
+
     hoje = timezone.localdate()
     ini = hoje - datetime.timedelta(days=dias)
 
-    appts = Appointment.objects.filter(inicio__date__gte=ini, inicio__date__lte=hoje)
+    appts = Appointment.objects.filter(inicio__date__gte=ini, inicio__date__lte=hoje, is_bloqueio=False)
     total_appts = appts.count()
     concluidos = appts.filter(status="concluido").count()
     faltas = appts.filter(status="faltou").count()
@@ -559,6 +605,23 @@ def bi_dashboard(request):
         if tx_ent.exists() else Decimal("0")
     )
 
+    # Break-even & Meta mensal (mês atual)
+    fixos_mes = custos_svc.fixos_mensais()
+    breakeven_sessoes = (
+        int((fixos_mes / ticket_medio).to_integral_value(rounding=decimal.ROUND_CEILING))
+        if fixos_mes > 0 and ticket_medio > 0 else 0
+    )
+    try:
+        meta_mensal = Decimal(Setting.get("FINANCEIRO_META_MENSAL", "0") or "0")
+    except Exception:
+        meta_mensal = Decimal("0")
+    primeiro_mes = hoje.replace(day=1)
+    receita_mes_atual = (
+        Transaction.objects.filter(tipo="entrada", status="efetivado", data__gte=primeiro_mes, data__lte=hoje)
+        .aggregate(t=Sum("valor"))["t"] or Decimal("0")
+    )
+    meta_pct = min(100, round(float(100 * receita_mes_atual / meta_mensal), 1)) if meta_mensal > 0 else 0
+
     return render(
         request,
         "financeiro/bi.html",
@@ -566,6 +629,11 @@ def bi_dashboard(request):
             "dias": dias,
             "ini": ini,
             "hoje": hoje,
+            "fixos_mes": fixos_mes,
+            "breakeven_sessoes": breakeven_sessoes,
+            "meta_mensal": meta_mensal,
+            "receita_mes_atual": receita_mes_atual,
+            "meta_pct": meta_pct,
             "total_appts": total_appts,
             "concluidos": concluidos,
             "faltas": faltas,

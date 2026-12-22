@@ -549,6 +549,100 @@ def Setting_val(chave):
 
 
 @login_required
+def fiscal_pacote_contador(request):
+    """Gera .zip mensal com Livro Caixa CSV + Balancete CSV + Documentos Fiscais CSV.
+
+    GET  → download direto do .zip
+    POST → envia o .zip por e-mail para o contador via SMTP local
+    """
+    import csv
+    import zipfile
+
+    mes_str = request.GET.get("mes") or request.POST.get("mes")
+    primeiro, proximo, _, _ = _periodo(mes_str)
+    mes_label = primeiro.strftime("%Y-%m")
+
+    def _fmt(val):
+        return f"{Decimal(val or 0):.2f}".replace(".", ",")
+
+    qs = (
+        Transaction.objects.filter(data__gte=primeiro, data__lt=proximo, status="efetivado")
+        .select_related("patient")
+        .order_by("data", "criado_em")
+    )
+
+    # 1. Livro caixa CSV
+    b_livro = io.StringIO()
+    b_livro.write("\ufeff")
+    wl = csv.writer(b_livro, delimiter=";")
+    ent_ant = Transaction.objects.filter(data__lt=primeiro, status="efetivado", tipo="entrada").aggregate(t=Sum("valor"))["t"] or Decimal("0")
+    sai_ant = Transaction.objects.filter(data__lt=primeiro, status="efetivado", tipo="saida").aggregate(t=Sum("valor"))["t"] or Decimal("0")
+    saldo = ent_ant - sai_ant
+    wl.writerow(["Data", "Tipo", "Categoria", "Conta contabil", "Historico", "Paciente", "Metodo", "Debito (R$)", "Credito (R$)", "Taxa (R$)", "Imposto (R$)", "Saldo (R$)"])
+    contas = {}
+    for t in qs:
+        if t.tipo == "entrada":
+            saldo += t.valor
+            deb, cred = Decimal("0"), t.valor
+        else:
+            saldo -= t.valor
+            deb, cred = t.valor, Decimal("0")
+        c = contas.setdefault(t.conta or "sem_conta", {"ent": Decimal("0"), "sai": Decimal("0")})
+        c["ent"] += cred
+        c["sai"] += deb
+        wl.writerow([t.data.strftime("%d/%m/%Y"), t.get_tipo_display(), t.get_categoria_display_custom(), t.get_conta_display_custom(), t.descricao or "", t.patient.nome if t.patient else "", t.get_metodo_display(), _fmt(deb), _fmt(cred), _fmt(t.taxa), _fmt(t.imposto), _fmt(saldo)])
+
+    # 2. Balancete CSV
+    b_bal = io.StringIO()
+    b_bal.write("\ufeff")
+    wb = csv.writer(b_bal, delimiter=";")
+    wb.writerow(["Conta", "Label", "Entradas (R$)", "Saidas (R$)", "Saldo (R$)"])
+    plano_dict = dict(Transaction.PLANO_CONTAS)
+    for k, v in sorted(contas.items(), key=lambda it: -abs(it[1]["ent"] - it[1]["sai"])):
+        wb.writerow([k, plano_dict.get(k, "Sem conta definida"), _fmt(v["ent"]), _fmt(v["sai"]), _fmt(v["ent"] - v["sai"])])
+
+    # 3. Documentos fiscais CSV
+    b_doc = io.StringIO()
+    b_doc.write("\ufeff")
+    wd = csv.writer(b_doc, delimiter=";")
+    wd.writerow(["Tipo", "Numero", "Status", "Paciente", "CPF/CNPJ", "Valor (R$)", "ISS (R$)", "NFS-e Oficial", "Chave Acesso", "Emitido em"])
+    docs = DocumentoFiscal.objects.filter(criado_em__date__gte=primeiro, criado_em__date__lt=proximo).select_related("patient").order_by("criado_em")
+    for d in docs:
+        wd.writerow([d.get_tipo_display(), d.numero, d.get_status_display(), d.patient.nome, d.patient.documento or "", _fmt(d.valor_servico), _fmt(d.valor_iss), d.numero_oficial, d.chave_acesso, d.emitido_em.strftime("%d/%m/%Y %H:%M") if d.emitido_em else ""])
+
+    zbuf = io.BytesIO()
+    with zipfile.ZipFile(zbuf, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr(f"livro-caixa-{mes_label}.csv", b_livro.getvalue().encode("utf-8"))
+        zf.writestr(f"balancete-{mes_label}.csv", b_bal.getvalue().encode("utf-8"))
+        zf.writestr(f"documentos-fiscais-{mes_label}.csv", b_doc.getvalue().encode("utf-8"))
+    zbytes = zbuf.getvalue()
+    fname = f"acuos-contador-{mes_label}.zip"
+
+    if request.method == "POST":
+        destino = (request.POST.get("email") or "").strip()
+        if not destino:
+            messages.error(request, "Informe o e-mail do contador.")
+            return redirect(f"{reverse('fiscal_contabil')}?mes={mes_label}")
+        ok, det = cfg.enviar_email(
+            destino,
+            f"Fechamento contábil {mes_label} — {cfg.prestador()['nome']}",
+            f"Segue anexo o pacote mensal ({mes_label}) com Livro Caixa, Balancete e Documentos Fiscais em CSV.",
+            anexo_nome=fname,
+            anexo_bytes=zbytes,
+            content_type="application/zip",
+        )
+        if ok:
+            messages.success(request, f"Pacote {fname} enviado para {destino}.")
+        else:
+            messages.error(request, f"Falha ao enviar para {destino}: {det}")
+        return redirect(f"{reverse('fiscal_contabil')}?mes={mes_label}")
+
+    resp = HttpResponse(zbytes, content_type="application/zip")
+    resp["Content-Disposition"] = f'attachment; filename="{fname}"'
+    return resp
+
+
+@login_required
 def nfse_simular_dps(request, pk):
     """Testa localmente o adaptador NFS-e Nacional (gera DPS sem transmitir)."""
     from django.http import JsonResponse

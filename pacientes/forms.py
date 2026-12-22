@@ -44,13 +44,15 @@ class PatientForm(forms.ModelForm):
             "alertas_saude": forms.Textarea(attrs={"rows": 2}),
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            if isinstance(field.widget, forms.CheckboxInput):
+                field.widget.attrs.setdefault("class", "form-check-input")
+            elif isinstance(field.widget, forms.Select):
+                field.widget.attrs.setdefault("class", "form-select form-select-sm")
+            else:
+                field.widget.attrs.setdefault("class", "form-control form-control-sm")
+
     def clean_telefone(self):
-        telefone = self.cleaned_data.get("telefone", "")
-        idx = idx_telefone(telefone)
-        if idx:
-            qs = Patient.objects.filter(telefone_idx=idx)
-            if self.instance.pk:
-                qs = qs.exclude(pk=self.instance.pk)
-            if qs.exists():
-                raise forms.ValidationError("Já existe um paciente com este telefone.")
-        return telefone
+        return (self.cleaned_data.get("telefone") or "").strip()

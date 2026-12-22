@@ -6,7 +6,13 @@
     <h4 class="mb-0">🏠 Custos fixos do consultório</h4>
     <small class="text-muted">Base do rateio mensal por sessão e do custo adicional por atendimento a domicílio.</small>
   </div>
-  <a href="{% url 'custos' %}" class="btn btn-sm btn-outline-secondary">🧮 Ver painel de custos</a>
+  <div class="d-flex gap-2">
+    <form method="post" onsubmit="return confirm('Lançar todos os custos fixos mensais ativos como saídas previstas deste mês? (Itens já lançados não serão duplicados.)')">
+      {% csrf_token %}<input type="hidden" name="acao" value="lancar_mes">
+      <button class="btn btn-sm btn-outline-primary">📅 Lançar fixos deste mês</button>
+    </form>
+    <a href="{% url 'custos' %}" class="btn btn-sm btn-outline-secondary">🧮 Ver painel de custos</a>
+  </div>
 </div>
 
 {% include "financeiro/_tabs.html" %}

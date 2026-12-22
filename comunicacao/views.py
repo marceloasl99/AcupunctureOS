@@ -74,7 +74,7 @@ def message_list(request):
         request,
         "comunicacao/list.html",
         {
-            "messages": qs[:200],
+            "mensagens": qs[:200],
             "status": status,
             "direcao": direcao,
             "urgente": urgente,

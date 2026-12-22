@@ -1,8 +1,14 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-1">
-  <h4 class="mb-0">Agenda</h4>
+<div class="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-2">
   <div>
+    <h4 class="mb-0">Dashboard</h4>
+    <p class="text-muted small mb-0">
+      <span id="data-atual">{{ hoje_data|date:"l, d \d\e F \d\e Y" }}</span>
+      · <span id="hora-atual">--:--</span>
+    </p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
     <a href="{% url 'atendimento_iniciar' %}" class="btn btn-sm btn-success">▶ Iniciar atendimento</a>
     <a href="{% url 'appointment_create' %}" class="btn btn-sm btn-primary">+ Agendar</a>
     <a href="{% url 'patient_create' %}" class="btn btn-sm btn-outline-primary">+ Paciente</a>
@@ -10,7 +16,7 @@
 </div>
 
 {% if atendimento_aberto %}
-<div class="alert alert-success d-flex justify-content-between align-items-center py-2">
+<div class="alert alert-success d-flex justify-content-between align-items-center py-2 mt-2 flex-wrap gap-2">
   <span>
     <strong>Atendimento em aberto:</strong> {{ atendimento_aberto.patient.nome }}
     — sessão {{ atendimento_aberto.numero_sessao }}, desde {{ atendimento_aberto.iniciado_em|time:"H:i" }}
@@ -18,44 +24,125 @@
   <a href="{% url 'atendimento' atendimento_aberto.patient.pk %}" class="btn btn-sm btn-success">Abrir</a>
 </div>
 {% endif %}
-<p class="text-muted mb-4">
-  <span id="data-atual">{{ hoje_data|date:"l, d \d\e F \d\e Y" }}</span>
-  · <span id="hora-atual">--:--</span>
-</p>
 
-<div class="row g-3 mb-3">
-  <div class="col-6 col-md-3"><div class="card p-3"><div class="text-muted small">Consultas na semana</div><div class="fs-3">{{ consultas_count }}</div></div></div>
-  <div class="col-6 col-md-3"><div class="card p-3"><div class="text-muted small">Hoje</div><div class="fs-3">{{ consultas_hoje|length }}</div></div></div>
-  <div class="col-6 col-md-3"><div class="card p-3"><div class="text-muted small">Pacientes</div><div class="fs-3">{{ total_pacientes }}</div></div></div>
-  <div class="col-6 col-md-3"><div class="card p-3"><div class="text-muted small">Mensagens pendentes</div><div class="fs-3">{{ mensagens_pendentes }}</div></div></div>
+{# Próximo atendimento + Pendências acionáveis #}
+<div class="row g-3 mt-1 mb-3">
+  <div class="col-lg-7">
+    <div class="card p-3 h-100" style="border-left:4px solid #0f766e">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="small text-uppercase fw-semibold text-muted" style="letter-spacing:.04em">⏭ Próximo atendimento</span>
+        {% if proximo_atendimento %}
+        <span class="badge bg-{% if proximo_atendimento.status == 'confirmado' %}success{% else %}info text-dark{% endif %}">{{ proximo_atendimento.get_status_display }}</span>
+        {% endif %}
+      </div>
+      {% if proximo_atendimento %}
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+          <div>
+            <div class="fs-5 fw-bold">
+              {{ proximo_atendimento.inicio|date:"d/m H:i" }}–{{ proximo_atendimento.fim|time:"H:i" }} ·
+              {% if proximo_atendimento.patient %}
+              <a href="{% url 'patient_detail' proximo_atendimento.patient.pk %}" class="text-decoration-none">{{ proximo_atendimento.paciente_nome }}</a>
+              {% else %}{{ proximo_atendimento.paciente_nome }}{% endif %}
+            </div>
+            <div class="small text-muted">
+              {{ proximo_atendimento.get_local_display }}
+              {% if proximo_atendimento.pacote %} · pacote {{ proximo_atendimento.pacote.sessoes_usadas }}/{{ proximo_atendimento.pacote.total_sessoes }}
+              {% elif proximo_atendimento.valor %} · R$ {{ proximo_atendimento.valor|floatformat:2 }}{% endif %}
+              {% if proximo_atendimento.local == 'domicilio' and proximo_atendimento.patient.endereco_completo %}
+                <br>{{ proximo_atendimento.patient.endereco_completo }}
+              {% endif %}
+            </div>
+          </div>
+          <div class="d-flex gap-1 flex-wrap">
+            {% if proximo_atendimento.patient %}
+            <a href="{% url 'atendimento' proximo_atendimento.patient.pk %}" class="btn btn-sm btn-success">Atender</a>
+            {% endif %}
+            {% if proximo_atendimento.status != 'confirmado' %}
+            <form method="post" action="{% url 'appointment_status' proximo_atendimento.pk %}" class="d-inline">
+              {% csrf_token %}<input type="hidden" name="status" value="confirmado">
+              <button class="btn btn-sm btn-outline-success">Confirmar</button>
+            </form>
+            {% endif %}
+            {% if proximo_wa %}
+            <a href="{{ proximo_wa }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-success">💬 WhatsApp</a>
+            {% endif %}
+            {% if proximo_atendimento.local == 'domicilio' and proximo_atendimento.patient.endereco_completo %}
+            <a href="https://www.google.com/maps/search/?api=1&query={{ proximo_atendimento.patient.endereco_completo|urlencode }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-info">🗺️ Rota</a>
+            {% endif %}
+            <form method="post" action="{% url 'appointment_status' proximo_atendimento.pk %}" class="d-inline">
+              {% csrf_token %}<input type="hidden" name="status" value="faltou">
+              <button class="btn btn-sm btn-outline-danger">Faltou</button>
+            </form>
+          </div>
+        </div>
+      {% else %}
+        <p class="text-muted small mb-0">Nenhum atendimento pendente à frente. <a href="{% url 'appointment_create' %}">Agendar novo →</a></p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card p-3 h-100">
+      <div class="small text-uppercase fw-semibold text-muted mb-2" style="letter-spacing:.04em">⚡ Pendências acionáveis</div>
+      {% if cobrancas_pendentes or planos_propostos %}
+        {% for sn in cobrancas_pendentes %}
+        <div class="d-flex justify-content-between align-items-center small py-1 border-bottom">
+          <span>⏳ Cobrança: <a href="{% url 'patient_detail' sn.patient.pk %}">{{ sn.patient.nome }}</a> <span class="text-muted">({{ sn.data|date:"d/m" }})</span></span>
+          <a href="{% url 'patient_detail' sn.patient.pk %}" class="btn btn-sm btn-outline-warning py-0 px-2" style="font-size:.72rem">Liquidar</a>
+        </div>
+        {% endfor %}
+        {% for pl in planos_propostos %}
+        <div class="d-flex justify-content-between align-items-center small py-1 border-bottom">
+          <span>🤖 Plano IA v{{ pl.versao }}: <a href="{% url 'plan_detail' pl.pk %}">{{ pl.patient.nome }}</a></span>
+          <a href="{% url 'plan_detail' pl.pk %}" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:.72rem">Revisar</a>
+        </div>
+        {% endfor %}
+      {% else %}
+        <p class="text-muted small mb-0">Tudo em dia — nenhuma cobrança ou plano da IA aguardando ação.</p>
+      {% endif %}
+    </div>
+  </div>
 </div>
 
-<h5 class="mt-4 mb-2">Hoje</h5>
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3"><div class="card p-3"><div class="text-muted small">Consultas na semana</div><div class="fs-3 fw-bold">{{ consultas_count }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="card p-3"><div class="text-muted small">Hoje</div><div class="fs-3 fw-bold">{{ consultas_hoje|length }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="card p-3"><div class="text-muted small">Pacientes</div><div class="fs-3 fw-bold">{{ total_pacientes }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="card p-3"><div class="text-muted small">Mensagens pendentes</div><div class="fs-3 fw-bold">{{ mensagens_pendentes }}</div></div></div>
+</div>
+
+<h5 class="mt-3 mb-2">Hoje</h5>
 <div class="card mb-4">
   <div class="table-responsive">
     <table class="table table-hover align-middle mb-0">
       <thead class="table-light"><tr>
-        <th style="width:110px">Hora</th><th>Paciente</th><th>Local</th>
-        <th>Status</th><th>Pagamento</th><th class="text-end">Ações</th>
+        <th style="width:110px">Hora</th><th>Paciente</th><th class="d-none d-md-table-cell">Local</th>
+        <th class="d-none d-sm-table-cell">Status</th><th class="d-none d-md-table-cell">Pagamento</th><th class="text-end">Ações</th>
       </tr></thead>
       <tbody>
       {% for a in consultas_hoje %}
         <tr>
-          <td class="fw-semibold text-nowrap">{{ a.inicio|time:"H:i" }}–{{ a.fim|time:"H:i" }}</td>
+          <td class="fw-semibold text-nowrap small">{{ a.inicio|time:"H:i" }}–{{ a.fim|time:"H:i" }}</td>
           <td>
             {% if a.patient %}<a href="{% url 'patient_detail' a.patient.pk %}" class="fw-semibold">{{ a.paciente_nome }}</a>{% else %}<span class="fw-semibold">{{ a.paciente_nome }}</span>{% endif %}
             {% if a.pacote %}<span class="badge bg-info text-dark ms-1">pacote {{ a.pacote.sessoes_usadas }}/{{ a.pacote.total_sessoes }}</span>{% endif %}
+            <div class="d-md-none text-muted" style="font-size:.72rem">{{ a.get_local_display }} · {{ a.get_status_display }}{% if a.valor %} · R$ {{ a.valor|floatformat:0 }}{% endif %}</div>
           </td>
-          <td class="text-muted small">{{ a.get_local_display }}{% if a.patient and a.local == 'domicilio' and a.patient.endereco_completo %} — {{ a.patient.endereco_completo }}{% endif %}</td>
-          <td><span class="badge bg-{% if a.status == 'confirmado' %}success{% elif a.status == 'em_atendimento' %}primary{% elif a.status == 'faltou' %}warning text-dark{% elif a.status == 'cancelado' or a.status == 'remarcado' %}secondary{% else %}info text-dark{% endif %}">{{ a.get_status_display }}</span></td>
-          <td class="text-nowrap">
+          <td class="text-muted small d-none d-md-table-cell">
+            {{ a.get_local_display }}
+            {% if a.patient and a.local == 'domicilio' and a.patient.endereco_completo %}
+              <a href="https://www.google.com/maps/search/?api=1&query={{ a.patient.endereco_completo|urlencode }}" target="_blank" rel="noopener" class="ms-1 text-decoration-none" title="Abrir rota">🗺️</a>
+            {% endif %}
+          </td>
+          <td class="d-none d-sm-table-cell"><span class="badge bg-{% if a.status == 'confirmado' %}success{% elif a.status == 'em_atendimento' %}primary{% elif a.status == 'faltou' %}warning text-dark{% elif a.status == 'cancelado' or a.status == 'remarcado' %}secondary{% else %}info text-dark{% endif %}">{{ a.get_status_display }}</span></td>
+          <td class="text-nowrap d-none d-md-table-cell">
             {% if a.pacote %}<span class="text-muted small">pacote</span>
-            {% elif a.valor %}<span class="text-success fw-semibold">R$ {{ a.valor }}</span>
+            {% elif a.valor %}<span class="text-success fw-semibold">R$ {{ a.valor|floatformat:2 }}</span>
             {% else %}<span class="text-muted small">—</span>{% endif %}
           </td>
           <td class="text-end text-nowrap">
             {% if a.patient %}<a href="{% url 'atendimento' a.patient.pk %}" class="btn btn-sm btn-success">Atender</a>{% endif %}
-            <a href="{% url 'appointment_edit' a.pk %}" class="btn btn-sm btn-outline-secondary">editar</a>
+            <a href="{% url 'appointment_edit' a.pk %}" class="btn btn-sm btn-outline-secondary d-none d-sm-inline-block">editar</a>
           </td>
         </tr>
       {% empty %}
@@ -66,40 +153,38 @@
   </div>
 </div>
 
-<hr class="my-4">
-
 <h5 class="mb-2">Resto da semana</h5>
 <div class="card mb-4">
   <div class="table-responsive">
     <table class="table table-hover align-middle mb-0">
       <thead class="table-light"><tr>
-        <th style="width:130px">Dia</th><th style="width:110px">Hora</th><th>Paciente</th>
-        <th>Local</th><th>Status</th><th>Pagamento</th><th class="text-end">Ações</th>
+        <th style="width:120px">Dia</th><th style="width:105px">Hora</th><th>Paciente</th>
+        <th class="d-none d-md-table-cell">Local</th><th class="d-none d-sm-table-cell">Status</th><th class="d-none d-md-table-cell">Pagamento</th><th class="text-end">Ações</th>
       </tr></thead>
       <tbody>
       {% for dia in resto_semana %}
         {% for a in dia.consultas %}
         <tr>
-          {% if forloop.first %}<td class="fw-semibold align-top" rowspan="{{ dia.consultas|length|default:1 }}">{{ dia.data|date:"D, d/m" }}</td>{% endif %}
-          <td class="text-nowrap">{{ a.inicio|time:"H:i" }}–{{ a.fim|time:"H:i" }}</td>
+          {% if forloop.first %}<td class="fw-semibold align-top small" rowspan="{{ dia.consultas|length|default:1 }}">{{ dia.data|date:"D, d/m" }}</td>{% endif %}
+          <td class="text-nowrap small">{{ a.inicio|time:"H:i" }}–{{ a.fim|time:"H:i" }}</td>
           <td>
             {% if a.patient %}<a href="{% url 'patient_detail' a.patient.pk %}">{{ a.paciente_nome }}</a>{% else %}{{ a.paciente_nome }}{% endif %}
             {% if a.pacote %}<span class="badge bg-info text-dark ms-1">{{ a.pacote.sessoes_usadas }}/{{ a.pacote.total_sessoes }}</span>{% endif %}
           </td>
-          <td class="text-muted small">{{ a.get_local_display }}</td>
-          <td><span class="badge bg-{% if a.status == 'confirmado' %}success{% elif a.status == 'em_atendimento' %}primary{% elif a.status == 'faltou' %}warning text-dark{% elif a.status == 'cancelado' or a.status == 'remarcado' %}secondary{% else %}info text-dark{% endif %}">{{ a.get_status_display }}</span></td>
-          <td class="text-nowrap">
+          <td class="text-muted small d-none d-md-table-cell">{{ a.get_local_display }}</td>
+          <td class="d-none d-sm-table-cell"><span class="badge bg-{% if a.status == 'confirmado' %}success{% elif a.status == 'em_atendimento' %}primary{% elif a.status == 'faltou' %}warning text-dark{% elif a.status == 'cancelado' or a.status == 'remarcado' %}secondary{% else %}info text-dark{% endif %}">{{ a.get_status_display }}</span></td>
+          <td class="text-nowrap d-none d-md-table-cell">
             {% if a.pacote %}<span class="text-muted small">pacote</span>
-            {% elif a.valor %}<span class="text-success fw-semibold">R$ {{ a.valor }}</span>
+            {% elif a.valor %}<span class="text-success fw-semibold">R$ {{ a.valor|floatformat:2 }}</span>
             {% else %}<span class="text-muted small">—</span>{% endif %}
           </td>
           <td class="text-end text-nowrap">
-            <a href="{% url 'appointment_edit' a.pk %}" class="btn btn-sm btn-outline-secondary">editar</a>
+            <a href="{% url 'appointment_edit' a.pk %}" class="btn btn-sm btn-outline-secondary py-0 px-2">editar</a>
           </td>
         </tr>
         {% empty %}
         <tr>
-          <td class="fw-semibold">{{ dia.data|date:"D, d/m" }}</td>
+          <td class="fw-semibold small">{{ dia.data|date:"D, d/m" }}</td>
           <td></td><td colspan="4" class="text-muted small">sem consultas</td><td></td>
         </tr>
         {% endfor %}
@@ -110,22 +195,21 @@
 </div>
 
 {% if lembretes_amanha %}
-<hr class="my-4">
-<h5 class="mb-2">Lembretes para amanhã <small class="text-muted fw-normal">({{ lembretes_amanha|length }} consulta(s))</small></h5>
+<h5 class="mb-2">Lembretes para amanhã <small class="text-muted fw-normal">({{ lembretes_amanha|length }})</small></h5>
 <div class="card mb-4">
   <div class="table-responsive">
     <table class="table table-sm align-middle mb-0">
       <thead class="table-light"><tr>
-        <th style="width:110px">Hora</th><th>Paciente</th><th>Local</th><th>Status</th><th class="text-end">Lembrete</th>
+        <th style="width:110px">Hora</th><th>Paciente</th><th class="d-none d-md-table-cell">Local</th><th class="d-none d-sm-table-cell">Status</th><th class="text-end">Lembrete</th>
       </tr></thead>
       <tbody>
       {% for item in lembretes_amanha %}
         {% with a=item.a %}
         <tr>
-          <td class="fw-semibold text-nowrap">{{ a.inicio|time:"H:i" }}–{{ a.fim|time:"H:i" }}</td>
+          <td class="fw-semibold text-nowrap small">{{ a.inicio|time:"H:i" }}–{{ a.fim|time:"H:i" }}</td>
           <td>{% if a.patient %}<a href="{% url 'patient_detail' a.patient.pk %}">{{ a.paciente_nome }}</a>{% else %}{{ a.paciente_nome }}{% endif %}</td>
-          <td class="text-muted small">{{ a.get_local_display }}</td>
-          <td><span class="badge bg-{% if a.status == 'confirmado' %}success{% elif a.status == 'em_atendimento' %}primary{% elif a.status == 'faltou' %}warning text-dark{% elif a.status == 'cancelado' or a.status == 'remarcado' %}secondary{% else %}info text-dark{% endif %}">{{ a.get_status_display }}</span></td>
+          <td class="text-muted small d-none d-md-table-cell">{{ a.get_local_display }}</td>
+          <td class="d-none d-sm-table-cell"><span class="badge bg-{% if a.status == 'confirmado' %}success{% elif a.status == 'em_atendimento' %}primary{% elif a.status == 'faltou' %}warning text-dark{% elif a.status == 'cancelado' or a.status == 'remarcado' %}secondary{% else %}info text-dark{% endif %}">{{ a.get_status_display }}</span></td>
           <td class="text-end">
             <a href="{{ item.link }}" target="_blank" rel="noopener"
                class="btn btn-sm btn-outline-success" title="Abrir WhatsApp com lembrete pronto">💬 Lembrar</a>
@@ -139,25 +223,25 @@
 </div>
 {% endif %}
 
-<div class="row g-3 mt-3">
+<div class="row g-3 mt-1">
   <div class="col-md-6">
     <div class="card p-3">
       <h6>Mensagens pendentes <a href="{% url 'message_list' %}" class="small">ver fila →</a></h6>
       {% if mensagens_pendentes %}
-      <p class="mb-2">{{ mensagens_pendentes }} mensagem(ns) aguardando envio.</p>
-      <a href="{% url 'message_list' %}" class="btn btn-sm btn-outline-primary">Abrir fila</a>
+      <p class="mb-2 small">{{ mensagens_pendentes }} mensagem(ns) aguardando envio.</p>
+      <a href="{% url 'message_list' %}" class="btn btn-sm btn-outline-primary align-self-start">Abrir fila</a>
       {% else %}
-      <p class="text-muted mb-0">Fila de mensagens vazia.</p>
+      <p class="text-muted small mb-0">Fila de mensagens vazia.</p>
       {% endif %}
     </div>
   </div>
   <div class="col-md-6">
     <div class="card p-3">
-      <h6>IA <a href="{% url 'ajustes' %}" class="small">ajustes/consumo →</a></h6>
+      <h6>IA & Servidor <a href="/ajustes/?aba=sistema" class="small">saúde →</a></h6>
       {% if ai_erro %}
-      <p class="mb-2 text-warning">{{ ai_erro }} execução(ões) de IA com erro — verifique a chave em Ajustes.</p>
+      <p class="mb-0 small text-warning">{{ ai_erro }} execução(ões) de IA com erro — verifique em Ajustes.</p>
       {% else %}
-      <p class="text-muted mb-0">Nenhum erro registrado nas execuções de IA.</p>
+      <p class="text-muted small mb-0">Nenhum erro registrado nas execuções de IA.</p>
       {% endif %}
     </div>
   </div>

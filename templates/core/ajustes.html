@@ -113,6 +113,7 @@
   <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-prefs" type="button">📅 Preferências</button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-logs" type="button">📊 Consumo e logs de IA</button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-backup" type="button">💾 Backup</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-sistema" type="button">🩺 Sistema</button></li>
 </ul>
 
 <div class="tab-content">
@@ -306,8 +307,8 @@
     </div>
     {% endif %}
 
-    <div class="card">
-      <div class="aj-card-head"><span class="dot" style="background:#f59e0b"></span>Credenciais e seleção do provedor</div>
+    <details class="card mt-3">
+      <summary class="aj-card-head" style="cursor:pointer"><span class="dot" style="background:#f59e0b"></span>⚙️ Configuração avançada / edição em bloco (legado)</summary>
       <div class="card-body">
         <form method="post">
           {% csrf_token %}
@@ -329,7 +330,7 @@
           <button type="submit" class="btn btn-primary">Salvar provedor de IA</button>
         </form>
       </div>
-    </div>
+    </details>
   </div>
 
   {# ================= TRANSCRIÇÃO ================= #}
@@ -1076,6 +1077,104 @@
               <li><strong>Teste de restauração:</strong> use o botão <strong>↩️</strong> ao lado de um backup — ele substitui <strong>todos</strong> os dados atuais pelos do arquivo. Para testar sem risco, restaure num ambiente separado.</li>
               <li><strong>Restauração:</strong> roda em segundo plano (pode levar alguns minutos). O histórico mostra o progresso; evite usar o sistema durante o processo.</li>
             </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ================= SAÚDE DO SISTEMA ================= #}
+  <div class="tab-pane fade" id="tab-sistema">
+    <div class="row g-3 mb-3">
+      <div class="col-6 col-md-3">
+        <div class="card p-3 h-100">
+          <div class="text-muted small">Banco PostgreSQL</div>
+          <div class="fs-5 fw-bold">{{ bkp_estimativa.db_mb|floatformat:2 }} MB</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card p-3 h-100">
+          <div class="text-muted small">Mídia (sem Whisper)</div>
+          <div class="fs-5 fw-bold">{{ bkp_estimativa.media_mb|floatformat:2 }} MB</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card p-3 h-100">
+          <div class="text-muted small">Backups no servidor</div>
+          <div class="fs-5 fw-bold">{{ bkp_mb|floatformat:1 }} MB</div>
+          <div class="small text-muted">{{ bkp_total }} arquivo(s)</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card p-3 h-100">
+          <div class="text-muted small">Worker (django-q2)</div>
+          <div class="small fw-semibold">
+            {% if worker_ult_ok %}Última OK: {{ worker_ult_ok|date:"d/m H:i" }}{% else %}Sem execuções ainda{% endif %}
+          </div>
+          <div class="small {% if worker_falhas_count %}text-danger fw-semibold{% else %}text-success{% endif %}">
+            {{ worker_falhas_count }} falha(s) na fila
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-lg-6">
+        <div class="card mb-3">
+          <div class="aj-card-head"><span class="dot" style="background:#0f766e"></span>Uso interno & testes de serviço</div>
+          <div class="card-body">
+            <form method="post" class="mb-3">
+              {% csrf_token %}
+              <input type="hidden" name="acao" value="salvar_pre_anamnese">
+              <div class="form-check form-switch mb-1">
+                <input class="form-check-input" type="checkbox" name="pre_anamnese_ativa" value="1" id="swPreAnamnese" {% if pre_anamnese_ativa %}checked{% endif %}>
+                <label class="form-check-label fw-semibold small" for="swPreAnamnese">Permitir link externo de pré-anamnese (24h)</label>
+              </div>
+              <div class="form-text mb-2">Mantenha <strong>desligado</strong> para uso 100% interno (padrão). Quando desligado, <code>/prontuario/pre/&lt;token&gt;/</code> retorna HTTP 404.</div>
+              <button class="btn btn-sm btn-primary">Salvar opção</button>
+            </form>
+            <hr>
+            <div class="d-flex justify-content-between align-items-center">
+              <div class="small">
+                <strong>E-mail / SMTP local (Postfix)</strong>
+                <div class="text-muted">Dispara um teste para o e-mail de backup configurado.</div>
+              </div>
+              <form method="post">
+                {% csrf_token %}<input type="hidden" name="acao" value="testar_smtp">
+                <button class="btn btn-sm btn-outline-success">✉️ Testar SMTP</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="card">
+          <div class="aj-card-head d-flex justify-content-between">
+            <span><span class="dot d-inline-block me-2" style="background:#ef4444"></span>Falhas recentes do worker</span>
+            {% if worker_falhas_count %}
+            <form method="post" onsubmit="return confirm('Limpar todas as falhas registradas?')">
+              {% csrf_token %}<input type="hidden" name="acao" value="limpar_falhas_worker">
+              <button class="btn btn-sm btn-outline-danger py-0">Limpar falhas</button>
+            </form>
+            {% endif %}
+          </div>
+          <div class="card-body p-0">
+            <table class="table table-sm mb-0 small">
+              <tbody>
+                {% for f in worker_falhas %}
+                <tr>
+                  <td class="text-nowrap">{{ f.stopped|date:"d/m H:i" }}</td>
+                  <td>
+                    <div class="fw-semibold">{{ f.func }}</div>
+                    <div class="text-danger text-truncate" style="max-width:300px" title="{{ f.result }}">{{ f.result|truncatechars:100 }}</div>
+                  </td>
+                </tr>
+                {% empty %}
+                <tr><td class="text-center text-muted py-3">Nenhuma falha na fila do worker!</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
           </div>
         </div>
       </div>

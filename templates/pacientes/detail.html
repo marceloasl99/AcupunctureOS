@@ -9,8 +9,14 @@
   <div>
     <a href="{% url 'patient_edit' patient.pk %}" class="btn btn-outline-secondary btn-sm">Editar</a>
     <a href="{% url 'patient_export_lgpd' patient.pk %}" class="btn btn-outline-secondary btn-sm" title="Exportar dados do paciente em JSON (LGPD art. 18)">⬇ LGPD</a>
+    <a href="{% url 'patient_prontuario_pdf' patient.pk %}" target="_blank" class="btn btn-outline-secondary btn-sm" title="Prontuário completo em PDF">📋 Prontuário PDF</a>
+    {% if pre_anamnese_ativa %}
     <button type="button" id="btnPreAnamnese" class="btn btn-outline-info btn-sm" title="Gerar link temporário (24h) de pré-anamnese">🔗 Pré-anamnese</button>
-    <a href="{% url 'appointment_create' %}" class="btn btn-outline-primary btn-sm">+ Agendar</a>
+    {% endif %}
+    {% if patient.endereco_completo %}
+    <a href="https://www.google.com/maps/search/?api=1&query={{ patient.endereco_completo|urlencode }}" target="_blank" rel="noopener" class="btn btn-outline-info btn-sm" title="Abrir endereço no Google Maps">🗺️ Rota</a>
+    {% endif %}
+    <a href="{% url 'appointment_create' %}?patient={{ patient.pk }}" class="btn btn-outline-primary btn-sm">+ Agendar</a>
     <a href="{% url 'atendimento' patient.pk %}" class="btn btn-success btn-sm">Atender</a>
     <a href="{% url 'anamnesis_create' patient.pk %}" class="btn btn-primary btn-sm">+ Anamnese</a>
     <a href="{% url 'anamnesis_create' patient.pk %}?tipo=retorno" class="btn btn-outline-primary btn-sm">+ Retorno</a>
@@ -93,11 +99,20 @@
             {% if s.eva_dor is not None %}<span class="badge bg-danger" title="EVA dor">EVA {{ s.eva_dor }}</span>{% endif %}
             <span class="badge bg-secondary">{{ s.get_status_display }}</span>
             <a href="{% url 'session_orientacoes_pdf' s.pk %}" target="_blank" class="btn btn-sm btn-outline-primary" title="Orientações pós-sessão em PDF">📄 PDF</a>
+            <a href="{% url 'session_declaracao_pdf' s.pk %}" target="_blank" class="btn btn-sm btn-outline-secondary" title="Declaração de comparecimento em PDF">🕒 Declaração</a>
             <a href="{% url 'session_edit' s.pk %}" class="btn btn-sm btn-outline-secondary">editar</a>
           </div>
         </div>
         {% if s.payload.subjetivo %}<div class="small mt-1"><strong>Subj:</strong> {{ s.payload.subjetivo }}</div>{% endif %}
         {% if s.payload.pontos %}<div class="small"><strong>Pontos:</strong> {{ s.payload.pontos|join:", " }}</div>{% endif %}
+        {% if s.payload.mtc.lingua_corpo or s.payload.mtc.lingua_saburra or s.payload.mtc.pulso %}
+        <div class="small text-muted">
+          <strong>MTC:</strong>
+          {% if s.payload.mtc.lingua_corpo %}Língua ({{ s.payload.mtc.lingua_corpo|join:", " }}){% endif %}
+          {% if s.payload.mtc.lingua_saburra %} · Saburra ({{ s.payload.mtc.lingua_saburra|join:", " }}){% endif %}
+          {% if s.payload.mtc.pulso %} · Pulso ({{ s.payload.mtc.pulso|join:", " }}){% endif %}
+        </div>
+        {% endif %}
         {% if s.payload.insumos %}
         <div class="small"><strong>Insumos:</strong>
           {% for i in s.payload.insumos %}{{ i.qtd }} {{ i.nome }}{% if i.unidade %} ({{ i.unidade }}){% endif %}{% if not forloop.last %}; {% endif %}{% endfor %}
@@ -239,18 +254,18 @@
       {% endif %}
       <div class="small">
         <div class="d-flex justify-content-between py-1 border-bottom">
-          <span>Insumos (materiais)</span><span>R$ {{ custo_est.insumos }}</span>
+          <span>Insumos (materiais)</span><span>R$ {{ custo_est.insumos|floatformat:2 }}</span>
         </div>
         <div class="d-flex justify-content-between py-1 border-bottom">
-          <span>Rateio de custos fixos <span class="text-muted">({{ custo_est.fixos_mes }} ÷ {{ custo_est.sessoes_mes }}/mês)</span></span>
-          <span>R$ {{ custo_est.fixo_sessao }}</span>
+          <span>Rateio de custos fixos <span class="text-muted">(R$ {{ custo_est.fixos_mes|floatformat:2 }} ÷ {{ custo_est.sessoes_mes }}/mês)</span></span>
+          <span>R$ {{ custo_est.fixo_sessao|floatformat:2 }}</span>
         </div>
         <div class="d-flex justify-content-between py-1 border-bottom">
           <span>Deslocamento (só domicílio)</span>
-          <span>{% if custo_est.deslocamento %}R$ {{ custo_est.deslocamento }}{% else %}<span class="text-muted">—</span>{% endif %}</span>
+          <span>{% if custo_est.deslocamento %}R$ {{ custo_est.deslocamento|floatformat:2 }}{% else %}<span class="text-muted">—</span>{% endif %}</span>
         </div>
         <div class="d-flex justify-content-between py-1 fw-bold">
-          <span>Custo por sessão</span><span>R$ {{ custo_sessao }}</span>
+          <span>Custo por sessão</span><span>R$ {{ custo_sessao|floatformat:2 }}</span>
         </div>
         {% if pacote_ativo %}
         <div class="d-flex justify-content-between py-1 border-top mt-1 small">

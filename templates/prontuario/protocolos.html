@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Protocolos MTC — AcupunctureOS{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <div>
+    <h4 class="mb-0">📚 Biblioteca de protocolos MTC</h4>
+    <small class="text-muted">Suas combinações favoritas de pontos e técnicas — aplicáveis em 1 clique durante o atendimento.</small>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card p-3">
+      <h6 class="mb-3">+ Novo protocolo</h6>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="acao" value="salvar">
+        <div class="mb-2">
+          <label class="form-label small fw-semibold mb-1">Nome do protocolo *</label>
+          <input name="nome" class="form-control form-control-sm" placeholder="Ex.: Ansiedade / Insônia" required>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold mb-1">Indicação / queixa</label>
+          <input name="indicacao" class="form-control form-control-sm" placeholder="Ex.: Agitação mental, despertar noturno">
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold mb-1">Pontos *</label>
+          <textarea name="pontos" class="form-control form-control-sm" rows="2" placeholder="VG20, Yintang, C7, CS6, BP6" required></textarea>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold mb-1">Técnicas</label>
+          <input name="tecnicas" class="form-control form-control-sm" placeholder="Ex.: agulhamento suave, auriculoterapia">
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold mb-1">Observações</label>
+          <textarea name="observacoes" class="form-control form-control-sm" rows="2"></textarea>
+        </div>
+        <div class="form-check form-switch mb-3">
+          <input class="form-check-input" type="checkbox" name="ativo" value="1" id="protAtivo" checked>
+          <label class="form-check-label small" for="protAtivo">Ativo (aparece no atendimento)</label>
+        </div>
+        <button class="btn btn-primary btn-sm w-100">+ Salvar protocolo</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header bg-white py-2 fw-semibold small">Protocolos salvos ({{ protocolos|length }})</div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr><th>Protocolo</th><th>Pontos / Técnicas</th><th class="text-center">Status</th><th class="text-end">Ações</th></tr>
+          </thead>
+          <tbody>
+            {% for pr in protocolos %}
+            <tr class="{% if not pr.ativo %}text-muted{% endif %}">
+              <td>
+                <div class="fw-semibold">{{ pr.nome }}</div>
+                {% if pr.indicacao %}<div class="small text-muted">{{ pr.indicacao }}</div>{% endif %}
+              </td>
+              <td class="small">
+                <div><strong>{{ pr.pontos }}</strong></div>
+                {% if pr.tecnicas %}<div class="text-muted">{{ pr.tecnicas }}</div>{% endif %}
+                {% if pr.observacoes %}<div class="text-muted fst-italic">{{ pr.observacoes|truncatechars:80 }}</div>{% endif %}
+              </td>
+              <td class="text-center">
+                {% if pr.ativo %}<span class="badge bg-success-subtle text-success border">ativo</span>
+                {% else %}<span class="badge bg-secondary-subtle text-secondary border">inativo</span>{% endif %}
+              </td>
+              <td class="text-end text-nowrap">
+                <button type="button" class="btn btn-sm btn-outline-secondary btn-edit-prot"
+                        data-bs-toggle="modal" data-bs-target="#modalEditProt"
+                        data-pk="{{ pr.pk }}" data-nome="{{ pr.nome }}" data-ind="{{ pr.indicacao }}"
+                        data-pontos="{{ pr.pontos }}" data-tec="{{ pr.tecnicas }}"
+                        data-obs="{{ pr.observacoes }}" data-ativo="{{ pr.ativo|yesno:'1,0' }}">✎</button>
+                <form method="post" class="d-inline" onsubmit="return confirm('Remover protocolo {{ pr.nome }}?')">
+                  {% csrf_token %}<input type="hidden" name="acao" value="excluir">
+                  <input type="hidden" name="pk" value="{{ pr.pk }}">
+                  <button class="btn btn-sm btn-outline-danger">×</button>
+                </form>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-muted text-center py-4">Nenhum protocolo salvo ainda — crie suas combinações frequentes ao lado.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="modalEditProt" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="acao" value="editar">
+        <input type="hidden" name="pk" id="ep_pk">
+        <div class="modal-header py-2">
+          <h6 class="modal-title">Editar protocolo</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-2"><label class="form-label small fw-semibold">Nome *</label><input name="nome" id="ep_nome" class="form-control form-control-sm" required></div>
+          <div class="mb-2"><label class="form-label small fw-semibold">Indicação</label><input name="indicacao" id="ep_ind" class="form-control form-control-sm"></div>
+          <div class="mb-2"><label class="form-label small fw-semibold">Pontos *</label><textarea name="pontos" id="ep_pontos" class="form-control form-control-sm" rows="2" required></textarea></div>
+          <div class="mb-2"><label class="form-label small fw-semibold">Técnicas</label><input name="tecnicas" id="ep_tec" class="form-control form-control-sm"></div>
+          <div class="mb-2"><label class="form-label small fw-semibold">Observações</label><textarea name="observacoes" id="ep_obs" class="form-control form-control-sm" rows="2"></textarea></div>
+          <div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="ativo" value="1" id="ep_ativo"><label class="form-check-label small" for="ep_ativo">Ativo</label></div>
+        </div>
+        <div class="modal-footer py-2">
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button class="btn btn-sm btn-primary">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll('.btn-edit-prot').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var d = btn.dataset;
+    document.getElementById('ep_pk').value = d.pk;
+    document.getElementById('ep_nome').value = d.nome;
+    document.getElementById('ep_ind').value = d.ind;
+    document.getElementById('ep_pontos').value = d.pontos;
+    document.getElementById('ep_tec').value = d.tec;
+    document.getElementById('ep_obs').value = d.obs;
+    document.getElementById('ep_ativo').checked = d.ativo === '1';
+  });
+});
+</script>
+{% endblock %}

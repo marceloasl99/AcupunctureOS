@@ -16,6 +16,7 @@ import json
 import os
 
 from cryptography.fernet import Fernet, InvalidToken
+from django import forms
 from django.db import models
 
 from .models import Setting
@@ -91,7 +92,15 @@ class EncryptedFieldMixin:
 
 
 class EncryptedCharField(EncryptedFieldMixin, models.TextField):
-    """CharField criptografado (coluna TEXT — ciphertext é maior que o original)."""
+    """CharField criptografado (coluna TEXT — ciphertext é maior que o original).
+
+    Usa TextInput nos formulários para não renderizar <textarea> gigante.
+    """
+
+    def formfield(self, **kwargs):
+        defaults = {"form_class": forms.CharField, "widget": forms.TextInput}
+        defaults.update(kwargs)
+        return models.Field.formfield(self, **defaults)
 
 
 class EncryptedTextField(EncryptedFieldMixin, models.TextField):

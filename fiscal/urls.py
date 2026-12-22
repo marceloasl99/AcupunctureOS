@@ -6,6 +6,7 @@ urlpatterns = [
     path("", views.fiscal_dashboard, name="fiscal_dashboard"),
     path("contabil/", views.contabil, name="fiscal_contabil"),
     path("contabil/csv/", views.contabil_csv, name="fiscal_contabil_csv"),
+    path("contabil/pacote-contador/", views.fiscal_pacote_contador, name="fiscal_pacote_contador"),
     path("reconta/<int:pk>/", views.reconta, name="fiscal_reconta"),
     path("config/", views.fiscal_config, name="fiscal_config"),
     path("emitir/", views.doc_emitir, name="doc_emitir"),

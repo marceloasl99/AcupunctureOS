@@ -4,97 +4,68 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1e293b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="AcuOS">
+  <link rel="manifest" href="{% static 'manifest.json' %}">
   <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
+  <link rel="apple-touch-icon" href="{% static 'logo.svg' %}">
   <title>{% block title %}AcupunctureOS{% endblock %}</title>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('acuos_theme');
+        if (t === 'dark' || t === 'light') {
+          document.documentElement.setAttribute('data-bs-theme', t);
+        }
+      } catch (e) {}
+    })();
+  </script>
   <link href="{% static 'vendor/bootstrap.min.css' %}" rel="stylesheet">
+  <link href="{% static 'acuos.css' %}" rel="stylesheet">
   <script src="{% static 'vendor/htmx.min.js' %}"></script>
-  <style>
-    body { background: #f6f7f9; }
-    .sidebar { min-height: 100vh; background: #1f2937; }
-    .sidebar .nav-link { color: #cbd5e1; }
-    .sidebar .nav-link:hover, .sidebar .nav-link.active { color: #fff; background: #374151; }
-    .card { border: 0; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-    .side-card { background: #111827; border: 1px solid #374151; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
-    .side-card-title { font-size: .68rem; text-transform: uppercase; letter-spacing: .05em; color: #9ca3af; margin-bottom: 4px; }
-    .side-big { font-size: 1.3rem; font-weight: 700; color: #fff; line-height: 1.2; }
-    .side-small { font-size: .72rem; color: #9ca3af; }
-    .side-link { color: #93c5fd; font-size: .78rem; text-decoration: none; }
-    .side-link:hover { text-decoration: underline; }
-    .side-line { display: flex; justify-content: space-between; align-items: center; font-size: .8rem; color: #e5e7eb; padding: 1px 0; }
-    .side-line a { color: #e5e7eb; text-decoration: none; }
-    .side-line a:hover { color: #93c5fd; }
-    .proc-badge {
-      display: none; align-items: center; gap: 8px;
-      background: #312e81; border: 1px solid #6366f1; border-radius: 8px;
-      padding: 8px 12px; margin-bottom: 10px; font-size: .8rem; color: #e0e7ff;
-    }
-    .proc-badge.on { display: flex; }
-    .proc-dot { width: 8px; height: 8px; border-radius: 50%; background: #818cf8; animation: pulse 1.2s infinite; }
-    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
-
-    /* ===== Mobile ===== */
-    .mob-nav { display: none; }
-    @media (max-width: 767.98px) {
-      body { padding-bottom: 60px; }
-      main.col-md-10 { padding: 12px !important; }
-      h4 { font-size: 1.15rem; }
-      h5 { font-size: 1rem; }
-      h6 { font-size: .9rem; }
-      .card { margin-bottom: .75rem !important; }
-      .card.p-3, .card.p-4 { padding: .75rem !important; }
-      .btn { font-size: .85rem; }
-      .table { font-size: .8rem; }
-      .d-flex.gap-2, .d-flex.gap-3 { flex-wrap: wrap; }
-      .mob-nav {
-        display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 1030;
-        background: #1f2937; border-top: 1px solid #374151;
-        padding: 4px 0 calc(4px + env(safe-area-inset-bottom));
-      }
-      .mob-nav a {
-        flex: 1; display: flex; flex-direction: column; align-items: center;
-        color: #cbd5e1; text-decoration: none; font-size: .62rem; gap: 1px;
-        padding: 4px 0;
-      }
-      .mob-nav a .ic { font-size: 1.15rem; line-height: 1.2; }
-      .mob-nav a.active { color: #fff; }
-      .mob-nav a.active .ic { filter: brightness(1.3); }
-      .mob-nav button {
-        flex: 1; display: flex; flex-direction: column; align-items: center;
-        background: transparent; border: 0; color: #cbd5e1; font-size: .62rem; gap: 1px;
-        padding: 4px 0;
-      }
-      .mob-nav button .ic { font-size: 1.15rem; line-height: 1.2; }
-      .mob-nav button.active { color: #fff; }
-      .mob-more-menu {
-        position: fixed; right: 8px; bottom: 62px; z-index: 1035;
-        background: #1f2937; border: 1px solid #374151; border-radius: 10px;
-        padding: 6px; min-width: 170px; box-shadow: 0 8px 24px rgba(0,0,0,.35);
-      }
-      .mob-more-menu a {
-        display: flex; align-items: center; gap: 8px; color: #e5e7eb;
-        text-decoration: none; font-size: .85rem; padding: 8px 10px; border-radius: 6px;
-      }
-      .mob-more-menu a:hover, .mob-more-menu a.active { background: #374151; color: #fff; }
-      .modal-dialog { margin: .5rem; }
-      .modal-body { padding: .75rem; }
-      .aj-tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-      .aj-tabs .nav-link { white-space: nowrap; font-size: .82rem; }
-    }
-  </style>
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
+
+{# Barra superior mobile com status ao vivo, busca rápida e dark mode #}
+<header class="mob-top d-md-none">
+  <a href="{% url 'dashboard' %}" class="brand">
+    <img src="{% static 'logo.svg' %}" alt="" width="26" height="26" class="rounded">
+    <span>AcuOS</span>
+  </a>
+  <div class="d-flex align-items-center gap-2">
+    <span class="mob-proc-dot" id="mobProcIA" style="background:#818cf8" title="IA processando"></span>
+    <span class="mob-proc-dot" id="mobProcWhisper" style="background:#fbbf24" title="Whisper transcrevendo"></span>
+    <button type="button" class="btn btn-sm btn-outline-light border-0 px-2" data-bs-toggle="modal" data-bs-target="#modalCmdK" title="Busca rápida">🔍</button>
+    <button type="button" class="btn btn-sm btn-outline-light border-0 px-2 btn-theme-toggle" title="Alternar tema">🌙</button>
+    <a href="{% url 'appointment_create' %}" class="btn btn-sm btn-success px-2 py-0" title="Novo agendamento">+</a>
+  </div>
+</header>
+
 <div class="container-fluid">
   <div class="row">
     <nav class="col-md-2 d-none d-md-block sidebar p-3">
-      <h5 class="text-white mb-4 d-flex align-items-center gap-2">
-        <img src="{% static 'logo.svg' %}" alt="" width="30" height="30" class="rounded">
-        AcupunctureOS
-      </h5>
-      <ul class="nav flex-column">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <a href="{% url 'dashboard' %}" class="text-white text-decoration-none d-flex align-items-center gap-2 fw-bold">
+          <img src="{% static 'logo.svg' %}" alt="" width="28" height="28" class="rounded">
+          <span>AcupunctureOS</span>
+        </a>
+        <button type="button" class="btn btn-sm btn-outline-light border-0 px-1 btn-theme-toggle" title="Alternar modo escuro/claro">🌙</button>
+      </div>
+
+      <button type="button" class="btn btn-sm w-100 mb-3 text-start d-flex justify-content-between align-items-center"
+              style="background:#0f172a;border:1px solid #334155;color:#94a3b8"
+              data-bs-toggle="modal" data-bs-target="#modalCmdK">
+        <span>🔍 Buscar…</span>
+        <kbd style="background:#1e293b;color:#cbd5e1;font-size:.68rem;padding:1px 5px;border-radius:4px">Ctrl+K</kbd>
+      </button>
+
+      <ul class="nav flex-column gap-1">
         {% with url_name=request.resolver_match.url_name|default:'' %}
         <li><a class="nav-link{% if url_name == 'dashboard' %} active{% endif %}" href="{% url 'dashboard' %}">📊 Dashboard</a></li>
         <li><a class="nav-link{% if 'patient' in url_name %} active{% endif %}" href="{% url 'patient_list' %}">👥 Pacientes</a></li>
-        <li><a class="nav-link{% if url_name == 'agenda' or 'appointment' in url_name or 'package' in url_name %} active{% endif %}" href="{% url 'agenda' %}">📅 Agenda</a></li>
+        <li><a class="nav-link{% if url_name == 'agenda' or 'appointment' in url_name or 'package' in url_name or 'lista_espera' in url_name %} active{% endif %}" href="{% url 'agenda' %}">📅 Agenda</a></li>
+        <li><a class="nav-link{% if 'protocolo' in url_name %} active{% endif %}" href="{% url 'protocolo_list' %}">📚 Protocolos</a></li>
         <li><a class="nav-link d-flex justify-content-between align-items-center{% if 'message' in url_name %} active{% endif %}" href="{% url 'message_list' %}">
           <span>💬 Mensagens</span>
           <span class="d-flex gap-1">
@@ -104,11 +75,11 @@
         </a></li>
         <li><a class="nav-link{% if 'financeiro' in url_name or 'transaction' in url_name %} active{% endif %}" href="{% url 'financeiro_dashboard' %}">💰 Financeiro</a></li>
         <li><a class="nav-link{% if 'fiscal' in url_name or 'doc_' in url_name %} active{% endif %}" href="{% url 'fiscal_dashboard' %}">🧾 Fiscal</a></li>
-        <li><a class="nav-link{% if 'estoque' in url_name %} active{% endif %}" href="{% url 'estoque_list' %}">📦 Estoque</a></li>
+        <li><a class="nav-link{% if 'estoque' in url_name or url_name == 'custos' or 'material' in url_name or 'movimentacao' in url_name %} active{% endif %}" href="{% url 'estoque_list' %}">📦 Estoque</a></li>
         <li><a class="nav-link{% if url_name == 'ajustes' %} active{% endif %}" href="{% url 'ajustes' %}">⚙️ Ajustes</a></li>
         <li><a class="nav-link{% if url_name == 'seguranca_2fa' %} active{% endif %}" href="{% url 'seguranca_2fa' %}">🔐 Segurança / 2FA</a></li>
         <li><a class="nav-link{% if url_name == 'ajuda' %} active{% endif %}" href="{% url 'ajuda' %}">❓ Ajuda</a></li>
-        <li><hr class="border-secondary"></li>
+        <li><hr class="border-secondary my-2"></li>
         <li>
           <form method="post" action="{% url 'logout' %}" class="m-0">
             {% csrf_token %}
@@ -171,6 +142,18 @@
         </div>
         {% endif %}
 
+        {% if side_pacotes_vencendo %}
+        <div class="side-card">
+          <div class="side-card-title">Pacotes vencendo</div>
+          {% for p in side_pacotes_vencendo %}
+          <div class="side-line">
+            <a href="{% url 'patient_detail' p.patient.pk %}" class="side-link">{{ p.patient.nome|truncatechars:19 }}</a>
+            <span class="side-small text-warning">{{ p.validade|date:"d/m" }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
         <div class="side-card">
           <div class="side-card-title">Resumo</div>
           <div class="side-line"><span>{{ side_pacientes|default:0 }}</span><span class="side-small">pacientes</span></div>
@@ -196,27 +179,45 @@
 <nav class="mob-nav">
   <a href="{% url 'dashboard' %}" {% if url_name == 'dashboard' %}class="active"{% endif %}><span class="ic">📊</span>Início</a>
   <a href="{% url 'patient_list' %}" {% if 'patient' in url_name %}class="active"{% endif %}><span class="ic">👥</span>Pacientes</a>
-  <a href="{% url 'agenda' %}" {% if 'appointment' in url_name or url_name == 'agenda' %}class="active"{% endif %}><span class="ic">📅</span>Agenda</a>
-  <a href="{% url 'message_list' %}" {% if 'message' in url_name %}class="active"{% endif %}><span class="ic">💬</span>Msgs</a>
+  <a href="{% url 'agenda' %}" {% if 'appointment' in url_name or url_name == 'agenda' or 'lista_espera' in url_name %}class="active"{% endif %}><span class="ic">📅</span>Agenda</a>
+  <a href="{% url 'message_list' %}" {% if 'message' in url_name %}class="active"{% endif %}>
+    <span class="ic">💬</span>Msgs
+    <span class="badge bg-warning text-dark mob-badge" id="mobBadgeMsg" style="display:none">0</span>
+  </a>
   <a href="{% url 'financeiro_dashboard' %}" {% if 'financeiro' in url_name or 'transaction' in url_name %}class="active"{% endif %}><span class="ic">💰</span>Financ.</a>
   <button type="button" id="mobMoreBtn" aria-expanded="false" aria-controls="mobMoreMenu"
-          class="{% if 'fiscal' in url_name or 'doc_' in url_name or 'estoque' in url_name or url_name == 'ajustes' or url_name == 'ajuda' %}active{% endif %}">
+          class="{% if 'fiscal' in url_name or 'doc_' in url_name or 'estoque' in url_name or 'protocolo' in url_name or url_name == 'ajustes' or url_name == 'seguranca_2fa' or url_name == 'ajuda' %}active{% endif %}">
     <span class="ic">☰</span>Mais
   </button>
 </nav>
 <div class="mob-more-menu d-none d-md-none" id="mobMoreMenu" role="menu">
+  <a href="{% url 'protocolo_list' %}" {% if 'protocolo' in url_name %}class="active"{% endif %}>📚 Protocolos MTC</a>
   <a href="{% url 'fiscal_dashboard' %}" {% if 'fiscal' in url_name or 'doc_' in url_name %}class="active"{% endif %}>🧾 Fiscal</a>
-  <a href="{% url 'estoque_list' %}" {% if 'estoque' in url_name %}class="active"{% endif %}>📦 Estoque</a>
+  <a href="{% url 'estoque_list' %}" {% if 'estoque' in url_name or url_name == 'custos' %}class="active"{% endif %}>📦 Estoque</a>
   <a href="{% url 'ajustes' %}" {% if url_name == 'ajustes' %}class="active"{% endif %}>⚙️ Ajustes</a>
   <a href="{% url 'seguranca_2fa' %}" {% if url_name == 'seguranca_2fa' %}class="active"{% endif %}>🔐 Segurança / 2FA</a>
   <a href="{% url 'ajuda' %}" {% if url_name == 'ajuda' %}class="active"{% endif %}>❓ Ajuda</a>
   <hr class="border-secondary my-1">
   <form method="post" action="{% url 'logout' %}" class="m-0">
     {% csrf_token %}
-    <button type="submit" class="w-100 text-start border-0 bg-transparent d-flex align-items-center gap-2" style="color:#e5e7eb;font-size:.85rem;padding:8px 10px;border-radius:6px">🚪 Sair</button>
+    <button type="submit" class="w-100 text-start border-0 bg-transparent d-flex align-items-center gap-2" style="color:#e5e7eb;font-size:.88rem;padding:9px 12px;border-radius:6px">🚪 Sair</button>
   </form>
 </div>
 {% endwith %}
+
+{# Modal Busca Global / Command Palette (Ctrl+K) #}
+<div class="modal fade" id="modalCmdK" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:520px">
+    <div class="modal-content">
+      <div class="modal-body p-2">
+        <input type="text" id="cmdkInput" class="form-control form-control-sm mb-2"
+               placeholder="Buscar paciente (nome, PAC-0001, telefone) ou ação rápida…" autocomplete="off">
+        <div id="cmdkResults" style="max-height:340px;overflow-y:auto"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
 {% block extra_js %}{% endblock %}
 <script>
 // Tabelas sem .table-responsive ganham scroll horizontal no mobile
@@ -229,21 +230,45 @@
     wrap.appendChild(t);
   });
 })();
-</script>
-<script>
+
+// Dark Mode toggle (persiste em localStorage)
+(function () {
+  function syncIcons() {
+    var dark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+    document.querySelectorAll('.btn-theme-toggle').forEach(function (b) {
+      b.textContent = dark ? '☀️' : '🌙';
+    });
+  }
+  document.querySelectorAll('.btn-theme-toggle').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var dark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+      var next = dark ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-bs-theme', next);
+      try { localStorage.setItem('acuos_theme', next); } catch (e) {}
+      syncIcons();
+    });
+  });
+  syncIcons();
+})();
+
+// Poll de processamento (IA/Whisper/Mensagens) — pausa quando aba está oculta
 (function () {
   var iaEl = document.getElementById('procIA');
   var whEl = document.getElementById('procWhisper');
-  if (!iaEl || !whEl) return;
+  var mIa = document.getElementById('mobProcIA');
+  var mWh = document.getElementById('mobProcWhisper');
   function poll() {
     if (document.hidden) return;
     fetch('{% url "processamento_status" %}', {headers: {'X-Requested-With': 'XMLHttpRequest'}})
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        iaEl.classList.toggle('on', d.ia > 0);
-        whEl.classList.toggle('on', d.whisper > 0);
+        if (iaEl) iaEl.classList.toggle('on', d.ia > 0);
+        if (whEl) whEl.classList.toggle('on', d.whisper > 0);
+        if (mIa) mIa.classList.toggle('on', d.ia > 0);
+        if (mWh) mWh.classList.toggle('on', d.whisper > 0);
         var urg = document.getElementById('badgeMsgUrg');
         var pend = document.getElementById('badgeMsgPend');
+        var mob = document.getElementById('mobBadgeMsg');
         if (urg) {
           urg.textContent = d.msgs_urgentes || 0;
           urg.style.display = d.msgs_urgentes > 0 ? '' : 'none';
@@ -251,6 +276,12 @@
         if (pend) {
           pend.textContent = d.msgs_pendentes || 0;
           pend.style.display = d.msgs_pendentes > 0 ? '' : 'none';
+        }
+        if (mob) {
+          var total = d.msgs_pendentes || 0;
+          mob.textContent = total;
+          mob.style.display = total > 0 ? '' : 'none';
+          mob.className = 'badge mob-badge ' + (d.msgs_urgentes > 0 ? 'bg-danger' : 'bg-warning text-dark');
         }
       })
       .catch(function () {});
@@ -261,6 +292,8 @@
     if (!document.hidden) poll();
   });
 })();
+
+// Menu "Mais" mobile
 (function () {
   var btn = document.getElementById('mobMoreBtn');
   var menu = document.getElementById('mobMoreMenu');
@@ -277,6 +310,67 @@
   document.addEventListener('click', function (e) {
     if (!menu.classList.contains('d-none') && !menu.contains(e.target) && e.target !== btn) {
       fechar();
+    }
+  });
+})();
+
+// Command Palette (Ctrl+K / Cmd+K)
+(function () {
+  var modalEl = document.getElementById('modalCmdK');
+  var inp = document.getElementById('cmdkInput');
+  var res = document.getElementById('cmdkResults');
+  if (!modalEl || !inp || !res) return;
+  var timer = null;
+
+  function render(items) {
+    if (!items.length) {
+      res.innerHTML = '<div class="text-muted small text-center py-3">Nenhum resultado encontrado.</div>';
+      return;
+    }
+    res.innerHTML = items.map(function (it, idx) {
+      return '<a href="' + it.url + '" class="cmdk-item' + (idx === 0 ? ' active' : '') + '">'
+        + '<span>' + it.label + '</span>'
+        + '<small class="text-muted">' + (it.sub || '') + '</small></a>';
+    }).join('');
+  }
+
+  function buscar(q) {
+    fetch('{% url "busca_rapida" %}?q=' + encodeURIComponent(q || ''))
+      .then(function (r) { return r.json(); })
+      .then(function (d) { render(d.items || []); })
+      .catch(function () {});
+  }
+
+  modalEl.addEventListener('shown.bs.modal', function () {
+    inp.value = '';
+    inp.focus();
+    buscar('');
+  });
+  inp.addEventListener('input', function () {
+    clearTimeout(timer);
+    timer = setTimeout(function () { buscar(inp.value.trim()); }, 160);
+  });
+  inp.addEventListener('keydown', function (e) {
+    var items = Array.prototype.slice.call(res.querySelectorAll('.cmdk-item'));
+    if (!items.length) return;
+    var cur = items.findIndex(function (el) { return el.classList.contains('active'); });
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (cur >= 0) items[cur].classList.remove('active');
+      items[(cur + 1) % items.length].classList.add('active');
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (cur >= 0) items[cur].classList.remove('active');
+      items[(cur - 1 + items.length) % items.length].classList.add('active');
+    } else if (e.key === 'Enter' && cur >= 0) {
+      e.preventDefault();
+      location.href = items[cur].href;
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      bootstrap.Modal.getOrCreateInstance(modalEl).toggle();
     }
   });
 })();

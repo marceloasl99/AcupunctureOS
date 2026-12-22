@@ -94,7 +94,7 @@
 
   {# ================= Resumo do paciente ================= #}
   <div class="col-lg-5">
-    <div class="sticky-top" style="top:1rem">
+    <div class="sticky-lg-top" style="top:1rem">
       <div class="card" id="cardResumo">
         <div class="card-header py-2 fw-semibold small">Paciente</div>
         <div class="card-body" id="resumoBody">
@@ -242,12 +242,30 @@
     body.innerHTML = html;
   }
 
+  function syncPacotesEValor(r) {
+    var pacSel = document.getElementById('id_pacote');
+    var valInp = document.getElementById('id_valor');
+    if (pacSel && r && Array.isArray(r.pacotes_ativos)) {
+      var atual = pacSel.value;
+      pacSel.innerHTML = '<option value="">— avulsa / sem pacote —</option>';
+      r.pacotes_ativos.forEach(function (p) {
+        var o = document.createElement('option');
+        o.value = p.id; o.textContent = p.label;
+        if (String(p.id) === String(atual)) o.selected = true;
+        pacSel.appendChild(o);
+      });
+    }
+    if (valInp && !valInp.value && r && r.ultimo_valor) {
+      valInp.value = r.ultimo_valor;
+    }
+  }
+
   function carregar() {
     var pk = sel.value;
     if (!pk) { renderResumo(null); return; }
     fetch('/agenda/api/paciente/' + pk + '/resumo/')
       .then(function (r) { return r.json(); })
-      .then(renderResumo)
+      .then(function (r) { renderResumo(r); syncPacotesEValor(r); })
       .catch(function () { body.innerHTML = '<p class="text-danger small">Erro ao carregar resumo.</p>'; });
   }
   sel && sel.addEventListener('change', carregar);

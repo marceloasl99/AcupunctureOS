@@ -53,7 +53,7 @@ def encerrar(sessao, como="manual", session_note=None):
     return sessao
 
 
-def encerrar_inativos():
+def encerrar_inativos(*args, **kwargs):
     """Encerra automaticamente atendimentos sem acesso há mais de 2h."""
     limite = timezone.now() - datetime.timedelta(hours=INATIVIDADE_HORAS)
     qs = AtendimentoAberto.objects.filter(

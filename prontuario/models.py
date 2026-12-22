@@ -266,3 +266,23 @@ class AtendimentoAberto(models.Model):
 
     def __str__(self):
         return f"Atendimento aberto — {self.patient} (sessão {self.numero_sessao})"
+
+
+class Protocolo(models.Model):
+    """Biblioteca pessoal de protocolos e combinações de pontos (MTC)."""
+
+    nome = models.CharField("nome do protocolo", max_length=120)
+    indicacao = models.CharField("indicação / queixa", max_length=200, blank=True)
+    pontos = models.TextField("pontos (separados por vírgula)", help_text="Ex.: VG20, Yintang, C7, CS6, BP6")
+    tecnicas = models.CharField("técnicas", max_length=200, blank=True, help_text="Ex.: moxa, ventosa, auriculoterapia")
+    observacoes = models.TextField("observações / recomendações", blank=True)
+    ativo = models.BooleanField("ativo", default=True)
+    criado_em = models.DateTimeField("criado em", default=timezone.now)
+
+    class Meta:
+        ordering = ["nome"]
+        verbose_name = "protocolo MTC"
+        verbose_name_plural = "protocolos MTC"
+
+    def __str__(self):
+        return self.nome

@@ -122,7 +122,7 @@ def email_configurado():
     return Setting.get("EMAIL_HOST", "172.18.0.1") not in ("", "off", "none")
 
 
-def enviar_email(destino, assunto, corpo, anexo_nome=None, anexo_bytes=None):
+def enviar_email(destino, assunto, corpo, anexo_nome=None, anexo_bytes=None, content_type="application/pdf"):
     """Envia e-mail com anexo usando SMTP configurado nos Ajustes fiscais.
 
     Padrão: Postfix local do servidor (172.18.0.1:25). Para usar relay
@@ -158,7 +158,7 @@ def enviar_email(destino, assunto, corpo, anexo_nome=None, anexo_bytes=None):
         connection=conn,
     )
     if anexo_bytes:
-        msg.attach(anexo_nome or "documento.pdf", anexo_bytes, "application/pdf")
+        msg.attach(anexo_nome or "documento.pdf", anexo_bytes, content_type)
     try:
         msg.send(fail_silently=False)
         return True, "enviado"

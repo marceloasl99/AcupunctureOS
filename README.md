@@ -14,7 +14,7 @@ Agenda · Pacientes · Prontuário com IA · Planos de tratamento · Financeiro 
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 ![License](https://img.shields.io/badge/Gratuito-para%20uso-success)
 
-**v1.31.0** — Uso exclusivo do profissional · VPS própria · Acesso via VPN WireGuard · Dados nunca saem do seu servidor
+**v1.32.0** — Uso exclusivo do profissional · VPS própria · Acesso via VPN WireGuard · Dados nunca saem do seu servidor
 
 > 💛 **O AcupunctureOS é gratuito para uso.** Se precisar de ajuda para instalar,
 > configurar ou usar o sistema, entre em contato com o desenvolvedor
@@ -51,17 +51,17 @@ Agenda · Pacientes · Prontuário com IA · Planos de tratamento · Financeiro 
 
 | Área | O que resolve |
 |---|---|
-| 📅 **Agenda** | Calendário visual (dia/semana/mês) estilo Google Calendar, **séries recorrentes semanais com `serie_id` e cancelamento em lote**, **lista de espera / encaixes**, expediente configurável, duração real dos atendimentos e ficha do paciente ao vivo no formulário |
-| 👥 **Pacientes** | Cadastro completo com ID único (`PAC-0001`), **checklist de segurança** (gestante, anticoagulante, marcapasso, alertas), busca ao vivo sem acentos, paginação, telefone compartilhável entre familiares, **anexos clínicos criptografados**, **exportação LGPD (art. 18)**, pacotes/planos e **cobranças pendentes** |
-| 📋 **Prontuário** | Anamnese inicial/retorno guiada, **pré-anamnese com link temporário (24h)**, **mapa corporal/auriculoterapia SVG clicável**, **regras determinísticas de contraindicação MTC**, **orientações pós-sessão em PDF**, **notas rápidas com autosave**, **EVA de dor por sessão**, **insumos por sessão** e **finalização com dados financeiros** |
+| 📅 **Agenda** | Calendário visual (dia/semana/mês) estilo Google Calendar, **séries recorrentes semanais com `serie_id` e cancelamento em lote**, **bloqueio de horário (`is_bloqueio`)**, **modo domicílio com rota**, **lista de espera / encaixes**, expediente configurável, duração real dos atendimentos e ficha do paciente ao vivo no formulário |
+| 👥 **Pacientes** | Cadastro completo com ID único (`PAC-0001`), **checklist de segurança** (gestante, anticoagulante, marcapasso, alertas), busca ao vivo sem acentos, paginação, telefone compartilhável entre familiares, **anexos clínicos criptografados**, **exportação LGPD (art. 18)**, **prontuário completo em PDF**, pacotes/planos e **cobranças pendentes** |
+| 📋 **Prontuário** | Anamnese inicial/retorno guiada, **pré-anamnese externa opcional (desligada por padrão)**, **gravador de áudio com 3 opções** (navegador, upload `capture="microphone"`, texto manual), **timer de retenção de agulhas**, **chips Língua & Pulso MTC**, **biblioteca de Protocolos pessoais**, **repetir última sessão**, **mapa corporal/auriculoterapia SVG clicável**, **regras determinísticas de contraindicação MTC**, **Declaração e Orientações pós-sessão em PDF**, **notas rápidas com autosave**, **EVA de dor**, **insumos por sessão** e **finalização com dados financeiros** |
 | 🤖 **IA copiloto** | Transcrição de áudio (Whisper local ou API), estruturação de anamnese, planos de tratamento e ajustes pós-sessão — **sempre com aprovação humana** e **`AIRun.output` criptografado em repouso** |
-| 💵 **Financeiro** | **6 abas** (Resumo/Transações/Custos fixos/Insumos/Planos/**Indicadores BI**), taxas e impostos provisionados, **link de pagamento automático via API** e **webhooks de confirmação** (Asaas/Mercado Pago/Stripe) |
-| 🧾 **Fiscal** | Recibo em PDF automático, NFS-e (rascunho + **adaptador DPS/e-CNPJ A1** em simulação local), registro oficial, cancelamento guiado, envio por e-mail e **📒 Resumo contábil** com **exportação CSV (Excel) e impressão** |
+| 💵 **Financeiro** | **6 abas** (Resumo/Transações/Custos fixos/Insumos/Planos/**Indicadores BI**), **lançamento mensal idempotente de custos fixos**, **break-even e meta mensal no BI**, **controle de validade de pacotes**, taxas e impostos provisionados, **link de pagamento automático via API** e **webhooks de confirmação** (Asaas/Mercado Pago/Stripe) |
+| 🧾 **Fiscal** | Recibo em PDF automático, NFS-e (rascunho + **adaptador DPS/e-CNPJ A1** em simulação local), registro oficial, cancelamento guiado, envio por e-mail e **📒 Resumo contábil** com **exportação CSV (Excel)**, **Pacote Contador `.zip`** e impressão |
 | 🔐 **Segurança** | **2FA (TOTP RFC 6238)** + 8 códigos de recuperação, **rate limit no login** (5 falhas/15 min → 429), **assets locais (zero CDN)** e criptografia Fernet em repouso |
 | 📦 **Estoque** | Materiais de consumo com **previsão de zeragem e último dia para pedir**, categorias e **custo estimado por sessão/paciente** |
 | 💰 **Custos** | Painel único de custos fixos rateados por sessão + insumos + deslocamento a domicílio |
 | 💬 **Comunicação** | Templates de WhatsApp (confirmação, lembrete, retorno, pagamento) com links `wa.me` prontos, **régua de retorno**, **lembretes do dia**, **WhatsApp Cloud API** (webhook + bot interativo + inbox de mensagens) |
-| 📱 **Mobile** | Layout responsivo com navegação inferior fixa, tabelas com scroll e tipografia adaptada — desktop inalterado |
+| 📱 **Mobile & UX** | Design system `acuos.css`, **Dark Mode**, **busca global `Ctrl+K`**, **Mobile Top App Bar + PWA**, atendimento em abas no celular, agenda em lista mobile, navegação inferior fixa e painel **Ajustes → 🩺 Sistema** |
 
 > 🎯 **Princípio central:** a IA é copiloto, não decisora. Nenhuma sugestão entra no prontuário sem aprovação e assinatura do profissional.
 
@@ -120,7 +120,7 @@ WireGuard VPN
   ```
 
 - **Sessão:** expira após 10 horas de uso.
-- 🔑 A tela de login mostra o comando de recuperação de senha via SSH em fonte pequena e o rodapé *"AcupunctureOS v1.31.0 — Todos os direitos reservados"*.
+- 🔑 A tela de login mostra o comando de recuperação de senha via SSH em fonte pequena e o rodapé *"AcupunctureOS v1.32.0 — Todos os direitos reservados"*.
 
 ---
 
@@ -549,8 +549,12 @@ Backup **automático e manual** integrado (Ajustes → 💾 Backup):
 | ✅ | Gateway de pagamento — webhook de confirmação (Asaas/MP/Stripe) → baixa automática + taxa real | **Feito** (`v1.31.0`) |
 | ✅ | Exportação contábil CSV (Livro Caixa / Balancete) + modo imprimível | **Feito** (`v1.31.0`) |
 | ✅ | Exportação LGPD (art. 18) + anexos clínicos cifrados + `AIRun.output` criptografado | **Feito** (`v1.31.0`) |
-| ✅ | Mapa corporal / auriculoterapia SVG + PDF pós-sessão + lista de espera + BI + pré-anamnese 24h | **Feito** (`v1.31.0`) |
+| ✅ | Mapa corporal / auriculoterapia SVG + PDF pós-sessão + lista de espera + BI | **Feito** (`v1.31.0`) |
 | ✅ | Assets locais em `static/vendor/` (zero CDN externo) | **Feito** (`v1.31.0`) |
+| ✅ | Design System `acuos.css`, Dark Mode, busca global `Ctrl+K`, Mobile Top App Bar & PWA | **Feito** (`v1.32.0`) |
+| ✅ | Áudio 3 opções (gravar/upload/texto), timer de agulhas, chips Língua & Pulso MTC, Protocolos, repetir sessão | **Feito** (`v1.32.0`) |
+| ✅ | Declaração & Prontuário PDF, bloqueio de agenda, modo domicílio (rota), lançar custos fixos, break-even/meta BI, Pacote Contador `.zip`, `Ajustes → Sistema` | **Feito** (`v1.32.0`) |
+| ✅ | Hardening interno (pré-anamnese externa desligada por padrão) + tasks worker blindadas | **Feito** (`v1.32.0`) |
 | 🟡 Média | Certificado digital e-CNPJ A1 → transmissão oficial NFS-e 100% via API | Adaptador DPS + validador `.pfx` prontos em modo simulação; falta certificado A1 real |
 | ⚪ Futuro | Site público para pacientes | Não planejado |
 
@@ -570,40 +574,50 @@ Backup **automático e manual** integrado (Ajustes → 💾 Backup):
 
 ## 📸 Capturas de tela (todas as páginas)
 
-> Capturas atualizadas diretamente do sistema rodando em **v1.31.0** (resolução `1440×900`, assets locais sem CDN).
+> Capturas atualizadas diretamente do sistema rodando em **v1.32.0** (Desktop `1440×900` Light/Dark Mode e Mobile `390×844`, assets locais sem CDN).
 
 ### 🔐 Acesso e início
 
 #### 1. Login (`/accounts/login/`)
-Tela de autenticação obrigatória para 100% do painel (acessível apenas via VPN WireGuard), com validação de senha forte, proteção contra força bruta (**rate limit: 5 falhas em 15 min → HTTP 429**), comando de recuperação via SSH e rodapé de versão (`v1.31.0`).
+Tela de autenticação obrigatória para 100% do painel (acessível apenas via VPN WireGuard), com validação de senha forte, proteção contra força bruta (**rate limit: 5 falhas em 15 min → HTTP 429**), comando de recuperação via SSH e rodapé de versão (`v1.32.0`).
 
 ![Login](docs/img/login.png)
 
 #### 2. Dashboard (`/`)
-Central operacional do dia: banner de atendimento em aberto, cards de totais (consultas na semana, hoje, pacientes, mensagens pendentes), tabelas de atendimentos de **Hoje** e do **Resto da semana** com badges de pacote e botão **Atender**, **Lembretes para amanhã** com link `wa.me`, alertas de mensagens/IA e menu lateral fixo (com destaque de rota ativa, widgets com cache de 45s e indicadores de processamento em tempo real).
+Central operacional do dia: banner de atendimento em aberto, **hero card Próximo atendimento** (1 clique para Atender, Confirmar, WhatsApp, 🗺️ Rota em domicílio ou Faltou), **Pendências acionáveis** (sessões sem baixa e planos propostos pela IA), cards de totais, tabelas de **Hoje** e do **Resto da semana**, **Lembretes para amanhã**, **busca global `Ctrl+K`** na barra lateral e alternador **Dark Mode**.
 
 ![Dashboard](docs/img/dashboard.png)
+
+#### 3. Dashboard — Modo Escuro / Dark Mode (`/`)
+Tema escuro completo via `acuos.css` e `[data-bs-theme="dark"]` com preferência salva em `localStorage`, mantendo contraste adequado em tabelas, cards, badges e barra lateral.
+
+![Dashboard Dark Mode](docs/img/dashboard_dark.png)
+
+#### 4. Versão Mobile / PWA (`390×844`)
+Interface otimizada para uso no celular com **Mobile Top App Bar** (indicadores ao vivo IA/Whisper, busca 🔍, tema `🌙/☀️` e atalho `+`), cards compactos e barra de navegação inferior fixa com badge de mensagens pendentes.
+
+![Dashboard Mobile](docs/img/mobile_dashboard.png)
 
 ---
 
 ### 📅 Agenda
 
-#### 3. Agenda — visão Semana (`/agenda/`)
-Grade semanal estilo Google Calendar com blocos proporcionais à duração real, cores por status (Agendado, Confirmado, Em atendimento, Concluído, Faltou, Cancelado, Remarcado), navegação entre períodos, atalho **⏳ Espera** e botão **+ Agendar**.
+#### 5. Agenda — visão Semana (`/agenda/`)
+Grade semanal estilo Google Calendar com blocos proporcionais à duração real, **clique em horários vazios**, botão **🚫 Bloquear** horário, link **🗺️ Rota** para atendimentos em domicílio, cores por status, atalho **⏳ Espera** e botão **+ Agendar**.
 
 ![Agenda semana](docs/img/agenda.png)
 
-#### 4. Agenda — visão Mês (`/agenda/?view=mes`)
+#### 6. Agenda — visão Mês (`/agenda/?view=mes`)
 Calendário mensal completo (42 dias) ocupando a tela toda, dias passados esmaecidos, destaque do dia atual (`hoje`) e todos os agendamentos visíveis por dia.
 
 ![Agenda mês](docs/img/agenda_mes.png)
 
-#### 5. Formulário de agendamento (`/agenda/novo/` e `/agenda/<id>/editar/`)
-Layout em duas colunas: seleção de paciente ou nome livre, data/hora com cálculo automático de duração, local (consultório/domicílio/online), valor, **pacote filtrado pelo paciente selecionado** (com trava de consistência), **séries recorrentes semanais** (com card para **cancelar futuras da série** na edição), **custos extras do atendimento**, **link de pagamento via API** e card lateral com resumo ao vivo do paciente.
+#### 7. Formulário de agendamento (`/agenda/novo/` e `/agenda/<id>/editar/`)
+Layout em duas colunas com inputs padronizados em Bootstrap (`datetime-local` preservado na edição e campos de texto compactos): seleção de paciente ou nome livre, data/hora com cálculo automático de duração, local (consultório/domicílio/online), valor, **pacote filtrado pelo paciente selecionado** (com trava de consistência), **séries recorrentes semanais** (com card para **cancelar futuras da série** na edição) e card lateral com resumo ao vivo do paciente.
 
 ![Formulário de agendamento](docs/img/agenda_form.png)
 
-#### 6. Lista de espera e encaixes (`/agenda/lista-espera/`)
+#### 8. Lista de espera e encaixes (`/agenda/lista-espera/`)
 Fila de pacientes aguardando desistência ou abertura de horário, com turno e dias preferenciais, observações criptografadas, botão rápido **Agendar**, ações para marcar como encaixado/remover e histórico recente.
 
 ![Lista de espera](docs/img/agenda_lista_espera.png)
@@ -612,32 +626,37 @@ Fila de pacientes aguardando desistência ou abertura de horário, com turno e d
 
 ### 👥 Pacientes e prontuário
 
-#### 7. Lista de pacientes (`/pacientes/`)
-Busca ao vivo sem acentos (HTMX), código único (`PAC-0001`), filtros combináveis (pagamento, pacote, ordenação), **paginação (25/pág.)**, alerta visual `⚠` para restrições clínicas, progresso de pacote e situação financeira.
+#### 9. Lista de pacientes (`/pacientes/`)
+Busca ao vivo sem acentos (HTMX, sem botão redundante), código único (`PAC-0001`), filtros combináveis (pagamento, pacote, ordenação), **paginação (25/pág.)**, alerta visual `⚠` para restrições clínicas, progresso de pacote e situação financeira.
 
 ![Pacientes](docs/img/pacientes.png)
 
-#### 8. Ficha do paciente (`/pacientes/<id>/`)
-Prontuário completo: banner vermelho de **alertas de segurança** (gestante, anticoagulante, marcapasso, alertas livres), botões rápidos (**⬇ LGPD** para exportação JSON art. 18, **🔗 Pré-anamnese** com link temporário assinado de 24h, Agendar, Atender, Anamnese, Retorno, Evolução), atalhos de WhatsApp, linha do tempo, **gráfico de evolução da dor (EVA)**, evoluções com botão **📄 PDF** (orientações pós-sessão), planos de tratamento, dados fiscais, pacotes com progresso, financeiro, **custo estimado por sessão**, consentimentos, **📎 anexos clínicos criptografados (Fernet)** e observações.
+#### 10. Ficha do paciente (`/pacientes/<id>/`)
+Prontuário completo: banner vermelho de **alertas de segurança** (gestante, anticoagulante, marcapasso, alertas livres), botões rápidos (**⬇ LGPD**, **📋 Prontuário PDF**, Agendar, Atender, Anamnese, Retorno, Evolução — com **pré-anamnese externa** exibida apenas se ativada em `Ajustes → Sistema`), atalhos de WhatsApp, linha do tempo, **gráfico de evolução da dor (EVA)**, evoluções com **📄 Orientações PDF** e **🕒 Declaração PDF**, planos de tratamento, dados fiscais, pacotes com progresso/validade, financeiro, **custo estimado por sessão**, consentimentos, **📎 anexos clínicos criptografados (Fernet)** e observações.
 
 ![Ficha do paciente](docs/img/paciente.png)
 
-#### 9. Tela de atendimento (`/prontuario/paciente/<id>/atender/`)
-Fluxo clínico completo em uma tela: banner de sessão aberta com auto-encerramento (2h), alertas de segurança, plano sugerido pela IA, **notas rápidas com autosave**, evolução SOAP + EVA de dor, **🗺️ Mapa de pontos / auriculoterapia interativo (SVG)** (vistas Anterior, Posterior e Auricular com seleção de lateralidade), **insumos utilizados agrupados por categoria** (com steppers `− / +` em "usos" e baixa automática no estoque) e modal **💰 Finalizar atendimento** (avulsa/pacote/convênio/cortesia/pendente).
+#### 11. Tela de atendimento (`/prontuario/paciente/<id>/atender/`)
+Fluxo clínico completo em uma tela (com **abas no mobile**: Evolução / Plano IA / Insumos e barra inferior fixa): banner de sessão aberta, alertas de segurança, plano sugerido pela IA, **notas rápidas com autosave**, **gravador de áudio com 3 opções** (gravação direta no navegador com fallback HTTP, upload `capture="microphone"` e texto manual), **timer de retenção de agulhas** (15/20/30 min + alerta sonoro), **chips de Língua & Pulso MTC**, **atalhos de Protocolos** e **Repetir última sessão**, comparador das últimas 3 sessões, evolução SOAP + EVA de dor, **🗺️ Mapa de pontos / auriculoterapia SVG**, **insumos utilizados por categoria** e modal **💰 Finalizar atendimento**.
 
 ![Tela de atendimento](docs/img/atendimento.png)
 
-#### 10. Plano de tratamento e validação MTC (`/prontuario/plano/<id>/`)
+#### 12. Plano de tratamento e validação MTC (`/prontuario/plano/<id>/`)
 Visualização detalhada do plano proposto pela IA (hipóteses MTC, princípio terapêutico, tabela de pontos/funções/técnicas, objetivos e texto completo), com **verificação determinística de contraindicações MTC** no topo (gestação, marcapasso/eletroacupuntura e anticoagulante/sangria), exigindo confirmação clínica explícita antes de aprovar alertas críticos, além do fluxo **Pedir ajustes à IA** (gera `versao+1`).
 
 ![Plano de tratamento](docs/img/prontuario_plano.png)
+
+#### 13. Biblioteca de protocolos MTC (`/prontuario/protocolos/`)
+Cadastro pessoal de combinações favoritas de pontos e técnicas (com indicação, observações e status ativo/inativo), aplicáveis com 1 clique diretamente dentro da tela de atendimento.
+
+![Biblioteca de protocolos MTC](docs/img/protocolos.png)
 
 ---
 
 ### 💬 Comunicação
 
-#### 11. Mensagens / WhatsApp (`/comunicacao/`)
-Fila unificada de mensagens enviadas (`wa.me` com templates configuráveis) e recebidas via **WhatsApp Cloud API oficial** (inbox com destaque para **urgentes** vindas do menu interativo do bot, filtros por status/direção/período, busca e vínculo automático ao paciente).
+#### 14. Mensagens / WhatsApp (`/comunicacao/`)
+Fila unificada de mensagens enviadas (`wa.me` com templates configuráveis) e recebidas via **WhatsApp Cloud API oficial** (inbox com destaque para **urgentes**, filtros por status/direção/período, busca e vínculo automático ao paciente). Sem alertas fantasma de contexto.
 
 ![Mensagens](docs/img/mensagens.png)
 
@@ -645,33 +664,33 @@ Fila unificada de mensagens enviadas (`wa.me` com templates configuráveis) e re
 
 ### 💰 Financeiro e BI
 
-#### 12. Financeiro — Resumo (`/financeiro/`)
+#### 15. Financeiro — Resumo (`/financeiro/`)
 Dashboard mensal com entradas/saídas, saldo, taxas e impostos provisionados, sessões pendentes de baixa financeira e **simulador de taxas** comparando Mercado Pago, Stripe e PagSeguro.
 
 ![Financeiro resumo](docs/img/financeiro.png)
 
-#### 13. Financeiro — Transações (`/financeiro/transacoes/`)
-Extrato completo de entradas e saídas com filtros por tipo, status e mês, conta contábil associada, taxas, impostos e acesso rápido a edição/exclusão.
+#### 16. Financeiro — Transações (`/financeiro/transacoes/`)
+Extrato completo de entradas e saídas com filtros responsivos por tipo, status e mês, conta contábil associada, taxas, impostos e acesso rápido a edição/exclusão.
 
 ![Financeiro transações](docs/img/financeiro_transacoes.png)
 
-#### 14. Financeiro — Custos fixos (`/financeiro/custos-fixos/`)
-Gestão dos custos do consultório por categoria e tipo (**mensal** rateado por sessão, **por domicílio** ou **pontual**), servindo de base para o cálculo real de custo por sessão.
+#### 17. Financeiro — Custos fixos (`/financeiro/custos-fixos/`)
+Gestão dos custos do consultório por categoria e tipo (**mensal** rateado por sessão, **por domicílio** ou **pontual**), com **lançamento mensal idempotente no financeiro** (`lancar_mes`).
 
 ![Financeiro custos fixos](docs/img/financeiro_custos_fixos.png)
 
-#### 15. Financeiro — Insumos (`/financeiro/insumos/`)
+#### 18. Financeiro — Insumos (`/financeiro/insumos/`)
 Visão financeira dos materiais do estoque (custo unitário e por sessão) com botão **Registrar compra**, que dá entrada no estoque e lança a saída no financeiro em uma única ação.
 
 ![Financeiro insumos](docs/img/financeiro_insumos.png)
 
-#### 16. Financeiro — Planos (`/financeiro/planos/`)
+#### 19. Financeiro — Planos (`/financeiro/planos/`)
 Cadastro de modelos comerciais de pacote (particulares ou convênios/reembolso) usados para pré-preencher a criação de pacotes na ficha do paciente.
 
 ![Financeiro planos](docs/img/financeiro_planos.png)
 
-#### 17. Financeiro — Indicadores / BI (`/financeiro/indicadores/`)
-Painel gerencial com filtro de período (`30d`, `90d`, `180d`, `365d`): receita líquida pós taxas/impostos, margem operacional, **taxa de faltas (no-show)**, faltas por dia da semana, **receita e margem por categoria**, taxa de comparecimento/cancelamento, **retenção**, ticket médio e **LTV médio por paciente**.
+#### 20. Financeiro — Indicadores / BI (`/financeiro/indicadores/`)
+Painel gerencial com filtro de período (`30d`, `90d`, `180d`, `365d`): receita líquida pós taxas/impostos, margem operacional, **break-even (ponto de equilíbrio) e meta mensal configurável**, **taxa de faltas (no-show)**, faltas por dia da semana, **receita e margem por categoria**, retenção, ticket médio e **LTV médio por paciente**.
 
 ![Financeiro BI](docs/img/financeiro_bi.png)
 
@@ -679,17 +698,17 @@ Painel gerencial com filtro de período (`30d`, `90d`, `180d`, `365d`): receita 
 
 ### 🧾 Fiscal e contábil
 
-#### 18. Fiscal — Documentos (`/fiscal/`)
-Gestão de **Recibos em PDF** (com QR Code PIX BR Code) e **NFS-e** (rascunho, registro de emissão oficial, cancelamento em 2 etapas, botão **DPS** para simulação local do adaptador e-CNPJ A1), emissão a partir de pagamentos elegíveis (com trava anti-duplicação), emissão avulsa, envio por e-mail via SMTP local e **paginação**.
+#### 21. Fiscal — Documentos (`/fiscal/`)
+Gestão de **Recibos em PDF** (com QR Code PIX BR Code) e **NFS-e** (rascunho, registro de emissão oficial, cancelamento em 2 etapas, botão **DPS** para simulação local do adaptador e-CNPJ A1), menu compacto `⋮` de ações por documento, emissão a partir de pagamentos elegíveis, emissão avulsa, envio por e-mail via SMTP local e **paginação**.
 
 ![Fiscal documentos](docs/img/fiscal.png)
 
-#### 19. Fiscal — Resumo contábil (`/fiscal/contabil/`)
-Relatórios mensais alinhados ao plano de contas do escritório: **Fluxo de caixa do banco**, **Balancete por conta** e **Livro caixa** com saldo corrido e recategorização inline de conta contábil, além de **⬇ CSV Livro**, **⬇ CSV Balancete** (UTF-8 BOM + `;` para Excel) e **🖨️ Imprimir** (`@media print`).
+#### 22. Fiscal — Resumo contábil (`/fiscal/contabil/`)
+Relatórios mensais alinhados ao plano de contas do escritório: **Fluxo de caixa do banco**, **Balancete por conta** e **Livro caixa** com saldo corrido e recategorização inline de conta contábil, além de **⬇ CSV Livro**, **⬇ CSV Balancete** (UTF-8 BOM + `;`), **📦 Pacote Contador `.zip`** (download e envio por e-mail) e **🖨️ Imprimir**.
 
 ![Resumo contábil](docs/img/fiscal_contabil.png)
 
-#### 20. Fiscal — Configuração (`/fiscal/config/`)
+#### 23. Fiscal — Configuração (`/fiscal/config/`)
 Dados do prestador (regime, CNPJ/CPF, inscrição municipal, endereço), chave/dados do **PIX** (QR Code no recibo), código de serviço LC 116, alíquota de ISS e configuração **SMTP** (permitindo limpar campos opcionais preservando a senha quando em branco).
 
 ![Configuração fiscal](docs/img/fiscal_config.png)
@@ -698,12 +717,12 @@ Dados do prestador (regime, CNPJ/CPF, inscrição municipal, endereço), chave/d
 
 ### 📦 Estoque e custos
 
-#### 21. Estoque (`/estoque/`)
+#### 24. Estoque (`/estoque/`)
 Controle de materiais de consumo agrupados por categoria, estoque atual, uso por sessão, equivalência **"qtd. de estoque por uso"**, previsão automática de **dias até zerar** e **último dia para pedir** considerando prazo do fornecedor.
 
 ![Estoque](docs/img/estoque.png)
 
-#### 22. Painel de custos (`/estoque/custos/`)
+#### 25. Painel de custos (`/estoque/custos/`)
 Consolidação transparente do custo estimado por sessão: **insumos + rateio de custos fixos mensais (+ deslocamento para domicílio)**, média real de sessões/mês e referência de imposto provisionado.
 
 ![Painel de custos](docs/img/custos.png)
@@ -712,28 +731,33 @@ Consolidação transparente do custo estimado por sessão: **insumos + rateio de
 
 ### ⚙️ Ajustes, segurança e ajuda
 
-#### 23. Ajustes — Provedor de IA (`/ajustes/`)
-Aba principal de configuração sem deploy: múltiplos provedores LLM (**Claude, Groq, OpenRouter, OpenAI, NVIDIA NIM, Ollama**), múltiplas chaves por provedor com failover automático, listagem de modelos, teste integrado e acesso às 7 abas (IA, Transcrição, WhatsApp, Pagamentos, Preferências, Consumo/logs e Backup).
+#### 26. Ajustes — Provedor de IA (`/ajustes/`)
+Aba principal de configuração sem deploy: múltiplos provedores LLM (**Claude, Groq, OpenRouter, OpenAI, NVIDIA NIM, Ollama**), múltiplas chaves por provedor com failover automático, listagem de modelos, teste integrado, bloco legado recolhido em `<details>` e acesso às **8 abas** (IA, Transcrição, WhatsApp, Pagamentos, Preferências, Consumo/logs, Backup e **Sistema**).
 
 ![Ajustes IA](docs/img/ajustes.png)
 
-#### 24. Ajustes — Pagamentos (`/ajustes/?aba=pagamentos`)
+#### 27. Ajustes — Pagamentos (`/ajustes/?aba=pagamentos`)
 Taxas por gateway/meio usadas no simulador do Financeiro, escolha do gateway de cobrança online (Asaas, Mercado Pago, Stripe), chaves de API e **segredos dos webhooks** (`ASAAS_WEBHOOK_TOKEN`, `MP_WEBHOOK_SECRET`, `STRIPE_WEBHOOK_SECRET`).
 
 ![Ajustes Pagamentos](docs/img/ajustes_pagamentos.png)
 
-#### 25. Ajustes — Backup (`/ajustes/?aba=backup`)
+#### 28. Ajustes — Backup (`/ajustes/?aba=backup`)
 Backup manual e automático (**Completo** ou **Simples**), estimativa dinâmica de tamanho, criptografia **AES-256** do `.zip`, retenção diária + 1 mensal, envio por e-mail/FTP/FTPS com teste, histórico **paginado (20/pág.)**, totais no servidor, restauração com confirmação e exclusão individual.
 
 ![Ajustes Backup](docs/img/ajustes_backup.png)
 
-#### 26. Segurança e 2FA (`/seguranca/`)
+#### 29. Ajustes — Saúde do Sistema (`/ajustes/?aba=sistema`)
+Painel operacional interno: uso de disco do **PostgreSQL**, **mídia (sem Whisper)** e **backups**, status da fila do **worker (`django-q2`)** (última execução OK e falhas recentes), teste rápido de envio **SMTP** e interruptor para habilitar/desabilitar o **link externo de pré-anamnese** (desligado por padrão para uso 100% interno).
+
+![Ajustes Sistema](docs/img/ajustes_sistema.png)
+
+#### 30. Segurança e 2FA (`/seguranca/`)
 Ativação de autenticação em dois fatores (**TOTP RFC 6238** offline via QR Code SVG para Google Authenticator, Authy, Bitwarden, 1Password etc.), geração de **8 códigos de recuperação** (hash SHA-256) e proteção contra força bruta integrada ao login.
 
 ![Segurança e 2FA](docs/img/seguranca_2fa.png)
 
-#### 27. Ajuda in-app (`/ajuda/`)
-Manual de uso completo dentro do próprio sistema (navegação por seções), cobrindo cada tela, fluxo financeiro, WhatsApp Cloud API, backup, segurança, LGPD e novidades da `v1.31.0`.
+#### 31. Ajuda in-app (`/ajuda/`)
+Manual de uso completo dentro do próprio sistema (navegação por seções), cobrindo cada tela, fluxo financeiro, WhatsApp Cloud API, backup, segurança, LGPD e novidades da `v1.32.0`.
 
 ![Ajuda](docs/img/ajuda.png)
 
@@ -741,6 +765,6 @@ Manual de uso completo dentro do próprio sistema (navegação por seções), co
 
 <div align="center">
 
-**AcupunctureOS v1.31.0** — Todos os direitos reservados · Uso interno do consultório
+**AcupunctureOS v1.32.0** — Todos os direitos reservados · Uso interno do consultório
 
 </div>

@@ -27,23 +27,24 @@
   <div class="table-responsive">
     <table class="table table-hover table-sm align-middle mb-0 estoque-table">
       <thead class="table-light"><tr>
-        <th>Material</th><th class="text-center">Estoque</th><th>Consumo/sem</th><th>R$/sessão</th>
-        <th>Dura até</th><th>Último dia p/ pedir</th><th>Fornecedor</th><th>Status</th><th></th>
+        <th>Material</th><th class="text-center d-none d-md-table-cell">Estoque</th><th class="d-none d-lg-table-cell">Consumo/sem</th><th class="d-none d-md-table-cell">R$/sessão</th>
+        <th class="d-none d-sm-table-cell">Dura até</th><th class="d-none d-lg-table-cell">Último dia p/ pedir</th><th class="d-none d-xl-table-cell">Fornecedor</th><th>Status</th><th></th>
       </tr></thead>
       <tbody>
       {% for m in materiais %}
         <tr>
           <td>
             <span class="mat-nome">{{ m.nome }}</span>
-            <span class="badge bg-light text-dark border ms-1" style="font-size:.65rem">{{ m.get_categoria_display }}</span>
-            {% if m.custo_unitario %}<div class="text-muted" style="font-size:.72rem">R$ {{ m.custo_unitario }}/{{ m.get_unidade_display }}</div>{% endif %}
+            <span class="badge bg-light text-dark border ms-1 d-none d-sm-inline" style="font-size:.65rem">{{ m.get_categoria_display }}</span>
+            {% if m.custo_unitario %}<div class="text-muted" style="font-size:.72rem">R$ {{ m.custo_unitario|floatformat:2 }}/{{ m.get_unidade_display }}</div>{% endif %}
+            <div class="d-md-none text-muted" style="font-size:.72rem">{{ m.estoque_atual|floatformat:0 }} {{ m.unidade }}{% if m.custo_sessao is not None %} · R$ {{ m.custo_sessao|floatformat:2 }}/sess{% endif %}</div>
           </td>
-          <td class="text-center"><span class="badge bg-light text-dark border">{{ m.estoque_atual }} {{ m.get_unidade_display }}</span></td>
-          <td>{{ m.consumo_semanal|default:"—" }} {{ m.get_unidade_display }}</td>
-          <td class="text-nowrap">
-            {% if m.custo_sessao is not None %}R$ {{ m.custo_sessao }}{% else %}<span class="text-muted">—</span>{% endif %}
+          <td class="text-center d-none d-md-table-cell"><span class="badge bg-light text-dark border">{{ m.estoque_atual }} {{ m.get_unidade_display }}</span></td>
+          <td class="d-none d-lg-table-cell">{{ m.consumo_semanal|default:"—" }} {{ m.get_unidade_display }}</td>
+          <td class="text-nowrap d-none d-md-table-cell">
+            {% if m.custo_sessao is not None %}R$ {{ m.custo_sessao|floatformat:2 }}{% else %}<span class="text-muted">—</span>{% endif %}
           </td>
-          <td class="text-nowrap">
+          <td class="text-nowrap d-none d-sm-table-cell">
             {% if m.dias_ate_zerar is not None %}
               {% if m.dias_ate_zerar <= 0 %}<span class="text-danger fw-semibold">acabou</span>
               {% elif m.dias_ate_zerar <= m.prazo_entrega_dias %}<span class="text-danger fw-semibold">{{ m.dias_ate_zerar }}d</span>
@@ -51,13 +52,13 @@
               <span class="text-muted" style="font-size:.7rem">({{ m.data_zerar|date:"d/m" }})</span>
             {% else %}<span class="text-muted">—</span>{% endif %}
           </td>
-          <td class="text-nowrap">
+          <td class="text-nowrap d-none d-lg-table-cell">
             {% if m.data_reposicao %}
               <span class="{% if m.data_reposicao <= hoje %}text-danger fw-semibold{% endif %}">{{ m.data_reposicao|date:"d/m" }}</span>
               <span class="text-muted" style="font-size:.7rem">entrega ~{{ m.prazo_entrega_dias }}d</span>
             {% else %}<span class="text-muted">—</span>{% endif %}
           </td>
-          <td class="small text-muted text-truncate" style="max-width:140px">{{ m.fornecedor|default:"—" }}</td>
+          <td class="small text-muted text-truncate d-none d-xl-table-cell" style="max-width:140px">{{ m.fornecedor|default:"—" }}</td>
           <td>
             {% if m.status == "zerado" %}<span class="badge bg-danger">zerado</span>
             {% elif m.status == "comprar_ja" %}<span class="badge bg-danger">comprar já</span>
@@ -78,7 +79,7 @@
       {% if materiais %}
         <tfoot class="table-light"><tr>
           <td colspan="3" class="text-end fw-semibold">Custo estimado por sessão:</td>
-          <td colspan="6" class="fw-bold">R$ {{ custo_sessao_total }}</td>
+          <td colspan="6" class="fw-bold">R$ {{ custo_sessao_total|floatformat:2 }}</td>
         </tr></tfoot>
       {% endif %}
       </tbody>

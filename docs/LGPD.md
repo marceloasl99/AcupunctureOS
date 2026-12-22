@@ -151,3 +151,4 @@ Antes de uso real, recomenda-se limpar ou exportar e reiniciar a base.
 | 1.0 | 2025-12 | Criação — inventário, bases legais, pseudonimização, retenção, segurança |
 | 1.1 | 2026-12 | Atualização — criptografia Fernet (`ACUOS_DADOS_KEY`), índice cego, backup AES-256 (`BACKUP_SENHA`), Meta WhatsApp Cloud API, gateways (Asaas/MP/Stripe), NVIDIA NIM, regra de exposição restrita do webhook e redução de exposição em `AIRun.input_resumo` |
 | 1.2 | 2026-12 | v1.31.0 — `AIRun.output` e `AnexoClinico` criptografados com Fernet, exportação LGPD (art. 18) em JSON na ficha, pré-anamnese com link assinado de 24h, 2FA (TOTP) + rate limit no login, assets locais sem CDN |
+| 1.3 | 2026-12 | v1.32.0 — pré-anamnese externa desativada por padrão (`PRE_ANAMNESE_ATIVA=0`, uso 100% interno), controle em `Ajustes → Sistema`; prontuário completo PDF autenticado |

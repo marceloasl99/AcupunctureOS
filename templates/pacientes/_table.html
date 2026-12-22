@@ -8,11 +8,11 @@
       <thead class="table-light">
         <tr>
           <th>Paciente</th>
-          <th class="text-center">Sessões</th>
-          <th>Pacote</th>
-          <th>Próx. consulta</th>
-          <th>Pagamento</th>
-          <th>Cadastro</th>
+          <th class="text-center d-none d-md-table-cell">Sessões</th>
+          <th class="d-none d-md-table-cell">Pacote</th>
+          <th class="d-none d-sm-table-cell">Próx. consulta</th>
+          <th class="d-none d-md-table-cell">Pagamento</th>
+          <th class="d-none d-lg-table-cell">Cadastro</th>
           <th></th>
         </tr>
       </thead>
@@ -24,11 +24,16 @@
             {% if p.alertas_seguranca %}<span class="text-danger" title="{% for a in p.alertas_seguranca %}{{ a }}&#10;{% endfor %}">⚠</span>{% endif %}
             <span class="badge bg-light text-dark border" style="font-size:.65rem">{{ p.codigo }}</span>
             <div class="text-muted small">{{ p.telefone }}{% if p.idade %} · {{ p.idade }} anos{% endif %}{% if p.tags %} · {{ p.tags }}{% endif %}</div>
+            <div class="d-md-none text-muted mt-1" style="font-size:.72rem">
+              {{ p.sessoes_count }} sess.
+              {% if p.pacote_total %} · pacote {{ p.pacote_usadas }}/{{ p.pacote_total }}{% endif %}
+              {% if p.previsto_total > 0 %} · <span class="text-warning fw-semibold">a receber R$ {{ p.previsto_total|floatformat:0 }}</span>{% endif %}
+            </div>
           </td>
-          <td class="text-center">
+          <td class="text-center d-none d-md-table-cell">
             <span class="badge bg-light text-dark border">{{ p.sessoes_count }}</span>
           </td>
-          <td>
+          <td class="d-none d-md-table-cell">
             {% if p.pacote_total %}
               <div class="small">
                 <strong>{{ p.pacote_usadas }}/{{ p.pacote_total }}</strong>
@@ -46,25 +51,25 @@
               <span class="text-muted small">—</span>
             {% endif %}
           </td>
-          <td class="small">
+          <td class="small d-none d-sm-table-cell">
             {% if p.prox_consulta %}
               {{ p.prox_consulta|date:"d/m H:i" }}
             {% else %}
               <span class="text-muted">—</span>
             {% endif %}
           </td>
-          <td>
+          <td class="d-none d-md-table-cell">
             {% if p.previsto_total > 0 %}
-              <span class="badge bg-warning text-dark">a receber R$ {{ p.previsto_total }}</span>
+              <span class="badge bg-warning text-dark">a receber R$ {{ p.previsto_total|floatformat:2 }}</span>
             {% elif p.pago_total > 0 %}
               <span class="badge bg-success">em dia</span>
-              <div class="text-muted" style="font-size:.7rem">R$ {{ p.pago_total }} recebidos</div>
+              <div class="text-muted" style="font-size:.7rem">R$ {{ p.pago_total|floatformat:2 }} recebidos</div>
             {% else %}
               <span class="badge bg-light text-muted border">sem lançamentos</span>
             {% endif %}
           </td>
-          <td class="small text-muted">{{ p.criado_em|date:"d/m/Y" }}</td>
-          <td><a href="{% url 'patient_detail' p.pk %}" class="btn btn-sm btn-outline-primary">Abrir</a></td>
+          <td class="small text-muted d-none d-lg-table-cell">{{ p.criado_em|date:"d/m/Y" }}</td>
+          <td class="text-end"><a href="{% url 'patient_detail' p.pk %}" class="btn btn-sm btn-outline-primary">Abrir</a></td>
         </tr>
         {% empty %}
         <tr><td colspan="7" class="text-muted text-center py-4">Nenhum paciente encontrado.</td></tr>

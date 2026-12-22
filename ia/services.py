@@ -194,9 +194,15 @@ def gerar_ajuste_pos_sessao(session_note_id: int):
     """Task: após uma sessão, propõe nova versão do plano considerando a evolução."""
     from prontuario.models import Anamnesis, SessionNote, TreatmentPlan
 
-    note = SessionNote.objects.select_related("patient", "plano_base").get(
-        pk=session_note_id
-    )
+    try:
+        note = SessionNote.objects.select_related("patient", "plano_base").get(
+            pk=session_note_id
+        )
+    except SessionNote.DoesNotExist:
+        logger.warning(
+            "SessionNote %s não encontrado para ajuste pós-sessão", session_note_id
+        )
+        return None
     patient = note.patient
     llm = get_llm_provider()
 
@@ -426,7 +432,7 @@ def _expurgar_audio_se_configurado(anamnesis):
         logger.warning("Falha ao expurgar áudio da anamnese %s: %s", anamnesis.pk, e)
 
 
-def purgar_audios_antigos():
+def purgar_audios_antigos(*args, **kwargs):
     """Task agendada: remove áudios brutos com mais de AUDIO_RETENCAO_DIAS dias.
 
     Só apaga audios de anamneses que já têm transcrição (processados) —

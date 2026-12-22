@@ -15,7 +15,7 @@ from prontuario.models import AIRun, Anamnesis
 from .forms import KNOWN_SETTINGS, BackupSettingsForm, SettingsForm
 from .models import BackupRun, Setting
 
-ABAS_AJUSTES = {"ia", "transcricao", "whatsapp", "pagamentos", "prefs", "logs", "backup"}
+ABAS_AJUSTES = {"ia", "transcricao", "whatsapp", "pagamentos", "prefs", "logs", "backup", "sistema"}
 
 
 def _redirect_aba(request):
@@ -32,7 +32,7 @@ def _semana_consultas():
     fim_semana = hoje + datetime.timedelta(days=6)
     qs = (
         Appointment.objects.filter(
-            inicio__date__gte=hoje, inicio__date__lte=fim_semana
+            inicio__date__gte=hoje, inicio__date__lte=fim_semana, is_bloqueio=False
         )
         .exclude(status__in=["cancelado", "remarcado"])
         .select_related("patient", "pacote")
@@ -66,7 +66,7 @@ def dashboard(request):
     amanha = hoje + datetime.timedelta(days=1)
     consultas_amanha = (
         Appointment.objects.filter(
-            inicio__date=amanha, status__in=Appointment.STATUS_ATIVOS
+            inicio__date=amanha, status__in=Appointment.STATUS_ATIVOS, is_bloqueio=False
         )
         .select_related("patient")
         .order_by("inicio")
@@ -82,9 +82,43 @@ def dashboard(request):
             ),
         })
 
+    from prontuario.models import SessionNote, TreatmentPlan
+
+    agora = timezone.now()
+    proximo_atend = (
+        Appointment.objects.filter(
+            fim__gte=agora, status__in=Appointment.STATUS_ATIVOS, is_bloqueio=False
+        )
+        .select_related("patient", "pacote")
+        .order_by("inicio")
+        .first()
+    )
+    proximo_wa = (
+        msgs.wa_link(
+            proximo_atend.patient,
+            msgs.render("MSG_LEMBRETE", patient=proximo_atend.patient, appointment=proximo_atend),
+        )
+        if proximo_atend and proximo_atend.patient and proximo_atend.patient.telefone
+        else ""
+    )
+    cobrancas_pendentes = list(
+        SessionNote.objects.filter(cobranca_pendente=True)
+        .select_related("patient")
+        .order_by("-data", "-criado_em")[:5]
+    )
+    planos_propostos = list(
+        TreatmentPlan.objects.filter(status="proposto")
+        .select_related("patient")
+        .order_by("-criado_em")[:5]
+    )
+
     context = {
         "hoje_data": hoje,
         "atendimento_aberto": atendimento_aberto,
+        "proximo_atendimento": proximo_atend,
+        "proximo_wa": proximo_wa,
+        "cobrancas_pendentes": cobrancas_pendentes,
+        "planos_propostos": planos_propostos,
         "lembretes_amanha": lembretes,
         "consultas_hoje": consultas_hoje,
         "resto_semana": resto_semana,
@@ -92,7 +126,7 @@ def dashboard(request):
         "mensagens_pendentes": Message.objects.filter(status="pendente").count(),
         "consultas_count": sum(len(d["consultas"]) for d in dias),
         "faltas_mes": Appointment.objects.filter(
-            inicio__year=hoje.year, inicio__month=hoje.month, status="faltou"
+            inicio__year=hoje.year, inicio__month=hoje.month, status="faltou", is_bloqueio=False
         ).count(),
         "ai_erro": AIRun.objects.filter(status="erro").count(),
     }
@@ -272,6 +306,32 @@ def ajustes(request):
         if prov.api_key_setting:
             first = next((e["key"] for e in new_entries if e.get("ativo")), "")
             Setting.set(prov.api_key_setting, first, descricao=f"Chave {prov.label}", sensivel=True)
+
+    if acao == "salvar_pre_anamnese":
+        ativa = "1" if request.POST.get("pre_anamnese_ativa") == "1" else "0"
+        Setting.set("PRE_ANAMNESE_ATIVA", ativa, descricao="Habilita link externo de pré-anamnese (24h)")
+        messages.success(
+            request,
+            "Pré-anamnese externa ATIVADA." if ativa == "1" else "Pré-anamnese externa DESATIVADA (uso 100% interno).",
+        )
+        return _redirect_aba(request)
+
+    if acao == "limpar_falhas_worker":
+        from django_q.models import Failure
+
+        n, _ = Failure.objects.all().delete()
+        messages.success(request, f"{n} tarefa(s) com falha removida(s) da fila.")
+        return _redirect_aba(request)
+
+    if acao == "testar_smtp":
+        from . import backup as _bkp
+
+        try:
+            ok, det = _bkp.testar_email()
+            messages.success(request, f"SMTP OK: {det}") if ok else messages.error(request, f"SMTP falhou: {det}")
+        except Exception as e:
+            messages.error(request, f"SMTP falhou: {e}")
+        return _redirect_aba(request)
 
     if acao == "ativar_provider":
         nome = request.POST.get("provider", "")
@@ -584,7 +644,18 @@ def ajustes(request):
         except (ValueError, OSError):
             pass
 
+    # Saúde do sistema / worker django-q
+    from django_q.models import Failure, Success
+
+    worker_ult_ok = Success.objects.order_by("-stopped").values_list("stopped", flat=True).first()
+    worker_falhas = list(Failure.objects.order_by("-stopped")[:10])
+    worker_falhas_count = Failure.objects.count()
+
     context = {
+        "worker_ult_ok": worker_ult_ok,
+        "worker_falhas": worker_falhas,
+        "worker_falhas_count": worker_falhas_count,
+        "pre_anamnese_ativa": Setting.get("PRE_ANAMNESE_ATIVA", "0") == "1",
         "form": form,
         "stats": stats,
         "por_finalidade": por_finalidade,
@@ -859,3 +930,56 @@ def verificar_2fa(request):
         messages.error(request, "Código inválido. Use o app autenticador ou um código de recuperação.")
 
     return render(request, "core/2fa_verify.html", {"next": nxt})
+
+
+@login_required
+def busca_rapida(request):
+    """JSON para paleta de comandos global (Ctrl+K)."""
+    import re
+    import unicodedata
+
+    from django.urls import reverse
+
+    def _norm(s):
+        return unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode().lower()
+
+    q = (request.GET.get("q") or "").strip()
+    qn = _norm(q)
+    qd = re.sub(r"\D", "", q)
+
+    acoes = [
+        {"label": "▶ Iniciar atendimento", "sub": "Abrir nova sessão", "url": reverse("atendimento_iniciar")},
+        {"label": "+ Novo agendamento", "sub": "Agenda", "url": reverse("appointment_create")},
+        {"label": "+ Novo paciente", "sub": "Cadastro", "url": reverse("patient_create")},
+        {"label": "+ Nova transação", "sub": "Financeiro", "url": reverse("transaction_create")},
+        {"label": "⏳ Lista de espera", "sub": "Encaixes", "url": reverse("agenda_lista_espera")},
+        {"label": "📚 Protocolos MTC", "sub": "Biblioteca pessoal", "url": reverse("protocolo_list")},
+        {"label": "📈 Indicadores (BI)", "sub": "Financeiro", "url": reverse("financeiro_bi")},
+        {"label": "📒 Resumo contábil", "sub": "Fiscal / CSV", "url": reverse("fiscal_contabil")},
+        {"label": "💾 Backup", "sub": "Ajustes", "url": "/ajustes/?aba=backup"},
+        {"label": "🩺 Saúde do sistema", "sub": "Ajustes", "url": "/ajustes/?aba=sistema"},
+        {"label": "🔐 Segurança / 2FA", "sub": "TOTP", "url": reverse("seguranca_2fa")},
+    ]
+
+    items = []
+    if q:
+        for p in Patient.objects.filter(ativo=True).order_by("nome"):
+            if (
+                qn in _norm(p.nome)
+                or qn in _norm(p.codigo)
+                or (qd and qd in re.sub(r"\D", "", p.telefone or ""))
+            ):
+                items.append({
+                    "label": f"👤 {p.nome}",
+                    "sub": p.codigo,
+                    "url": reverse("patient_detail", args=[p.pk]),
+                })
+                if len(items) >= 8:
+                    break
+        for a in acoes:
+            if qn in _norm(a["label"]) or qn in _norm(a["sub"]):
+                items.append(a)
+    else:
+        items = acoes
+
+    return JsonResponse({"items": items[:14]})

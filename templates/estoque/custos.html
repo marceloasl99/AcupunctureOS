@@ -11,7 +11,7 @@
 <div class="row g-3 mb-3">
   <div class="col-md-3"><div class="card h-100"><div class="card-body py-2">
     <div class="text-muted small">Custos fixos / mês</div>
-    <div class="fs-4 fw-bold">R$ {{ fixos_mensal_total }}</div>
+    <div class="fs-4 fw-bold">R$ {{ fixos_mensal_total|floatformat:2 }}</div>
     <div class="text-muted" style="font-size:.75rem">soma dos itens "fixo mensal" ativos</div>
   </div></div></div>
   <div class="col-md-3"><div class="card h-100"><div class="card-body py-2">
@@ -26,13 +26,13 @@
   </div></div></div>
   <div class="col-md-3"><div class="card h-100"><div class="card-body py-2">
     <div class="text-muted small">Custo fixo por sessão</div>
-    <div class="fs-4 fw-bold">R$ {{ fixo_sessao }}</div>
+    <div class="fs-4 fw-bold">R$ {{ fixo_sessao|floatformat:2 }}</div>
     <div class="text-muted" style="font-size:.75rem">fixos/mês ÷ sessões/mês</div>
   </div></div></div>
   <div class="col-md-3"><div class="card h-100"><div class="card-body py-2">
     <div class="text-muted small">Custo estimado por sessão</div>
-    <div class="fs-4 fw-bold text-primary">R$ {{ total }}</div>
-    <div class="text-muted" style="font-size:.75rem">insumos R$ {{ insumos }} + rateio R$ {{ fixo_sessao }}{% if deslocamento %} + domicílio R$ {{ deslocamento }}{% endif %}</div>
+    <div class="fs-4 fw-bold text-primary">R$ {{ total|floatformat:2 }}</div>
+    <div class="text-muted" style="font-size:.75rem">insumos R$ {{ insumos|floatformat:2 }} + rateio R$ {{ fixo_sessao|floatformat:2 }}{% if deslocamento %} + domicílio R$ {{ deslocamento|floatformat:2 }}{% endif %}</div>
   </div></div></div>
 </div>
 
@@ -47,13 +47,14 @@
           </tr></thead>
           <tbody>
           {% for c in fixos %}
-            <tr class="{% if not c.ativo %}text-muted"{% endif %}">
+            <tr class="{% if not c.ativo %}text-muted{% endif %}">
               <td>{{ c.nome }}</td>
               <td class="small">
                 {% if c.tipo == "mensal" %}<span class="badge bg-info text-dark">fixo/mês</span>
-                {% else %}<span class="badge bg-warning text-dark">por domicílio</span>{% endif %}
+                {% elif c.tipo == "domicilio" %}<span class="badge bg-warning text-dark">por domicílio</span>
+                {% else %}<span class="badge bg-secondary">pontual</span>{% endif %}
               </td>
-              <td class="text-end">R$ {{ c.valor }}</td>
+              <td class="text-end">R$ {{ c.valor|floatformat:2 }}</td>
               <td class="small text-muted">{{ c.observacao }}</td>
               <td class="text-end">
                 <form method="post" class="d-inline" onsubmit="return confirm('Remover {{ c.nome }}?')">
@@ -70,7 +71,7 @@
           {% if fixos_mensal_total or custos_domicilio %}
           <tfoot class="table-light"><tr>
             <td colspan="2" class="text-end fw-semibold">Total fixos/mês · total domicílio:</td>
-            <td class="text-end fw-bold">R$ {{ fixos_mensal_total }} · R$ {{ custos_domicilio }}</td>
+            <td class="text-end fw-bold">R$ {{ fixos_mensal_total|floatformat:2 }} · R$ {{ custos_domicilio|floatformat:2 }}</td>
             <td colspan="2"></td>
           </tr></tfoot>
           {% endif %}
@@ -85,7 +86,7 @@
           <thead class="table-light"><tr><th>Material</th><th class="text-end">R$/sessão</th></tr></thead>
           <tbody>
           {% for i in insumos_itens %}
-            <tr><td>{{ i.nome }}</td><td class="text-end">R$ {{ i.valor }}</td></tr>
+            <tr><td>{{ i.nome }}</td><td class="text-end">R$ {{ i.valor|floatformat:2 }}</td></tr>
           {% empty %}
             <tr><td colspan="2" class="text-center text-muted py-3">Nenhum material com custo por sessão — preencha "uso por sessão" no estoque.</td></tr>
           {% endfor %}
@@ -93,14 +94,14 @@
           {% if insumos_itens %}
           <tfoot class="table-light"><tr>
             <td class="text-end fw-semibold">Total insumos/sessão:</td>
-            <td class="text-end fw-bold">R$ {{ insumos }}</td>
+            <td class="text-end fw-bold">R$ {{ insumos|floatformat:2 }}</td>
           </tr></tfoot>
           {% endif %}
         </table>
       </div>
       <div class="card-body py-2 text-muted" style="font-size:.8rem">
         Imposto provisionado configurado no Financeiro: <strong>{{ imposto_pct }}%</strong> — incide sobre o valor cobrado, não sobre o custo.
-        Para atendimento a domicílio some o deslocamento (R$ {{ deslocamento|default:"0,00" }}).
+        Para atendimento a domicílio some o deslocamento (R$ {{ deslocamento|default:"0"|floatformat:2 }}).
       </div>
     </div>
   </div>
