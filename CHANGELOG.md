@@ -1,0 +1,83 @@
+# Changelog — AcupunctureOS
+
+Histórico de versões (gerado do git log).
+
+- AcupunctureOS: prontuário inteligente para acupuntura
+- Docs LGPD + hardening de autenticação do proprietário
+- Tela de login: campos alinhados, recuperação de senha e rodapé v1.01
+- Renomeia projeto de lanhoso para acuos
+- README: funcionalidades completas, acesso/auth e caminhos /opt/acuos
+- Whisper local + ciclo de vida de áudios + fix campos de Ajustes
+- Whisper local: fallback 'base' quando setting vazio
+- Atendimento sob demanda com sessão aberta e auto-encerramento
+- Módulo Fiscal: recibo PDF automático + preparação NFS-e
+- SMTP local (Postfix) para envio de documentos fiscais por e-mail
+- Fiscal: ciclo completo de NFS-e — registro oficial e cancelamento guiado
+- README completo em pt-BR: tour detalhado de todas as telas
+- Novas features: segurança do paciente, EVA, régua de retorno e lembretes
+- Agenda recorrente (séries semanais) + módulo de estoque de materiais
+- Agenda mensal: dias passados em cinza estilo Google Calendar
+- Estoque: custo por sessão + catálogo inicial de materiais
+- Agenda mensal: tela cheia, todas as consultas visíveis
+- Estoque: categorias, painel de custos fixos e custo por paciente
+- README reescrito: visual profissional com ícones e badges
+- README: logo dos 5 elementos + screenshots atualizadas
+- Recibo PDF: QR Code PIX (padrão BR Code)
+- Ajustes: visual profissional em todas as abas
+- Recibo: corrige QR PIX (estava todo preto) + bloco de dados
+- Ajustes: edição por provedor de IA com teste integrado
+- Ajustes IA: múltiplas chaves por provedor, ativar/excluir, NVIDIA NIM
+- Fix IA: worker desatualizado + plano truncado + contexto clínico pobre
+- Planos: aprovar direto + pedir ajustes à IA (nova versão)
+- Menu lateral: indicador de IA e Whisper processando (poll 3s)
+- Ajuda: manual de uso completo dentro do sistema (/ajuda/)
+- Menu lateral: ícones nas opções, mesmo padrão da Ajuda
+- feat: backup automático e manual com destinos externos
+- feat: aba Backup com switches, testes de destino e restauração
+- docs: ajuda menciona restauração de backup
+- fix: backup de mídia exclui whisper_models (127MB -> 50KB)
+- feat: escolha explícita backup completo vs simples
+- feat: retenção inteligente de backups + badges de destino
+- style: cartões visuais para tipo de backup (completo/simples)
+- feat: modo completo/simples no nome do arquivo e no histórico
+- feat: estimativa de tamanho de backup dinâmica
+- docs: seção Backup detalhada no manual de Ajuda
+- feat: criptografia de dados sensíveis em repouso + backup zip AES-256
+- feat: excluir backups do servidor pelo histórico
+- docs: marca projeto como gratuito + contato para suporte; backup 🗑 no README
+- chore: v1.30.1 — novas capturas de tela e versionamento por patch
+- fix: /prontuario/ redireciona p/ pacientes + screenshot real do plano
+- chore: v1.30.2
+- docs: renomeia screenshot de prontuário p/ furar cache do GitHub
+- feat: indica data de definição da senha de backup + v1.30.3
+- feat: ver senha do backup + botão salvar senha isolado + v1.30.4
+- feat: aba Transcrição com dropdowns + v1.30.5
+- feat: dropdowns nas abas WhatsApp e Preferências + v1.30.6
+- feat: WhatsApp Cloud API pronta p/ ativar (inativa) + v1.30.7
+- WhatsApp: menu interativo do bot + inbox de mensagens com prioridade
+- Financeiro: abas de custos fixos e insumos + formulário de transação inteligente
+- Mensagens: badge corrigido + tela mais prática
+- README: roadmap atualizado — backups, criptografia, financeiro e WhatsApp API marcados como feitos
+- Mensagens: "+ Nova mensagem" vira modal popup na lista
+- Financeiro: custos fixos por categoria + custos extras por atendimento
+- Pagamentos: taxas dos 3 gateways configuráveis + simulador de líquido
+- Atendimento: registro de insumos utilizados por sessão
+- Insumos em largura total com steppers −/+ e quantidade inteira (v1.30.16)
+- Insumos agrupados por categoria + seleção em Ajustes; corrige qtd zerada ignorada (v1.30.17)
+- Corrige qtd de insumos vazia (Decimal localizado '12,00' inválido em type=number) + layout 2 linhas (v1.30.18)
+- Insumos em 'usos': qtd_por_uso converte para estoque (ex.: 3g algodão, 20ml álcool) (v1.30.19)
+- Simulador de taxas ao fim da página + guia passo a passo de integração de pagamentos na Ajuda (v1.30.20)
+- Cobrança online automática via API (Asaas/Mercado Pago/Stripe) + card 'Link de pagamento' no agendamento (v1.30.21)
+- Ficha do paciente: +Pacote/+Lançar/ajustar viram modais rápidos; pacote ganha valor e cancelamento (v1.30.22)
+- Financeiro: aba Planos (modelos de pacote + convênios) integrada ao modal +Pacote da ficha (v1.30.23)
+- v1.30.24: compra de plano gera recebimento a receber; consumo do pacote na tela de atendimento
+- v1.30.25: gestao visual de pacotes — cards com progresso e historico de uso; selecao por cartoes no atendimento; trava contra baixa dupla
+- v1.30.26: baixa financeira manual no atendimento — modal Finalizar (avulsa/pacote/convenio/cortesia/pendente), pendencias na ficha e no financeiro
+- docs: roadmap atualizado — pacotes, baixa financeira, insumos e links de pagamento marcados como feitos
+- v1.30.27: resumo contabil no fiscal — livro caixa, balancete e fluxo de caixa com plano de contas
+- v1.30.28: recategorizacao simplificada — select de conta contábil inline no livro caixa e dropdown agrupado no formulario
+- v1.30.29: ajustes mantem a aba ativa apos POST/refresh — aba vai no form e volta via ?aba= ou hash
+- v1.30.30: corrige persistencia de aba nos ajustes — bug do hash no F5 e aba explicita nos forms de backup
+- v1.30.31: historico de backups paginado (20/pag), totais de arquivos e MB no servidor, botao limpar backups +30d
+- v1.30.32: responsivo mobile — nav inferior fixa, tabelas com scroll, ajustes de tipografia/padding; desktop inalterado
+- docs: README atualizado — resumo contabil, links de pagamento, insumos, baixa financeira, WhatsApp API e mobile
