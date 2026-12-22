@@ -491,43 +491,151 @@
   {# ================= PREFERÊNCIAS ================= #}
   {# ================= PAGAMENTOS ================= #}
   <div class="tab-pane fade" id="tab-pagamentos">
-    <div class="card">
-      <div class="aj-card-head"><span class="dot" style="background:#10b981"></span>Taxas dos gateways de pagamento</div>
-      <div class="card-body">
-        <p class="text-muted small">Configure as tarifas que <strong>você</strong> paga em cada gateway —
-        usadas no <a href="{% url 'financeiro_dashboard' %}">simulador do Financeiro</a> e como referência ao lançar
-        a <em>taxa</em> de cada transação. Formato: <code>percentual;fixo</code> — ex.: <code>3.99;0.39</code>
-        = 3,99% + R$ 0,39 por transação. Taxas mudam: confira a tabela oficial de cada gateway.</p>
-        <form method="post">
-          {% csrf_token %}
-          <input type="hidden" name="acao" value="salvar">
-          <div class="aj-field">
-            {% for field in form %}
-              {% if field.field.grupo == "pagamentos" %}
-              <div class="row mb-2">
-                <label class="col-sm-5 col-form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
-                <div class="col-sm-4">
-                  {{ field }}
-                </div>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="acao" value="salvar">
+      <input type="hidden" name="aba" value="pagamentos">
+
+      {# Card 1: Taxas do simulador (grade 3 colunas) #}
+      <div class="card mb-3">
+        <div class="aj-card-head"><span class="dot" style="background:#10b981"></span>Taxas dos gateways (simulador do Financeiro)</div>
+        <div class="card-body">
+          <p class="text-muted small mb-3">Tarifas usadas no <a href="{% url 'financeiro_dashboard' %}">simulador do Financeiro</a> e como referência ao lançar a <em>taxa</em> de cada transação. Formato: <code>percentual;fixo</code> (ex.: <code>3.99;0.39</code> = 3,99% + R$ 0,39).</p>
+          <div class="row g-3 aj-field">
+            <div class="col-md-4">
+              <div class="border rounded p-3 h-100 bg-light-subtle">
+                <div class="fw-semibold small mb-2">💚 Mercado Pago</div>
+                <label class="form-label mb-1">Crédito (%;fixo)</label>
+                <div class="mb-2">{{ form.pagamento_mp_credito }}</div>
+                <label class="form-label mb-1">Débito (%;fixo)</label>
+                <div class="mb-2">{{ form.pagamento_mp_debito }}</div>
+                <label class="form-label mb-1">Pix (%)</label>
+                <div>{{ form.pagamento_mp_pix }}</div>
               </div>
-              {% endif %}
-            {% endfor %}
+            </div>
+            <div class="col-md-4">
+              <div class="border rounded p-3 h-100 bg-light-subtle">
+                <div class="fw-semibold small mb-2">💳 Stripe</div>
+                <label class="form-label mb-1">Crédito (%;fixo)</label>
+                <div class="mb-2">{{ form.pagamento_stripe_credito }}</div>
+                <label class="form-label mb-1">Débito (%;fixo)</label>
+                <div class="mb-2">{{ form.pagamento_stripe_debito }}</div>
+                <label class="form-label mb-1">Pix (%)</label>
+                <div>{{ form.pagamento_stripe_pix }}</div>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="border rounded p-3 h-100 bg-light-subtle">
+                <div class="fw-semibold small mb-2">🟠 PagSeguro</div>
+                <label class="form-label mb-1">Crédito (%;fixo)</label>
+                <div class="mb-2">{{ form.pagamento_pagseguro_credito }}</div>
+                <label class="form-label mb-1">Débito (%;fixo)</label>
+                <div class="mb-2">{{ form.pagamento_pagseguro_debito }}</div>
+                <label class="form-label mb-1">Pix (%)</label>
+                <div>{{ form.pagamento_pagseguro_pix }}</div>
+              </div>
+            </div>
           </div>
-          <button type="submit" class="btn btn-primary">Salvar taxas</button>
-        </form>
-        <hr>
-        <div class="small text-muted">
-          <strong>Comparativo (nov/2025 — confira os sites oficiais):</strong><br>
-          💚 <strong>Mercado Pago</strong> — sem mensalidade, aprovação imediata; crédito D0 4,98% / D30 ~3,99%, débito 1,99%, Pix 0,99%.
-          <a href="https://www.mercadopago.com.br/developers" target="_blank">developers.mercadopago.com.br</a><br>
-          💳 <strong>Stripe</strong> — melhor API/documentação, ideal p/ integração futura; crédito 3,99% + R$ 0,39, Pix 1,19%.
-          <a href="https://stripe.com/br" target="_blank">stripe.com/br</a><br>
-          🟠 <strong>PagSeguro</strong> — popular no BR, checkout transparente; crédito ~4,99%.
-          <a href="https://dev.pagseguro.uol.com.br" target="_blank">dev.pagseguro.uol.com.br</a><br>
-          📌 <strong>Asaas</strong> — alternativa forte se um dia quiser <em>cobrança recorrente</em> (mensalidades de pacote).
         </div>
       </div>
-    </div>
+
+      {# Card 2: Cobrança online via API #}
+      <div class="card mb-3">
+        <div class="aj-card-head"><span class="dot" style="background:#6366f1"></span>⚡ Cobrança online automática (links de pagamento via API)</div>
+        <div class="card-body aj-field">
+          <div class="row g-3 mb-3">
+            <div class="col-md-8">
+              <label class="form-label fw-semibold" for="{{ form.cobranca_gateway.id_for_label }}">Gateway ativo para gerar links</label>
+              {{ form.cobranca_gateway }}
+              <div class="form-text">Usado no card "Link de pagamento" ao editar um agendamento com valor definido.</div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold" for="{{ form.asaas_sandbox.id_for_label }}">Asaas — ambiente de testes</label>
+              {{ form.asaas_sandbox }}
+              <div class="form-text">Use "Sim" para testar sem dinheiro real.</div>
+            </div>
+          </div>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label d-flex justify-content-between" for="{{ form.asaas_api_key.id_for_label }}">
+                <span>Asaas API Key</span>
+                {% if form.asaas_api_key.help_text %}<span class="badge bg-success-subtle text-success border">salva</span>{% endif %}
+              </label>
+              {{ form.asaas_api_key }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label d-flex justify-content-between" for="{{ form.mp_access_token.id_for_label }}">
+                <span>Mercado Pago Token</span>
+                {% if form.mp_access_token.help_text %}<span class="badge bg-success-subtle text-success border">salva</span>{% endif %}
+              </label>
+              {{ form.mp_access_token }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label d-flex justify-content-between" for="{{ form.stripe_secret_key.id_for_label }}">
+                <span>Stripe Secret Key</span>
+                {% if form.stripe_secret_key.help_text %}<span class="badge bg-success-subtle text-success border">salva</span>{% endif %}
+              </label>
+              {{ form.stripe_secret_key }}
+            </div>
+          </div>
+          <div class="form-text mt-2">Campos sensíveis exibidos vazios mantêm a chave já salva no banco.</div>
+        </div>
+      </div>
+
+      {# Card 3: Webhooks de confirmação automática #}
+      <div class="card mb-3">
+        <div class="aj-card-head"><span class="dot" style="background:#f59e0b"></span>🔔 Webhooks de confirmação automática</div>
+        <div class="card-body aj-field">
+          <p class="text-muted small mb-3">Quando o paciente pagar, o gateway chama o endpoint abaixo e a transação muda automaticamente para <strong>efetivada</strong> com a taxa real. Sem segredo configurado, o endpoint bloqueia com <code>HTTP 403</code>.</p>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <div class="border rounded p-2 h-100">
+                <div class="small fw-semibold mb-1 d-flex justify-content-between">
+                  <span>Asaas</span>
+                  {% if form.asaas_webhook_token.help_text %}<span class="badge bg-success-subtle text-success border">ativo</span>{% else %}<span class="badge bg-secondary-subtle text-secondary border">pendente</span>{% endif %}
+                </div>
+                <code class="d-block small text-break mb-2">/financeiro/webhook/asaas/</code>
+                <label class="form-label small mb-1" for="{{ form.asaas_webhook_token.id_for_label }}">Header <code>asaas-access-token</code></label>
+                {{ form.asaas_webhook_token }}
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="border rounded p-2 h-100">
+                <div class="small fw-semibold mb-1 d-flex justify-content-between">
+                  <span>Mercado Pago</span>
+                  {% if form.mp_webhook_secret.help_text %}<span class="badge bg-success-subtle text-success border">ativo</span>{% else %}<span class="badge bg-secondary-subtle text-secondary border">pendente</span>{% endif %}
+                </div>
+                <code class="d-block small text-break mb-2">/financeiro/webhook/mercadopago/</code>
+                <label class="form-label small mb-1" for="{{ form.mp_webhook_secret.id_for_label }}">Header <code>x-webhook-token</code></label>
+                {{ form.mp_webhook_secret }}
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="border rounded p-2 h-100">
+                <div class="small fw-semibold mb-1 d-flex justify-content-between">
+                  <span>Stripe</span>
+                  {% if form.stripe_webhook_secret.help_text %}<span class="badge bg-success-subtle text-success border">ativo</span>{% else %}<span class="badge bg-secondary-subtle text-secondary border">pendente</span>{% endif %}
+                </div>
+                <code class="d-block small text-break mb-2">/financeiro/webhook/stripe/</code>
+                <label class="form-label small mb-1" for="{{ form.stripe_webhook_secret.id_for_label }}">Signing secret (<code>whsec_...</code>)</label>
+                {{ form.stripe_webhook_secret }}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <button type="submit" class="btn btn-primary">💾 Salvar configurações de pagamento</button>
+        <div class="small text-muted">
+          Sites oficiais:
+          <a href="https://www.mercadopago.com.br/developers" target="_blank" rel="noopener">Mercado Pago</a> ·
+          <a href="https://stripe.com/br" target="_blank" rel="noopener">Stripe</a> ·
+          <a href="https://dev.pagseguro.uol.com.br" target="_blank" rel="noopener">PagSeguro</a> ·
+          <a href="https://www.asaas.com" target="_blank" rel="noopener">Asaas</a>
+        </div>
+      </div>
+    </form>
   </div>
 
   <div class="tab-pane fade" id="tab-prefs">

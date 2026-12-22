@@ -238,14 +238,19 @@ class SettingsForm(forms.Form):
                 )
             elif sensivel:
                 self.fields[field_name] = forms.CharField(
-                    widget=forms.PasswordInput(render_value=True), **kwargs_field
+                    widget=forms.PasswordInput(render_value=True, attrs={"class": "form-control form-control-sm"}),
+                    **kwargs_field,
                 )
             elif chave.startswith("MSG_") or chave in ("WHATSAPP_NOME", "WHATSAPP_AUTO_REPLY", "WHATSAPP_PRECOS", "WHATSAPP_LOCAIS"):
                 self.fields[field_name] = forms.CharField(
-                    widget=forms.Textarea(attrs={"rows": 2}), **kwargs_field
+                    widget=forms.Textarea(attrs={"rows": 2, "class": "form-control form-control-sm"}),
+                    **kwargs_field,
                 )
             else:
-                self.fields[field_name] = forms.CharField(**kwargs_field)
+                self.fields[field_name] = forms.CharField(
+                    widget=forms.TextInput(attrs={"class": "form-control form-control-sm"}),
+                    **kwargs_field,
+                )
             self.fields[field_name].grupo = grupo
 
     def save(self):

@@ -105,7 +105,7 @@ revogação de consentimento, salvo determinação legal em contrário.
 - **Autorização:** single-tenant — não há papéis adicionais; qualquer usuário
   autenticado tem acesso total (coerente com uso por um único profissional).
 - **Sessões:** cookies de sessão padrão do Django; expiração por `SESSION_COOKIE_AGE`.
-- **Admin Django** (`/admin/`): protegido pelo mesmo login + permissão `is_staff`.
+- **Admin Django** (`/admin/`): **removido do menu do sistema**; rota mantida apenas para manutenção técnica eventual de superusuário (`is_staff`), protegida pelo mesmo login e 2FA (quando ativo).
 
 ### 7.2 Proteção de dados em repouso e trânsito
 

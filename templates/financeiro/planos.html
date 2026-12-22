@@ -1,102 +1,157 @@
-{% extends "base.html"}
+{% extends "base.html" %}
+{% block title %}Planos de sessões — AcupunctureOS{% endblock %}
 {% block content %}
-{% include "financeiro/_tabs.html" %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h4 class="mb-0">Planos de sessões</h4>
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <div>
+    <h4 class="mb-0">📦 Planos de sessões</h4>
+    <small class="text-muted">Modelos comerciais de pacote usados para pré-preencher a ficha do paciente.</small>
+  </div>
 </div>
 
-<div class="alert alert-info py-2 small">
-  Modelos de pacote que aparecem na ficha do paciente (botão <strong>+ Pacote</strong>) para
-  pré-preencher sessões e valor. <strong>Convênio/plano de saúde</strong> serve para registrar
-  pacotes de reembolso — lembre que o atendimento por convênio exige profissional credenciado
-  e aprovado no convênio.
+{% include "financeiro/_tabs.html" %}
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3">
+    <div class="card p-3 h-100">
+      <div class="text-muted small">Planos ativos</div>
+      <div class="fs-4 fw-bold">{{ qtd_ativos }}</div>
+      <div class="small text-muted">{{ qtd_part }} particular(es) · {{ qtd_conv }} convênio(s)</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card p-3 h-100">
+      <div class="text-muted small">Menor valor / sessão</div>
+      <div class="fs-4 fw-bold text-success">{% if menor_sessao %}R$ {{ menor_sessao|floatformat:2 }}{% else %}—{% endif %}</div>
+      <div class="small text-muted">nos planos particulares ativos</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card p-3 h-100">
+      <div class="text-muted small">Soma particular (ativos)</div>
+      <div class="fs-4 fw-bold text-primary">R$ {{ total_particular|floatformat:2 }}</div>
+      <div class="small text-muted">referência p/ comparar com custos</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card p-3 h-100 bg-info-subtle">
+      <div class="small text-body-secondary">
+        Use o botão <strong>+ Pacote</strong> na ficha do paciente para vender um plano. Para <strong>convênio</strong>, lembre de manter o credenciamento ativo.
+      </div>
+    </div>
+  </div>
 </div>
 
 <div class="row g-3">
   <div class="col-lg-4">
     <div class="card p-3">
-      <h6>Novo plano</h6>
+      <h6 class="mb-3">+ Novo plano</h6>
       <form method="post">
         {% csrf_token %}
         <input type="hidden" name="acao" value="salvar">
         <div class="mb-2">
-          <label class="form-label small mb-1">Nome</label>
+          <label class="form-label small fw-semibold mb-1">Nome *</label>
           {{ form.nome }}
         </div>
         <div class="row g-2 mb-2">
           <div class="col-6">
-            <label class="form-label small mb-1">Tipo</label>
+            <label class="form-label small fw-semibold mb-1">Tipo</label>
             {{ form.tipo }}
           </div>
           <div class="col-6">
-            <label class="form-label small mb-1">Nº de sessões</label>
+            <label class="form-label small fw-semibold mb-1">Nº de sessões *</label>
             {{ form.total_sessoes }}
           </div>
         </div>
         <div class="row g-2 mb-2">
           <div class="col-6">
-            <label class="form-label small mb-1">Valor (R$)</label>
+            <label class="form-label small fw-semibold mb-1">Valor total (R$)</label>
             {{ form.valor }}
           </div>
           <div class="col-6">
-            <label class="form-label small mb-1">Ordem</label>
+            <label class="form-label small fw-semibold mb-1">Ordem</label>
             {{ form.ordem }}
           </div>
         </div>
         <div class="mb-2">
-          <label class="form-label small mb-1">Observação</label>
+          <label class="form-label small fw-semibold mb-1">Observação</label>
           {{ form.observacao }}
         </div>
-        <div class="form-check mb-2">
-          {{ form.ativo }} <label class="form-check-label small">Ativo (aparece na ficha)</label>
+        <div class="form-check form-switch mb-3">
+          {{ form.ativo }} <label class="form-check-label small" for="{{ form.ativo.id_for_label }}">Ativo (aparece na ficha)</label>
         </div>
-        <button class="btn btn-sm btn-primary">Adicionar plano</button>
+        <button class="btn btn-sm btn-primary w-100">+ Adicionar plano</button>
       </form>
     </div>
   </div>
+
   <div class="col-lg-8">
     <div class="card">
-      <table class="table mb-0 align-middle">
-        <thead><tr><th>Plano</th><th>Tipo</th><th class="text-center">Sessões</th><th class="text-end">Valor</th><th>Obs.</th><th class="text-center">Ativo</th><th></th></tr></thead>
-        <tbody>
-          {% for p in planos %}
-          <tr class="{% if not p.ativo %}text-muted{% endif %}">
-            <td class="fw-semibold">{{ p.nome }}</td>
-            <td>
-              {% if p.tipo == 'convenio' %}<span class="badge bg-info text-dark">convênio</span>
-              {% else %}<span class="badge bg-primary">particular</span>{% endif %}
-            </td>
-            <td class="text-center">{{ p.total_sessoes }}x</td>
-            <td class="text-end">{% if p.valor %}R$ {{ p.valor|floatformat:2 }}{% else %}—{% endif %}</td>
-            <td class="small text-muted">{{ p.observacao }}</td>
-            <td class="text-center">{% if p.ativo %}✓{% else %}—{% endif %}</td>
-            <td class="text-end text-nowrap">
-              <button type="button" class="btn btn-sm btn-outline-secondary btn-edit-plano"
-                      data-bs-toggle="modal" data-bs-target="#modalPlano"
-                      data-pk="{{ p.pk }}" data-nome="{{ p.nome }}" data-tipo="{{ p.tipo }}"
-                      data-sessoes="{{ p.total_sessoes }}" data-valor="{{ p.valor|default:'' }}"
-                      data-obs="{{ p.observacao }}" data-ordem="{{ p.ordem }}" data-ativo="{{ p.ativo|yesno:'1,0' }}"
-                      title="Editar">✎</button>
-              <form method="post" class="d-inline" onsubmit="return confirm('Remover este plano? Pacotes já criados não são afetados.')">
-                {% csrf_token %}<input type="hidden" name="acao" value="excluir">
-                <input type="hidden" name="pk" value="{{ p.pk }}">
-                <button class="btn btn-sm btn-outline-danger">×</button>
-              </form>
-            </td>
-          </tr>
-          {% empty %}
-          <tr><td colspan="7" class="text-muted text-center py-4">Nenhum plano cadastrado — crie os modelos (4x, 10x…) ao lado.</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
+      <div class="card-header bg-white py-2 fw-semibold small d-flex justify-content-between align-items-center">
+        <span>Modelos cadastrados ({{ planos|length }})</span>
+        <span class="text-muted fw-normal">Clique em ✎ para definir valores</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+          <thead class="table-light">
+            <tr>
+              <th>Plano</th>
+              <th>Tipo</th>
+              <th class="text-center">Sessões</th>
+              <th class="text-end">Valor total</th>
+              <th class="text-end">Valor / sessão</th>
+              <th class="text-center">Status</th>
+              <th class="text-end">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in planos %}
+            <tr class="{% if not p.ativo %}text-muted{% endif %}">
+              <td>
+                <div class="fw-semibold">{{ p.nome }}</div>
+                {% if p.observacao %}<div class="small text-muted">{{ p.observacao }}</div>{% endif %}
+              </td>
+              <td>
+                {% if p.tipo == 'convenio' %}<span class="badge bg-info text-dark">convênio</span>
+                {% else %}<span class="badge bg-primary">particular</span>{% endif %}
+              </td>
+              <td class="text-center"><span class="badge bg-light text-dark border">{{ p.total_sessoes }}x</span></td>
+              <td class="text-end text-nowrap">
+                {% if p.valor %}<strong>R$ {{ p.valor|floatformat:2 }}</strong>{% else %}<span class="text-muted small">não definido</span>{% endif %}
+              </td>
+              <td class="text-end text-nowrap small">
+                {% if p.valor_sessao %}<span class="text-success fw-semibold">R$ {{ p.valor_sessao|floatformat:2 }}</span>{% else %}<span class="text-muted">—</span>{% endif %}
+              </td>
+              <td class="text-center">
+                {% if p.ativo %}<span class="badge bg-success-subtle text-success border border-success-subtle">ativo</span>
+                {% else %}<span class="badge bg-secondary-subtle text-secondary border">inativo</span>{% endif %}
+              </td>
+              <td class="text-end text-nowrap">
+                <button type="button" class="btn btn-sm btn-outline-secondary btn-edit-plano"
+                        data-bs-toggle="modal" data-bs-target="#modalPlano"
+                        data-pk="{{ p.pk }}" data-nome="{{ p.nome }}" data-tipo="{{ p.tipo }}"
+                        data-sessoes="{{ p.total_sessoes }}" data-valor="{{ p.valor|default:'' }}"
+                        data-obs="{{ p.observacao }}" data-ordem="{{ p.ordem }}" data-ativo="{{ p.ativo|yesno:'1,0' }}"
+                        title="Editar">✎</button>
+                <form method="post" class="d-inline" onsubmit="return confirm('Remover este plano? Pacotes já criados não são afetados.')">
+                  {% csrf_token %}<input type="hidden" name="acao" value="excluir">
+                  <input type="hidden" name="pk" value="{{ p.pk }}">
+                  <button class="btn btn-sm btn-outline-danger" title="Excluir">×</button>
+                </form>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7" class="text-muted text-center py-4">Nenhum plano cadastrado — crie os modelos (4x, 10x…) ao lado.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     </div>
-    <p class="text-muted small mt-2 mb-0">Total particular (planos ativos): <strong>R$ {{ total_particular|floatformat:2 }}</strong> — referência para comparar com custos.</p>
   </div>
 </div>
 
 {# ===== Modal: editar plano ===== #}
 <div class="modal fade" id="modalPlano" tabindex="-1">
-  <div class="modal-dialog modal-sm modal-dialog-centered">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:420px">
     <div class="modal-content">
       <form method="post">
         {% csrf_token %}
@@ -107,25 +162,25 @@
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
-          <div class="mb-2"><label class="form-label small">Nome</label><input type="text" name="nome" id="ep_nome" class="form-control form-control-sm" required></div>
+          <div class="mb-2"><label class="form-label small fw-semibold">Nome</label><input type="text" name="nome" id="ep_nome" class="form-control form-control-sm" required></div>
           <div class="row g-2 mb-2">
-            <div class="col-6"><label class="form-label small">Tipo</label>
+            <div class="col-6"><label class="form-label small fw-semibold">Tipo</label>
               <select name="tipo" id="ep_tipo" class="form-select form-select-sm">
                 <option value="particular">Particular</option>
                 <option value="convenio">Convênio</option>
               </select></div>
-            <div class="col-6"><label class="form-label small">Sessões</label><input type="number" name="total_sessoes" id="ep_sessoes" class="form-control form-control-sm" min="1" max="200" required></div>
+            <div class="col-6"><label class="form-label small fw-semibold">Sessões</label><input type="number" name="total_sessoes" id="ep_sessoes" class="form-control form-control-sm" min="1" max="200" required></div>
           </div>
           <div class="row g-2 mb-2">
-            <div class="col-6"><label class="form-label small">Valor (R$)</label><input type="text" name="valor" id="ep_valor" class="form-control form-control-sm" placeholder="0,00" inputmode="decimal"></div>
-            <div class="col-6"><label class="form-label small">Ordem</label><input type="number" name="ordem" id="ep_ordem" class="form-control form-control-sm" min="0"></div>
+            <div class="col-6"><label class="form-label small fw-semibold">Valor total (R$)</label><input type="text" name="valor" id="ep_valor" class="form-control form-control-sm" placeholder="0,00" inputmode="decimal"></div>
+            <div class="col-6"><label class="form-label small fw-semibold">Ordem</label><input type="number" name="ordem" id="ep_ordem" class="form-control form-control-sm" min="0"></div>
           </div>
-          <div class="mb-2"><label class="form-label small">Observação</label><input type="text" name="observacao" id="ep_obs" class="form-control form-control-sm"></div>
-          <div class="form-check"><input type="checkbox" name="ativo" id="ep_ativo" class="form-check-input" value="1"><label class="form-check-label small" for="ep_ativo">Ativo</label></div>
+          <div class="mb-2"><label class="form-label small fw-semibold">Observação</label><input type="text" name="observacao" id="ep_obs" class="form-control form-control-sm"></div>
+          <div class="form-check form-switch"><input type="checkbox" name="ativo" id="ep_ativo" class="form-check-input" value="1"><label class="form-check-label small" for="ep_ativo">Ativo (aparece na ficha)</label></div>
         </div>
         <div class="modal-footer py-2">
           <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
-          <button class="btn btn-sm btn-primary">Salvar</button>
+          <button class="btn btn-sm btn-primary">Salvar alterações</button>
         </div>
       </form>
     </div>

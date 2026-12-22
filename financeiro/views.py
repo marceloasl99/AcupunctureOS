@@ -364,6 +364,12 @@ def cobranca_link(request, pk):
 
 
 class PlanoForm(forms.ModelForm):
+    valor = forms.CharField(
+        label="valor (R$)",
+        required=False,
+        widget=forms.TextInput(attrs={"class": "form-control form-control-sm", "placeholder": "0,00", "inputmode": "decimal"}),
+    )
+
     class Meta:
         model = Plano
         fields = ["nome", "tipo", "total_sessoes", "valor", "observacao", "ordem", "ativo"]
@@ -371,14 +377,13 @@ class PlanoForm(forms.ModelForm):
             "nome": forms.TextInput(attrs={"placeholder": "Ex.: Pacote 10 sessões", "class": "form-control form-control-sm"}),
             "tipo": forms.Select(attrs={"class": "form-select form-select-sm"}),
             "total_sessoes": forms.NumberInput(attrs={"class": "form-control form-control-sm", "min": 1, "max": 200}),
-            "valor": forms.TextInput(attrs={"class": "form-control form-control-sm", "placeholder": "0,00", "inputmode": "decimal"}),
-            "observacao": forms.TextInput(attrs={"class": "form-control form-control-sm"}),
+            "observacao": forms.TextInput(attrs={"class": "form-control form-control-sm", "placeholder": "Ex.: validade 90 dias"}),
             "ordem": forms.NumberInput(attrs={"class": "form-control form-control-sm", "min": 0}),
             "ativo": forms.CheckboxInput(attrs={"class": "form-check-input"}),
         }
 
     def clean_valor(self):
-        raw = (self.cleaned_data.get("valor") or "").strip()
+        raw = str(self.cleaned_data.get("valor") or "").strip()
         if not raw:
             return None
         if "," in raw:
@@ -413,14 +418,29 @@ def planos(request):
         return redirect("financeiro_planos")
 
     itens = list(Plano.objects.all())
+    for p in itens:
+        p.valor_sessao = (
+            (p.valor / p.total_sessoes).quantize(Decimal("0.01"))
+            if p.valor and p.total_sessoes
+            else None
+        )
+    ativos = [p for p in itens if p.ativo]
+    qtd_part = sum(1 for p in ativos if p.tipo == "particular")
+    qtd_conv = sum(1 for p in ativos if p.tipo == "convenio")
+    valores_sessao = [p.valor_sessao for p in ativos if p.tipo == "particular" and p.valor_sessao]
+    menor_sessao = min(valores_sessao) if valores_sessao else None
     return render(
         request,
         "financeiro/planos.html",
         {
             "planos": itens,
             "form": PlanoForm(),
+            "qtd_ativos": len(ativos),
+            "qtd_part": qtd_part,
+            "qtd_conv": qtd_conv,
+            "menor_sessao": menor_sessao,
             "total_particular": sum(
-                (p.valor for p in itens if p.ativo and p.tipo == "particular" and p.valor),
+                (p.valor for p in ativos if p.tipo == "particular" and p.valor),
                 Decimal("0"),
             ),
         },

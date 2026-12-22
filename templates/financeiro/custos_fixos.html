@@ -1,94 +1,152 @@
-{% extends "base.html"}
+{% extends "base.html" %}
+{% block title %}Custos fixos — AcupunctureOS{% endblock %}
 {% block content %}
-{% include "financeiro/_tabs.html" %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h4 class="mb-0">Custos fixos do consultório</h4>
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <div>
+    <h4 class="mb-0">🏠 Custos fixos do consultório</h4>
+    <small class="text-muted">Base do rateio mensal por sessão e do custo adicional por atendimento a domicílio.</small>
+  </div>
+  <a href="{% url 'custos' %}" class="btn btn-sm btn-outline-secondary">🧮 Ver painel de custos</a>
 </div>
 
+{% include "financeiro/_tabs.html" %}
+
 <div class="row g-3 mb-3">
-  <div class="col-6 col-md-3"><div class="card p-3"><div class="text-muted small">Fixos mensais (rateados por sessão)</div><div class="fs-4">R$ {{ total_mensal|floatformat:2 }}<span class="fs-6 text-muted">/mês</span></div></div></div>
-  <div class="col-6 col-md-3"><div class="card p-3"><div class="text-muted small">Por atendimento a domicílio</div><div class="fs-4">R$ {{ total_domicilio|floatformat:2 }}</div></div></div>
-  <div class="col-6 col-md-3"><div class="card p-3"><div class="text-muted small">Custos pontuais</div><div class="fs-4">R$ {{ total_pontual|floatformat:2 }}</div></div></div>
-  <div class="col-md-3"><div class="card p-3 d-flex align-items-center h-100">
-    <div class="small text-muted">Mensais entram no rateio de <strong>custo por sessão</strong>; domicílio soma em cada atendimento em casa; pontual é só registro.</div>
-  </div></div>
+  <div class="col-6 col-md-3">
+    <div class="card p-3 h-100">
+      <div class="text-muted small">Fixos mensais (rateados)</div>
+      <div class="fs-4 fw-bold text-primary">R$ {{ total_mensal|floatformat:2 }}<span class="fs-6 text-muted fw-normal">/mês</span></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card p-3 h-100">
+      <div class="text-muted small">Por atendimento a domicílio</div>
+      <div class="fs-4 fw-bold text-info">R$ {{ total_domicilio|floatformat:2 }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card p-3 h-100">
+      <div class="text-muted small">Custos pontuais</div>
+      <div class="fs-4 fw-bold text-secondary">R$ {{ total_pontual|floatformat:2 }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card p-3 h-100 bg-light">
+      <div class="small text-muted">
+        <strong>Mensais</strong> entram no rateio por sessão · <strong>domicílio</strong> soma em atendimentos em casa · <strong>pontual</strong> é apenas registro.
+      </div>
+    </div>
+  </div>
 </div>
 
 <div class="row g-3">
   <div class="col-lg-5">
     <div class="card p-3">
-      <h6>Novo custo</h6>
+      <h6 class="mb-3">+ Novo custo</h6>
       <form method="post">
         {% csrf_token %}
         <input type="hidden" name="acao" value="salvar_custo">
         <div class="mb-2">
-          <label class="form-label small mb-1">Nome do custo</label>
+          <label class="form-label small fw-semibold mb-1">Nome do custo *</label>
           {{ form.nome }}
           <datalist id="dl-custos">
             {% for nome, cat in sugestoes %}<option value="{{ nome }}"></option>{% endfor %}
           </datalist>
         </div>
         <div class="row g-2 mb-2">
-          <div class="col-7">
-            <label class="form-label small mb-1">Categoria</label>
+          <div class="col-6">
+            <label class="form-label small fw-semibold mb-1">Categoria</label>
             {{ form.categoria }}
           </div>
-          <div class="col-5">
-            <label class="form-label small mb-1">Tipo</label>
+          <div class="col-6">
+            <label class="form-label small fw-semibold mb-1">Tipo</label>
             {{ form.tipo }}
           </div>
         </div>
         <div class="row g-2 mb-2">
-          <div class="col-6">
-            <label class="form-label small mb-1">Valor (R$)</label>
+          <div class="col-5">
+            <label class="form-label small fw-semibold mb-1">Valor (R$) *</label>
             {{ form.valor }}
           </div>
-          <div class="col-6">
-            <label class="form-label small mb-1">Observação</label>
+          <div class="col-7">
+            <label class="form-label small fw-semibold mb-1">Observação</label>
             {{ form.observacao }}
           </div>
         </div>
-        <div class="form-check mb-2">
-          {{ form.ativo }} <label class="form-check-label small">Ativo</label>
+        <div class="form-check form-switch mb-3">
+          {{ form.ativo }} <label class="form-check-label small" for="{{ form.ativo.id_for_label }}">Ativo (entra no cálculo)</label>
         </div>
-        <button class="btn btn-sm btn-primary">Adicionar custo</button>
+        <button class="btn btn-sm btn-primary w-100">+ Adicionar custo</button>
       </form>
-      <p class="text-muted small mt-2 mb-0">💡 Sugestões: aluguel, condomínio, energia, água, internet, transporte, software, <strong>VPS/sistema</strong>, <strong>suporte</strong>, pessoal.</p>
+
+      <hr class="my-3">
+      <div class="small fw-semibold text-muted mb-2">💡 Sugestões rápidas (clique para preencher):</div>
+      <div class="d-flex flex-wrap gap-1">
+        {% for nome, cat in sugestoes %}
+        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 btn-sug-custo" style="font-size:.75rem"
+                data-nome="{{ nome }}" data-cat="{{ cat }}">{{ nome }}</button>
+        {% endfor %}
+      </div>
     </div>
   </div>
+
   <div class="col-lg-7">
     <div class="card">
-      <table class="table mb-0">
-        <thead><tr><th>Custo</th><th>Tipo</th><th>Observação</th><th class="text-end">Valor</th><th></th></tr></thead>
-        <tbody>
-          {% for cat, label, itens in grupos_lista %}
-          <tr class="table-light"><td colspan="5" class="fw-bold small text-uppercase" style="font-size:.7rem;letter-spacing:.04em">{{ label }}</td></tr>
-          {% for c in itens %}
-          <tr class="{% if not c.ativo %}text-muted{% endif %}">
-            <td>{{ c.nome }}</td>
-            <td class="small">
-              {% if c.tipo == 'mensal' %}<span class="badge bg-primary">mensal</span>
-              {% elif c.tipo == 'domicilio' %}<span class="badge bg-info text-dark">por domicílio</span>
-              {% else %}<span class="badge bg-secondary">pontual</span>{% endif %}
-            </td>
-            <td class="small text-muted">{{ c.observacao }}</td>
-            <td class="text-end">R$ {{ c.valor|floatformat:2 }}</td>
-            <td class="text-end">
-              <form method="post" class="d-inline" onsubmit="return confirm('Remover este custo?')">
-                {% csrf_token %}<input type="hidden" name="acao" value="excluir_custo">
-                <input type="hidden" name="pk" value="{{ c.pk }}">
-                <button class="btn btn-sm btn-outline-danger">×</button>
-              </form>
-            </td>
-          </tr>
-          {% endfor %}
-          {% endfor %}
-          {% if not fixos %}
-          <tr><td colspan="5" class="text-muted text-center py-4">Nenhum custo fixo cadastrado.</td></tr>
-          {% endif %}
-        </tbody>
-      </table>
+      <div class="card-header bg-white py-2 fw-semibold small d-flex justify-content-between align-items-center">
+        <span>Custos cadastrados ({{ fixos|length }})</span>
+        <span class="text-muted fw-normal">Agrupados por categoria</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+          <thead class="table-light">
+            <tr><th>Custo</th><th>Tipo</th><th>Observação</th><th class="text-end">Valor</th><th class="text-end">Ações</th></tr>
+          </thead>
+          <tbody>
+            {% for cat, label, itens in grupos_lista %}
+            <tr class="table-light">
+              <td colspan="5" class="fw-bold text-uppercase text-muted py-1" style="font-size:.7rem;letter-spacing:.04em">{{ label }}</td>
+            </tr>
+            {% for c in itens %}
+            <tr class="{% if not c.ativo %}text-muted{% endif %}">
+              <td class="fw-semibold">{{ c.nome }}</td>
+              <td class="small">
+                {% if c.tipo == 'mensal' %}<span class="badge bg-primary">mensal</span>
+                {% elif c.tipo == 'domicilio' %}<span class="badge bg-info text-dark">por domicílio</span>
+                {% else %}<span class="badge bg-secondary">pontual</span>{% endif %}
+              </td>
+              <td class="small text-muted">{{ c.observacao|default:"—" }}</td>
+              <td class="text-end text-nowrap fw-semibold">R$ {{ c.valor|floatformat:2 }}</td>
+              <td class="text-end">
+                <form method="post" class="d-inline" onsubmit="return confirm('Remover este custo?')">
+                  {% csrf_token %}<input type="hidden" name="acao" value="excluir_custo">
+                  <input type="hidden" name="pk" value="{{ c.pk }}">
+                  <button class="btn btn-sm btn-outline-danger" title="Excluir">×</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+            {% endfor %}
+            {% if not fixos %}
+            <tr><td colspan="5" class="text-muted text-center py-4">Nenhum custo fixo cadastrado ainda — clique em uma sugestão ao lado para começar rápido.</td></tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll('.btn-sug-custo').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var nome = document.getElementById('id_custo_nome');
+    var cat = document.getElementById('id_custo_cat');
+    if (nome) nome.value = btn.dataset.nome;
+    if (cat) cat.value = btn.dataset.cat;
+    if (nome) nome.focus();
+  });
+});
+</script>
 {% endblock %}

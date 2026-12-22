@@ -109,7 +109,6 @@
         <li><a class="nav-link{% if url_name == 'seguranca_2fa' %} active{% endif %}" href="{% url 'seguranca_2fa' %}">🔐 Segurança / 2FA</a></li>
         <li><a class="nav-link{% if url_name == 'ajuda' %} active{% endif %}" href="{% url 'ajuda' %}">❓ Ajuda</a></li>
         <li><hr class="border-secondary"></li>
-        <li><a class="nav-link" href="/admin/">🛠️ Admin Django</a></li>
         <li>
           <form method="post" action="{% url 'logout' %}" class="m-0">
             {% csrf_token %}

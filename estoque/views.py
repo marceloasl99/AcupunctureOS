@@ -120,11 +120,12 @@ class CustoFixoForm(forms.ModelForm):
         model = CustoFixo
         fields = ["nome", "categoria", "tipo", "valor", "observacao", "ativo"]
         widgets = {
-            "nome": forms.TextInput(attrs={"list": "dl-custos", "placeholder": "Ex.: Aluguel sala 2"}),
-            "categoria": forms.Select(attrs={"class": "form-select form-select-sm"}),
+            "nome": forms.TextInput(attrs={"list": "dl-custos", "placeholder": "Ex.: Aluguel sala 2", "class": "form-control form-control-sm", "id": "id_custo_nome"}),
+            "categoria": forms.Select(attrs={"class": "form-select form-select-sm", "id": "id_custo_cat"}),
             "tipo": forms.Select(attrs={"class": "form-select form-select-sm"}),
             "valor": forms.TextInput(attrs={"inputmode": "decimal", "placeholder": "0,00", "class": "form-control form-control-sm"}),
-            "observacao": forms.TextInput(attrs={"class": "form-control form-control-sm"}),
+            "observacao": forms.TextInput(attrs={"class": "form-control form-control-sm", "placeholder": "Opcional"}),
+            "ativo": forms.CheckboxInput(attrs={"class": "form-check-input"}),
         }
 
     def clean_valor(self):
