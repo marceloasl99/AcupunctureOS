@@ -31,6 +31,38 @@
     .proc-badge.on { display: flex; }
     .proc-dot { width: 8px; height: 8px; border-radius: 50%; background: #818cf8; animation: pulse 1.2s infinite; }
     @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
+
+    /* ===== Mobile ===== */
+    .mob-nav { display: none; }
+    @media (max-width: 767.98px) {
+      body { padding-bottom: 60px; }
+      main.col-md-10 { padding: 12px !important; }
+      h4 { font-size: 1.15rem; }
+      h5 { font-size: 1rem; }
+      h6 { font-size: .9rem; }
+      .card { margin-bottom: .75rem !important; }
+      .card.p-3, .card.p-4 { padding: .75rem !important; }
+      .btn { font-size: .85rem; }
+      .table { font-size: .8rem; }
+      .d-flex.gap-2, .d-flex.gap-3 { flex-wrap: wrap; }
+      .mob-nav {
+        display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 1030;
+        background: #1f2937; border-top: 1px solid #374151;
+        padding: 4px 0 calc(4px + env(safe-area-inset-bottom));
+      }
+      .mob-nav a {
+        flex: 1; display: flex; flex-direction: column; align-items: center;
+        color: #cbd5e1; text-decoration: none; font-size: .62rem; gap: 1px;
+        padding: 4px 0;
+      }
+      .mob-nav a .ic { font-size: 1.15rem; line-height: 1.2; }
+      .mob-nav a.active { color: #fff; }
+      .mob-nav a.active .ic { filter: brightness(1.3); }
+      .modal-dialog { margin: .5rem; }
+      .modal-body { padding: .75rem; }
+      .aj-tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+      .aj-tabs .nav-link { white-space: nowrap; font-size: .82rem; }
+    }
   </style>
 </head>
 <body>
@@ -134,7 +166,29 @@
     </main>
   </div>
 </div>
+
+{# Navegação inferior mobile #}
+<nav class="mob-nav">
+  <a href="{% url 'dashboard' %}" {% if request.resolver_match.url_name == 'dashboard' %}class="active"{% endif %}><span class="ic">📊</span>Início</a>
+  <a href="{% url 'patient_list' %}" {% if 'patient' in request.resolver_match.url_name %}class="active"{% endif %}><span class="ic">👥</span>Pacientes</a>
+  <a href="{% url 'agenda' %}" {% if 'appointment' in request.resolver_match.url_name or request.resolver_match.url_name == 'agenda' %}class="active"{% endif %}><span class="ic">📅</span>Agenda</a>
+  <a href="{% url 'message_list' %}" {% if 'message' in request.resolver_match.url_name %}class="active"{% endif %}><span class="ic">💬</span>Msgs</a>
+  <a href="{% url 'financeiro_dashboard' %}" {% if 'financeiro' in request.resolver_match.app_name or 'transaction' in request.resolver_match.url_name %}class="active"{% endif %}><span class="ic">💰</span>Financ.</a>
+  <a href="{% url 'ajustes' %}" {% if request.resolver_match.url_name == 'ajustes' or request.resolver_match.url_name == 'ajuda' %}class="active"{% endif %}><span class="ic">⚙️</span>Ajustes</a>
+</nav>
 {% block extra_js %}{% endblock %}
+<script>
+// Tabelas sem .table-responsive ganham scroll horizontal no mobile
+(function () {
+  document.querySelectorAll('main table.table').forEach(function (t) {
+    if (t.closest('.table-responsive')) return;
+    var wrap = document.createElement('div');
+    wrap.className = 'table-responsive';
+    t.parentNode.insertBefore(wrap, t);
+    wrap.appendChild(t);
+  });
+})();
+</script>
 <script>
 (function () {
   var iaEl = document.getElementById('procIA');
