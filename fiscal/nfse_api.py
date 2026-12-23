@@ -50,7 +50,7 @@ def montar_dps_json(doc) -> dict:
         "infDPS": {
             "tpAmb": 2 if config_nfse_api()["ambiente"] != "producao" else 1,
             "dhEmi": timezone.now().isoformat(),
-            "verAplic": "AcuOS-1.33",
+            "verAplic": "AcuOS-1.4",
             "serie": doc.serie or "1",
             "nDPS": doc.numero,
             "prest": payload.get("prestador", {}),

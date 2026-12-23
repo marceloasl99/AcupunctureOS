@@ -27,7 +27,7 @@
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
   <div>
     <h4 class="mb-0">❓ Ajuda — Manual de uso</h4>
-    <small class="text-muted">Guia completo de cada tela e recurso do AcuOS v1.33.0.</small>
+    <small class="text-muted">Guia completo de cada tela e recurso do AcuOS v1.4.0.</small>
   </div>
 </div>
 
@@ -62,7 +62,7 @@
     <li><strong>📊 Dashboard</strong> — visão do dia: próximo atendimento, pendências, lembretes para amanhã e avisos.</li>
     <li><strong>👥 Pacientes</strong> — cadastro, alertas de segurança, anexos cifrados e ficha clínica completa.</li>
     <li><strong>📅 Agenda</strong> — marcação de consultas em 3 visões (dia, semana, mês), bloqueios e lista de espera.</li>
-    <li><strong>📚 Protocolos</strong> — biblioteca em 2 partes: seus protocolos customizados + 44 padrões clássicos da MTC.</li>
+    <li><strong>📚 Protocolos</strong> — biblioteca em 3 abas separadas: Sistêmica (Agulhas &amp; Moxa — 56), Auriculoterapia (10) e Meus Protocolos customizados.</li>
     <li><strong>📖 Base MTC</strong> — manual técnico interativo em 5 abas (mapas anatômicos, 132 pontos, 5 Elementos, teoria básica e auriculoterapia).</li>
     <li><strong>💬 Mensagens</strong> — rascunhos de WhatsApp prontos e inbox da API oficial.</li>
     <li><strong>💰 Financeiro</strong> — resumo, transações, custos fixos, insumos, planos e indicadores (BI).</li>
@@ -150,7 +150,7 @@
   <ul>
     <li><strong>🎙️ Áudio com 3 opções</strong> — <strong>1)</strong> gravar direto no navegador (compatível com Chrome, Safari, Firefox e Edge, com fallback PCM WAV 16 kHz e medidor de nível), <strong>2)</strong> enviar arquivo de áudio (<code>capture="microphone"</code> no celular) ou <strong>3)</strong> digitar/colar texto manualmente;</li>
     <li><strong>⏱️ Timer de retenção de agulhas</strong> (presets de 15/20/30 min + alerta sonoro) e <strong>chips clicáveis de Língua &amp; Pulso MTC</strong>;</li>
-    <li><strong>📚 Seletor de protocolos</strong> (seus customizados + todos os 44 clássicos da MTC), <strong>Repetir última sessão</strong>, comparador das 3 últimas sessões, evolução SOAP, <strong>EVA de dor (0–10)</strong> e decisão (seguiu o plano / ajustou / improvisou).</li>
+    <li><strong>📚 Seletor de protocolos separado por tipo</strong> (filtro rápido entre <em>Sistêmica/Agulhas</em>, <em>Com Moxa</em> e <em>Auriculoterapia</em> + busca instantânea antes de plotar no mapa SVG), <strong>Repetir última sessão</strong>, comparador das 3 últimas sessões, evolução SOAP, <strong>EVA de dor (0–10)</strong> e decisão (seguiu o plano / ajustou / improvisou).</li>
   </ul>
   <p>A sessão se encerra sozinha após 2h sem atividade (ping mantém viva enquanto a aba está aberta).</p>
 
@@ -196,43 +196,62 @@
 </div>
 
 <div class="ajuda-sec" id="protocolos">
-  <h5>📚 Biblioteca de Protocolos MTC</h5>
-  <p>Acesse pelo menu lateral <strong>📚 Protocolos</strong> (<code>/prontuario/protocolos/</code>). A tela é dividida em
-  <strong>2 partes</strong>:</p>
+  <h5>📚 Biblioteca de Protocolos MTC (66 padrões clássicos + customizados)</h5>
+  <p>Acesse pelo menu lateral <strong>📚 Protocolos</strong> (<code>/prontuario/protocolos/</code>). A tela é organizada em
+  <strong>3 abas separadas</strong> para nunca misturar auriculoterapia com acupuntura sistêmica (agulhas/moxa):</p>
   <ul>
-    <li><strong>⭐ Parte 1 — Meus Protocolos (Customizados):</strong> suas combinações favoritas de pontos, técnicas,
-      indicação e observações. Você pode criar, editar, ativar/desativar ou excluir livremente.</li>
-    <li><strong>📚 Parte 2 — Protocolos Clássicos da MTC (44 padrões):</strong> coleção pré-carregada com os principais
-      protocolos tradicionais organizados em <strong>9 categorias clínicas</strong> (Dor/Musculoesquelético, Emocional/Sono,
-      Digestivo, Respiratório, Ginecologia/Fertilidade, Neurologia/Cefaleias, Cardiovascular/Circulação,
-      Dermatologia/Alergias e Tonificação/Constitucional).</li>
+    <li><strong>📍 Aba 1 — Sistêmica — Agulhas &amp; Moxa (56 padrões):</strong> protocolos exclusivamente corporais em
+      <strong>9 categorias clínicas</strong>, com filtros rápidos por técnica (<strong>Só Agulhas: 32</strong>,
+      <strong>Com Moxa: 19</strong>, <strong>Só Moxabustão: 2</strong> e <strong>Com Ventosa: 8</strong>), chips de
+      categoria com contador, busca sem acentos, filtro <strong>✓ Seguros na gestação</strong> e alternância <strong>Grade / Lista compacta</strong>.</li>
+    <li><strong>👂 Aba 2 — Auriculoterapia (10 padrões):</strong> protocolos exclusivos do pavilhão auricular
+      (sementes, esferas ou agulhas semipermanentes), com atalho para o Atlas Auricular (34 pontos) e botão
+      <strong>🗺️ Mapa da Orelha</strong>.</li>
+    <li><strong>⭐ Aba 3 — Meus Protocolos (Customizados):</strong> suas combinações pessoais com filtro por modalidade
+      (Sistêmica, Com Moxa, Auriculoterapia ou Misto), seletor rápido de modalidade no modal de criação/edição e
+      botão 1-clique <strong>ativo/inativo</strong>.</li>
   </ul>
-  <p>Use a <strong>busca ao vivo</strong>, o filtro de categoria e o filtro <strong>🛡️ Seguros p/ gestação</strong>
-  para localizar rapidamente o padrão desejado. Com 1 clique em <strong>📋 Copiar p/ meus</strong> você clona qualquer
-  protocolo clássico para sua lista pessoal e personaliza os pontos.</p>
-  <div class="dica">💡 Dentro da <strong>tela de atendimento</strong>, tanto os seus protocolos customizados quanto todos os
-  44 protocolos clássicos ficam disponíveis no seletor — ao escolher um, os pontos já são plotados diretamente no mapa anatômico SVG.</div>
+  <h6>Categorias da Acupuntura Sistêmica (56 protocolos)</h6>
+  <ul>
+    <li><strong>Emocional, Shen &amp; Sono (8):</strong> ansiedade, síndrome do pânico/crise aguda, insônias (Coração–Baço e Coração–Rim), Quatro Portões (estresse), depressão, burnout e foco/memória.</li>
+    <li><strong>Dor &amp; Musculoesquelético (13):</strong> lombalgias (crônica e aguda), lombociatalgia, síndrome do piriforme, dorsalgia torácica, cervicalgia/torcicolo, ATM/bruxismo, ombro doloroso, epicondilite/túnel do carpo, joelho/gonartrose, entorse de tornozelo/Aquiles, fascite plantar/esporão e fibromialgia.</li>
+    <li><strong>Cefaleias &amp; Neurologia (7):</strong> enxaqueca temporal (Shaoyang), cefaleia frontal/sinusite, occipital/tensional, vértex, paralisia facial (Bell), neuralgia do trigêmeo e neuropatia periférica/formigamento.</li>
+    <li><strong>Respiratório &amp; Imunidade (5):</strong> resfriado inicial (Vento-Frio), rinite alérgica/sinusite, asma/tosse crônica, tosse com mucosidade e fortalecimento da imunidade (Wei Qi).</li>
+    <li><strong>Digestivo &amp; Metabólico (7):</strong> gastrite/refluxo, náusea/enjoo (seguro na gestação), digestão lenta, constipação, SII, umidade/retenção hídrica e <em>moxabustão p/ frio abdominal &amp; diarreia crônica</em>.</li>
+    <li><strong>Saúde da Mulher &amp; Ginecologia (7):</strong> TPM, dismenorreia, fertilidade/regulação do ciclo, climatério/fogachos, suporte seguro na gestação, preparo natural para parto (≥39 sem., exclusivo com liberação obstétrica) e fadiga pós-parto.</li>
+    <li><strong>Cardiovascular &amp; Vitalidade (4):</strong> hipertensão (suporte complementar), palpitações funcionais, tontura/vertigem e zumbido (tinnitus).</li>
+    <li><strong>Dermatologia &amp; Alergias (2):</strong> urticária/eczema/prurido e acne/umidade-calor cutânea.</li>
+    <li><strong>Urologia &amp; Energia Vital (3):</strong> cistite recorrente, fadiga crônica/baixa libido (def. Yang do Rim) e <em>moxabustão preventiva &amp; longevidade</em>.</li>
+  </ul>
+  <h6>Protocolos exclusivos de Auriculoterapia (10 protocolos)</h6>
+  <p>Ansiedade/Estresse/Insônia · Crise de Ansiedade &amp; Estresse Agudo · Lombalgia &amp; Ciatalgia · Cervicalgia &amp; Enxaqueca · ATM, Bruxismo &amp; Tensão Facial · Digestão &amp; Controle de Apetite · Compulsão &amp; Tabagismo (NADA) · TPM, Cólica &amp; Climatério · Rinite, Alergia &amp; Imunidade · Ombro, Joelho &amp; Dor Articular.</p>
+  <p>Cada ponto aparece como <strong>chip clicável</strong> abrindo a ficha na Base MTC, e o botão <strong>🗺️ Mapa</strong>
+  exibe o protocolo plotado no SVG (com anel vermelho tracejado em cautela gestacional).</p>
+  <div class="dica">💡 Na <strong>tela de atendimento</strong>, o seletor de protocolos também separa <em>Sistêmica (Agulhas)</em>,
+  <em>Com Moxa</em> e <em>Auriculoterapia</em>, com filtro por tipo + busca instantânea antes de plotar no mapa SVG.</div>
 </div>
 
 <div class="ajuda-sec" id="base-mtc">
   <h5>📖 Base de Conhecimento MTC</h5>
   <p>Documentação técnica integrada em português no menu lateral <strong>📖 Base MTC</strong> (<code>/prontuario/base-mtc/</code>),
-  também acessível direto pelo botão dentro do mapa de pontos no atendimento e pelo atalho <kbd>Ctrl+K</kbd>.
-  Possui <strong>5 abas interativas</strong>:</p>
+  com navegação bidirecional para a Biblioteca de Protocolos (deep-links <code>?ponto=</code>, <code>?aur=</code> e <code>?prot=</code>)
+  e <strong>5 abas interativas</strong>:</p>
   <ul>
-    <li><strong>🗺️ Mapas Anatômicos</strong> — 5 ângulos de consulta (<strong>Anterior</strong>, <strong>Posterior</strong>,
+    <li><strong>🗺️ Mapas Anatômicos</strong> — 5 ângulos (<strong>Anterior</strong>, <strong>Posterior</strong>,
       <strong>Lateral</strong>, <strong>Zoom Cabeça/Face</strong> e <strong>Zoom Mão &amp; Pé</strong>) com busca,
-      filtro por meridiano/elemento/segurança gestacional e ficha clínica detalhada ao clicar em qualquer ponto.</li>
-    <li><strong>📍 Lista de Pontos</strong> — catálogo pesquisável de <strong>132 pontos</strong> com meridiano, pinyin,
-      localização anatômica, funções, indicações, método de punção, cautelas e tabela de medidas proporcionais em <strong>Cun</strong>.</li>
-    <li><strong>☯️ 5 Elementos (Wu Xing)</strong> — diagrama clicável com ciclos <strong>Sheng</strong> (geração) e
-      <strong>Ke</strong> (controle), correspondências Zang-Fu, emoções, estações e tabela dos <strong>5 Pontos Shu Antigos</strong>.</li>
-    <li><strong>📚 Teoria Básica MTC</strong> — guias práticos sobre Yin/Yang, Substâncias Vitais (Qi, Xue, Jin Ye, Jing, Shen),
-      <strong>Relógio Orgânico 24h</strong>, 8 Princípios (Ba Gang), Diagnóstico de Língua e Pulso, 8 Vasos Maravilhosos,
-      8 Pontos Influentes e Segurança/Contraindicações.</li>
+      botão limpar, filtro por meridiano/elemento/gestação e ficha técnica com botão <strong>📋 Copiar</strong> e
+      lista de <strong>protocolos clássicos que usam o ponto</strong>.</li>
+    <li><strong>📍 Lista de Pontos</strong> — catálogo pesquisável de <strong>132 pontos</strong> (mais de <strong>115 fichas técnicas completas</strong>)
+      com <strong>expansão inline ao clicar na linha</strong>, filtro <em>Somente fichas completas</em> e tabela de medidas proporcionais em <strong>Cun</strong>.</li>
+    <li><strong>☯️ 5 Elementos (Wu Xing)</strong> — diagrama clicável com ciclos <strong>Sheng</strong> e <strong>Ke</strong>,
+      correspondências Zang-Fu, pontos-chave clicáveis direto para o mapa e tabela dos <strong>5 Pontos Shu Antigos</strong>.</li>
+    <li><strong>📚 Teoria Básica MTC</strong> — navegação por âncoras cobrindo Yin/Yang, Substâncias Vitais,
+      <strong>Relógio Orgânico 24h (destacando o meridiano ativo agora)</strong>, 8 Princípios (Ba Gang), Diagnóstico de Língua/Pulso,
+      <strong>tabela Mu Frontal, Shu Dorsal &amp; Yuan (12 Zang-Fu)</strong>, <strong>10 Combinações Clássicas de Ouro</strong>,
+      8 Vasos Maravilhosos, 8 Pontos Influentes e Segurança (todos com códigos clicáveis para o mapa).</li>
     <li><strong>👂 Auriculoterapia</strong> — mapa vetorial interativo da orelha com <strong>34 pontos clicáveis</strong>,
-      camada opcional de <strong>zonas anatômicas</strong> e <strong>6 protocolos rápidos</strong> que destacam os pontos na orelha
-      (Ansiedade/Insônia, Dor Lombar/Ciatalgia, Enxaqueca, Compulsão/Emagrecimento, Tabagismo e Alergia/Imunidade).</li>
+      <strong>busca instantânea</strong> por nome/zona/indicação, camada opcional de <strong>zonas anatômicas</strong> e
+      <strong>8 protocolos auriculares clássicos</strong> com botões <strong>👁 Destacar</strong> e <strong>📋 Copiar</strong>.</li>
   </ul>
 </div>
 
@@ -749,6 +768,14 @@
 
 <div class="ajuda-sec" id="novidades">
   <h5>✨ Novidades por versão</h5>
+
+  <h6>Novidades v1.4.0 — 66 Protocolos Separados (Sistêmica × Auriculoterapia), Base MTC Enriquecida &amp; Navegação Cruzada</h6>
+  <ul>
+    <li><strong>Separação pura entre técnicas (66 protocolos clássicos)</strong> — <strong>56 protocolos sistêmicos</strong> em 9 categorias clínicas (com filtros <em>Só Agulhas</em> 32, <em>Com Moxa</em> 19, <em>Só Moxabustão</em> 2 e <em>Com Ventosa</em> 8) + <strong>10 protocolos exclusivos de Auriculoterapia</strong> + aba <strong>Meus Protocolos</strong> com seletor de modalidade. Zero mistura de pontos auriculares em protocolos sistêmicos.</li>
+    <li><strong>Navegação avançada nos protocolos &amp; atendimento</strong> — 3 abas dedicadas, chips de categoria com contador, Grade / Lista compacta, chips clicáveis de pontos ligando direto à Base MTC, modal SVG (incluindo visualização só da orelha na aba Auriculoterapia) e filtro por tipo + busca instantânea no atendimento.</li>
+    <li><strong>Base de Conhecimento MTC expandida</strong> — <strong>127 / 132 fichas técnicas completas</strong>, deep-linking bidirecional (<code>?ponto=</code>, <code>?aur=</code>, <code>?prot=</code>), protocolos relacionados dentro da ficha do ponto, expansão inline na lista de pontos, <strong>Relógio Orgânico 24h com destaque do meridiano atual</strong>, tabelas <strong>Mu Frontal / Shu Dorsal / Yuan</strong> e <strong>10 Combinações Clássicas de Ouro</strong>, busca instantânea na Auriculoterapia e 8 protocolos auriculares rápidos com botão <em>Copiar</em>.</li>
+    <li><strong>Segurança gestacional refinada</strong> — detecção automática estendida para pontos auriculares (<code>Aur-Shenmen</code>, <code>Aur-Endócrino</code> e <code>Aur-Sacro</code>) e 12 novos pontos auriculares integrados ao atlas do atendimento.</li>
+  </ul>
 
   <h6>Novidades v1.33.0 — Rebrand AcuOS, Novo Logo, Mapa SVG Sincronizado, Base MTC &amp; 44 Protocolos Clássicos</h6>
   <ul>

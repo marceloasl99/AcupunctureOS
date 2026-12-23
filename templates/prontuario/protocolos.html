@@ -4,259 +4,902 @@
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
   <div>
     <h4 class="mb-0">📚 Biblioteca de protocolos MTC</h4>
-    <small class="text-muted">Duas seções: <strong>seus protocolos customizados</strong> e os <strong>{{ protocolos_classicos|length }} padrões clássicos da MTC</strong> — todos aplicáveis em 1 clique no atendimento (plotam direto no mapa SVG).</small>
+    <small class="text-muted">Separada entre <strong>Acupuntura Sistêmica (Agulhas &amp; Moxa — {{ protocolos_sistemicos|length }})</strong>, <strong>Auriculoterapia ({{ protocolos_auriculares|length }})</strong> e <strong>Meus Protocolos ({{ protocolos|length }})</strong>.</small>
   </div>
-  <div class="d-flex gap-2 flex-wrap">
-    <a href="#secCustom" class="btn btn-sm btn-outline-primary">⭐ Meus protocolos ({{ protocolos|length }})</a>
-    <a href="#secClassicos" class="btn btn-sm btn-outline-secondary">📚 Padrões MTC ({{ protocolos_classicos|length }})</a>
+  <div class="d-flex gap-2 flex-wrap flex-shrink-0">
+    <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#modalProtForm" id="btnAbrirNovoProt">+ Novo protocolo</button>
     <a href="{% url 'base_mtc' %}" class="btn btn-sm btn-outline-secondary">📖 Base MTC</a>
   </div>
 </div>
 
-{# ================= PARTE 1: MEUS PROTOCOLOS (CUSTOMIZADOS) ================= #}
-<section id="secCustom" class="mb-4">
-  <div class="d-flex align-items-center gap-2 mb-2">
-    <h5 class="mb-0">⭐ Parte 1 — Meus Protocolos (Customizados)</h5>
-    <span class="badge bg-primary">{{ protocolos|length }}</span>
-  </div>
-  <div class="row g-3">
-    <div class="col-lg-4">
-      <div class="card p-3 h-100">
-        <h6 class="mb-3">+ Novo protocolo customizado</h6>
-        <form method="post">
-          {% csrf_token %}
-          <input type="hidden" name="acao" value="salvar">
-          <div class="mb-2">
-            <label class="form-label small fw-semibold mb-1">Nome do protocolo *</label>
-            <input name="nome" class="form-control form-control-sm" placeholder="Ex.: Ansiedade / Insônia (meu padrão)" required>
+{# Navegação principal em 3 abas separadas #}
+<ul class="nav nav-tabs aj-tabs mb-3" id="tabsProtocolos" role="tablist">
+  <li class="nav-item" role="presentation">
+    <button class="nav-link{% if aba_ativa == 'sistemicos' %} active{% endif %}" data-bs-toggle="tab" data-bs-target="#tab-sistemicos" type="button">
+      📍 Sistêmica — Agulhas &amp; Moxa <span class="badge bg-secondary ms-1">{{ protocolos_sistemicos|length }}</span>
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link{% if aba_ativa == 'auriculo' %} active{% endif %}" data-bs-toggle="tab" data-bs-target="#tab-auriculo" type="button">
+      👂 Auriculoterapia <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle ms-1">{{ protocolos_auriculares|length }}</span>
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link{% if aba_ativa == 'meus' %} active{% endif %}" data-bs-toggle="tab" data-bs-target="#tab-meus" type="button">
+      ⭐ Meus Protocolos <span class="badge bg-primary ms-1">{{ protocolos|length }}</span>
+    </button>
+  </li>
+</ul>
+
+<div class="tab-content">
+  {# ================= ABA 1: SISTÊMICA — AGULHAS & MOXA ================= #}
+  <div class="tab-pane fade{% if aba_ativa == 'sistemicos' %} show active{% endif %}" id="tab-sistemicos">
+    <div class="card p-2 mb-2">
+      <div class="row g-2 align-items-center mb-2">
+        <div class="col-12 col-md-5">
+          <input type="search" id="protSistBusca" class="form-control form-control-sm" value="{% if aba_ativa == 'sistemicos' %}{{ q_inicial }}{% endif %}"
+                 placeholder="Buscar nome, padrão, queixa ou ponto (ex.: insônia, piriforme, E36, moxa)…">
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="form-check mb-0 small">
+            <input class="form-check-input" type="checkbox" id="protSistGestOk">
+            <label class="form-check-label text-success fw-semibold" for="protSistGestOk">✓ Seguros na gestação</label>
           </div>
-          <div class="mb-2">
-            <label class="form-label small fw-semibold mb-1">Indicação / queixa</label>
-            <input name="indicacao" class="form-control form-control-sm" placeholder="Ex.: Agitação mental, despertar noturno">
+        </div>
+        <div class="col-6 col-md-4 d-flex justify-content-end align-items-center gap-2 flex-wrap">
+          <span class="badge bg-body-secondary text-body-secondary" id="protSistCount">{{ protocolos_sistemicos|length }} / {{ protocolos_sistemicos|length }}</span>
+          <button type="button" class="btn btn-sm btn-outline-secondary py-0 d-none" id="protSistLimpar">🧹 Limpar</button>
+          <div class="btn-group btn-group-sm" role="group" aria-label="Modo de exibição">
+            <button type="button" class="btn btn-outline-secondary active py-0" id="btnViewGrid" title="Grade de cartões">⊞ Grade</button>
+            <button type="button" class="btn btn-outline-secondary py-0" id="btnViewList" title="Lista compacta">☰ Lista</button>
           </div>
-          <div class="mb-2">
-            <label class="form-label small fw-semibold mb-1">Pontos *</label>
-            <textarea name="pontos" class="form-control form-control-sm" rows="2" placeholder="VG20, EX-HN3, C7, CS6, BP6" required></textarea>
-          </div>
-          <div class="mb-2">
-            <label class="form-label small fw-semibold mb-1">Técnicas</label>
-            <input name="tecnicas" class="form-control form-control-sm" placeholder="Ex.: agulhamento suave, auriculoterapia">
-          </div>
-          <div class="mb-2">
-            <label class="form-label small fw-semibold mb-1">Observações</label>
-            <textarea name="observacoes" class="form-control form-control-sm" rows="2"></textarea>
-          </div>
-          <div class="form-check form-switch mb-3">
-            <input class="form-check-input" type="checkbox" name="ativo" value="1" id="protAtivo" checked>
-            <label class="form-check-label small" for="protAtivo">Ativo (aparece no atendimento)</label>
-          </div>
-          <button class="btn btn-primary btn-sm w-100">+ Salvar protocolo</button>
-        </form>
+        </div>
+      </div>
+
+      {# Filtros rápidos por técnica (Agulhas / Moxa / Ventosa) #}
+      <div class="d-flex flex-wrap gap-1 align-items-center pt-1 border-top">
+        <span class="small text-muted me-1">Técnica:</span>
+        <button type="button" class="prot-cat-chip prot-tec-chip active" data-tec="">Todas ({{ protocolos_sistemicos|length }})</button>
+        <button type="button" class="prot-cat-chip prot-tec-chip" data-tec="so_agulha">📍 Só Agulhas ({{ qtd_so_agulha }})</button>
+        <button type="button" class="prot-cat-chip prot-tec-chip" data-tec="moxa">🔥 Com Moxa ({{ qtd_moxa }})</button>
+        <button type="button" class="prot-cat-chip prot-tec-chip" data-tec="so_moxa">🔥 Só Moxabustão ({{ qtd_so_moxa }})</button>
+        <button type="button" class="prot-cat-chip prot-tec-chip" data-tec="ventosa">🫧 Com Ventosa ({{ qtd_ventosa }})</button>
       </div>
     </div>
 
-    <div class="col-lg-8">
-      <div class="card h-100">
-        <div class="card-header py-2 fw-semibold small d-flex justify-content-between align-items-center">
-          <span>Meus protocolos salvos ({{ protocolos|length }})</span>
-          <span class="text-muted fw-normal">Dica: copie qualquer padrão clássico abaixo para editar</span>
-        </div>
-        <div class="table-responsive">
-          <table class="table table-hover align-middle mb-0 small">
-            <thead class="table-light">
-              <tr><th>Protocolo</th><th>Pontos / Técnicas</th><th class="text-center">Status</th><th class="text-end">Ações</th></tr>
-            </thead>
-            <tbody>
-              {% for pr in protocolos %}
-              <tr class="{% if not pr.ativo %}text-muted{% endif %}">
-                <td>
-                  <div class="fw-semibold">{{ pr.nome }}</div>
-                  {% if pr.indicacao %}<div class="text-muted" style="font-size:.76rem">{{ pr.indicacao }}</div>{% endif %}
-                </td>
-                <td>
-                  <div><strong>{{ pr.pontos }}</strong></div>
-                  {% if pr.tecnicas %}<div class="text-muted">{{ pr.tecnicas }}</div>{% endif %}
-                  {% if pr.observacoes %}<div class="text-muted fst-italic">{{ pr.observacoes|truncatechars:90 }}</div>{% endif %}
-                </td>
-                <td class="text-center">
-                  {% if pr.ativo %}<span class="badge bg-success-subtle text-success border">ativo</span>
-                  {% else %}<span class="badge bg-secondary-subtle text-secondary border">inativo</span>{% endif %}
-                </td>
-                <td class="text-end text-nowrap">
-                  <button type="button" class="btn btn-sm btn-outline-secondary btn-edit-prot"
-                          data-bs-toggle="modal" data-bs-target="#modalEditProt"
-                          data-pk="{{ pr.pk }}" data-nome="{{ pr.nome }}" data-ind="{{ pr.indicacao }}"
-                          data-pontos="{{ pr.pontos }}" data-tec="{{ pr.tecnicas }}"
-                          data-obs="{{ pr.observacoes }}" data-ativo="{{ pr.ativo|yesno:'1,0' }}">✎</button>
-                  <form method="post" class="d-inline" onsubmit="return confirm('Remover protocolo {{ pr.nome }}?')">
-                    {% csrf_token %}<input type="hidden" name="acao" value="excluir">
-                    <input type="hidden" name="pk" value="{{ pr.pk }}">
-                    <button class="btn btn-sm btn-outline-danger">×</button>
-                  </form>
-                </td>
-              </tr>
-              {% empty %}
-              <tr>
-                <td colspan="4" class="text-muted text-center py-4">
-                  Nenhum protocolo customizado ainda.<br>
-                  <span style="font-size:.8rem">Crie um ao lado ou clique em <strong>📋 Copiar p/ meus</strong> em qualquer padrão clássico da Parte 2 abaixo.</span>
-                </td>
-              </tr>
+    {# Chips de categoria sistêmica com contador #}
+    <div class="prot-cat-chips mb-3" id="protCatChips">
+      <button type="button" class="prot-cat-chip active" data-cat="">Todas ({{ protocolos_sistemicos|length }})</button>
+      {% for c in categorias_sistemicas_resumo %}
+      <button type="button" class="prot-cat-chip" data-cat="{{ c.nome }}">{{ c.nome }} ({{ c.total }})</button>
+      {% endfor %}
+    </div>
+
+    {# Modo GRADE (Sistêmica) #}
+    <div class="row g-2" id="protSistGrid">
+      {% for p in protocolos_sistemicos %}
+      <div class="col-md-6 col-xl-4 prot-sist-item"
+           data-cat="{{ p.categoria }}"
+           data-gest="{{ p.cautela_gestacao|yesno:'1,0' }}"
+           data-moxa="{{ p.usa_moxa|yesno:'1,0' }}"
+           data-so-moxa="{{ p.somente_moxa|yesno:'1,0' }}"
+           data-ventosa="{{ p.usa_ventosa|yesno:'1,0' }}"
+           data-so-agulha="{% if p.usa_agulha and not p.usa_moxa and not p.usa_ventosa %}1{% else %}0{% endif %}"
+           data-search="{{ p.nome|lower }} {{ p.padrao_mtc|lower }} {{ p.categoria|lower }} {{ p.indicacao|lower }} {{ p.pontos|lower }} {{ p.tecnicas|lower }} {{ p.modalidade_label|lower }}">
+        <div class="card p-3 h-100 d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-1 flex-wrap">
+            <div class="d-flex flex-wrap gap-1">
+              <span class="badge bg-body-secondary text-body-secondary fw-normal" style="font-size:.67rem">{{ p.categoria }}</span>
+              {% if p.somente_moxa %}
+              <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle" style="font-size:.66rem">🔥 Moxabustão</span>
+              {% elif p.usa_moxa %}
+              <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle" style="font-size:.66rem">📍+🔥 Moxa</span>
+              {% elif p.usa_ventosa %}
+              <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle" style="font-size:.66rem">📍+🫧 Ventosa</span>
+              {% else %}
+              <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle" style="font-size:.66rem">📍 Agulhas</span>
+              {% endif %}
+            </div>
+            {% if p.cautela_gestacao %}
+            <span class="badge bg-danger-subtle text-danger border border-danger-subtle text-nowrap" style="font-size:.64rem">⚠ cautela gestação</span>
+            {% else %}
+            <span class="badge bg-success-subtle text-success border border-success-subtle text-nowrap" style="font-size:.64rem">✓ seguro gestação</span>
+            {% endif %}
+          </div>
+          <h6 class="mb-1">{{ p.nome }}</h6>
+          <div class="small text-primary mb-1" style="font-size:.76rem"><strong>Padrão:</strong> {{ p.padrao_mtc }}</div>
+          <div class="small text-muted mb-2" style="font-size:.78rem">{{ p.indicacao }}</div>
+          <div class="bg-body-tertiary rounded p-2 mb-2">
+            <div class="mb-1">
+              {% for ch in p.pontos_chips %}
+              <a href="{{ ch.link_base_mtc }}" class="prot-pt-chip{% if ch.cautela_gestacao %} is-gest{% endif %}"
+                 title="{% if ch.cautela_gestacao %}Cautela na gestação — {% endif %}Abrir {{ ch.texto }} na Base MTC">{{ ch.texto }}</a>
               {% endfor %}
-            </tbody>
-          </table>
+            </div>
+            <div class="text-muted small" style="font-size:.73rem"><strong>Técnicas:</strong> {{ p.tecnicas }}</div>
+          </div>
+          <div class="small text-muted fst-italic mb-2 flex-grow-1" style="font-size:.73rem">{{ p.observacoes }}</div>
+          <div class="d-flex gap-2 mt-auto pt-2 border-top">
+            <button type="button" class="btn btn-sm btn-outline-secondary flex-fill btn-ver-mapa-prot"
+                    data-nome="{{ p.nome }}" data-padrao="{{ p.padrao_mtc }}" data-pontos="{{ p.pontos }}"
+                    data-tec="{{ p.tecnicas }}" data-obs="{{ p.observacoes }}" data-classico-id="{{ p.id }}"
+                    data-gest="{{ p.cautela_gestacao|yesno:'1,0' }}">🗺️ Mapa</button>
+            <form method="post" class="flex-fill m-0">
+              {% csrf_token %}
+              <input type="hidden" name="acao" value="clonar_padrao">
+              <input type="hidden" name="classico_id" value="{{ p.id }}">
+              <button type="submit" class="btn btn-sm btn-outline-primary w-100">📋 Copiar p/ meus</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    {# Modo LISTA COMPACTA (Sistêmica) #}
+    <div class="card d-none" id="protSistTableWrap">
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0 small">
+          <thead class="table-light">
+            <tr>
+              <th>Protocolo / Padrão</th>
+              <th>Técnica</th>
+              <th>Pontos</th>
+              <th class="text-center">Gestação</th>
+              <th class="text-end text-nowrap">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in protocolos_sistemicos %}
+            <tr class="prot-sist-row"
+                data-cat="{{ p.categoria }}"
+                data-gest="{{ p.cautela_gestacao|yesno:'1,0' }}"
+                data-moxa="{{ p.usa_moxa|yesno:'1,0' }}"
+                data-so-moxa="{{ p.somente_moxa|yesno:'1,0' }}"
+                data-ventosa="{{ p.usa_ventosa|yesno:'1,0' }}"
+                data-so-agulha="{% if p.usa_agulha and not p.usa_moxa and not p.usa_ventosa %}1{% else %}0{% endif %}"
+                data-search="{{ p.nome|lower }} {{ p.padrao_mtc|lower }} {{ p.categoria|lower }} {{ p.indicacao|lower }} {{ p.pontos|lower }} {{ p.tecnicas|lower }} {{ p.modalidade_label|lower }}">
+              <td>
+                <div class="fw-semibold">{{ p.nome }}</div>
+                <div class="text-muted" style="font-size:.73rem">{{ p.categoria }} · {{ p.padrao_mtc }}</div>
+              </td>
+              <td class="text-nowrap">
+                {% if p.somente_moxa %}<span class="badge bg-warning-subtle text-warning-emphasis border">🔥 Moxa</span>
+                {% elif p.usa_moxa %}<span class="badge bg-warning-subtle text-warning-emphasis border">📍+🔥 Moxa</span>
+                {% elif p.usa_ventosa %}<span class="badge bg-info-subtle text-info-emphasis border">📍+🫧 Ventosa</span>
+                {% else %}<span class="badge bg-primary-subtle text-primary-emphasis border">📍 Agulhas</span>{% endif %}
+              </td>
+              <td>
+                {% for ch in p.pontos_chips %}
+                <a href="{{ ch.link_base_mtc }}" class="prot-pt-chip{% if ch.cautela_gestacao %} is-gest{% endif %}" style="font-size:.69rem;padding:1px 5px">{{ ch.texto }}</a>
+                {% endfor %}
+              </td>
+              <td class="text-center text-nowrap">
+                {% if p.cautela_gestacao %}<span class="badge bg-danger-subtle text-danger">⚠ cautela</span>
+                {% else %}<span class="badge bg-success-subtle text-success">✓ seguro</span>{% endif %}
+              </td>
+              <td class="text-end text-nowrap">
+                <button type="button" class="btn btn-sm btn-outline-secondary py-0 btn-ver-mapa-prot"
+                        data-nome="{{ p.nome }}" data-padrao="{{ p.padrao_mtc }}" data-pontos="{{ p.pontos }}"
+                        data-tec="{{ p.tecnicas }}" data-obs="{{ p.observacoes }}" data-classico-id="{{ p.id }}"
+                        data-gest="{{ p.cautela_gestacao|yesno:'1,0' }}">🗺️</button>
+                <form method="post" class="d-inline">
+                  {% csrf_token %}
+                  <input type="hidden" name="acao" value="clonar_padrao">
+                  <input type="hidden" name="classico_id" value="{{ p.id }}">
+                  <button type="submit" class="btn btn-sm btn-outline-primary py-0">📋 Copiar</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="protSistEmpty" class="alert alert-light border text-center text-muted small mt-2 d-none">
+      Nenhum protocolo sistêmico encontrado com esses filtros.
+    </div>
+  </div>
+
+  {# ================= ABA 2: AURICULOTERAPIA (EXCLUSIVA) ================= #}
+  <div class="tab-pane fade{% if aba_ativa == 'auriculo' %} show active{% endif %}" id="tab-auriculo">
+    <div class="card p-3 mb-3 border-warning-subtle bg-warning-subtle bg-opacity-10">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+          <h6 class="mb-0">👂 Protocolos Exclusivos de Auriculoterapia</h6>
+          <small class="text-muted">Aplicados no pavilhão auricular com sementes de mostarda/vaccaria, esferas (ouro/prata/cristal) ou agulhas semipermanentes — separados dos protocolos sistêmicos de agulhas e moxa.</small>
+        </div>
+        <a href="{% url 'base_mtc' %}?aba=auriculoterapia" class="btn btn-sm btn-outline-warning text-body">📖 Atlas Auricular (34 pontos)</a>
+      </div>
+    </div>
+
+    <div class="card p-2 mb-3">
+      <div class="row g-2 align-items-center">
+        <div class="col-12 col-md-6">
+          <input type="search" id="protAurBusca" class="form-control form-control-sm" value="{% if aba_ativa == 'auriculo' %}{{ q_inicial }}{% endif %}"
+                 placeholder="Buscar protocolo auricular (ex.: insônia, ciático, NADA, ATM, alergia)…">
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="form-check mb-0 small">
+            <input class="form-check-input" type="checkbox" id="protAurGestOk">
+            <label class="form-check-label text-success fw-semibold" for="protAurGestOk">✓ Seguros na gestação</label>
+          </div>
+        </div>
+        <div class="col-6 col-md-3 d-flex justify-content-end align-items-center gap-2">
+          <span class="badge bg-warning-subtle text-warning-emphasis border" id="protAurCount">{{ protocolos_auriculares|length }} / {{ protocolos_auriculares|length }}</span>
+          <button type="button" class="btn btn-sm btn-outline-secondary py-0 d-none" id="protAurLimpar">🧹 Limpar</button>
         </div>
       </div>
     </div>
-  </div>
-</section>
 
-{# ================= PARTE 2: PROTOCOLOS CLÁSSICOS DA MTC ================= #}
-<section id="secClassicos">
-  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-    <div class="d-flex align-items-center gap-2">
-      <h5 class="mb-0">📚 Parte 2 — Protocolos Clássicos da MTC</h5>
-      <span class="badge bg-secondary" id="protClassCount">{{ protocolos_classicos|length }}</span>
+    <div class="row g-2" id="protAurGrid">
+      {% for p in protocolos_auriculares %}
+      <div class="col-md-6 col-xl-4 prot-aur-item"
+           data-gest="{{ p.cautela_gestacao|yesno:'1,0' }}"
+           data-search="{{ p.nome|lower }} {{ p.padrao_mtc|lower }} {{ p.indicacao|lower }} {{ p.pontos|lower }} {{ p.tecnicas|lower }}">
+        <div class="card p-3 h-100 d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle" style="font-size:.68rem">👂 Auriculoterapia</span>
+            {% if p.cautela_gestacao %}
+            <span class="badge bg-danger-subtle text-danger border border-danger-subtle text-nowrap" style="font-size:.64rem">⚠ cautela gestação</span>
+            {% else %}
+            <span class="badge bg-success-subtle text-success border border-success-subtle text-nowrap" style="font-size:.64rem">✓ seguro gestação</span>
+            {% endif %}
+          </div>
+          <h6 class="mb-1">{{ p.nome }}</h6>
+          <div class="small text-primary mb-1" style="font-size:.76rem"><strong>Base:</strong> {{ p.padrao_mtc }}</div>
+          <div class="small text-muted mb-2" style="font-size:.78rem">{{ p.indicacao }}</div>
+          <div class="bg-body-tertiary rounded p-2 mb-2">
+            <div class="mb-1">
+              {% for ch in p.pontos_chips %}
+              <a href="{{ ch.link_base_mtc }}" class="prot-pt-chip {% if ch.cautela_gestacao %}is-gest{% else %}is-aur{% endif %}"
+                 title="Abrir {{ ch.texto }} no mapa auricular">{{ ch.texto }}</a>
+              {% endfor %}
+            </div>
+            <div class="text-muted small" style="font-size:.73rem"><strong>Material:</strong> {{ p.tecnicas }}</div>
+          </div>
+          <div class="small text-muted fst-italic mb-2 flex-grow-1" style="font-size:.73rem">{{ p.observacoes }}</div>
+          <div class="d-flex gap-2 mt-auto pt-2 border-top">
+            <button type="button" class="btn btn-sm btn-outline-secondary flex-fill btn-ver-mapa-prot"
+                    data-nome="{{ p.nome }}" data-padrao="{{ p.padrao_mtc }}" data-pontos="{{ p.pontos }}"
+                    data-tec="{{ p.tecnicas }}" data-obs="{{ p.observacoes }}" data-classico-id="{{ p.id }}"
+                    data-gest="{{ p.cautela_gestacao|yesno:'1,0' }}">🗺️ Mapa da Orelha</button>
+            <form method="post" class="flex-fill m-0">
+              {% csrf_token %}
+              <input type="hidden" name="acao" value="clonar_padrao">
+              <input type="hidden" name="classico_id" value="{{ p.id }}">
+              <button type="submit" class="btn btn-sm btn-outline-primary w-100">📋 Copiar p/ meus</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
     </div>
-    <small class="text-muted">Padrões conhecidos da literatura clínica — já disponíveis no dropdown do atendimento.</small>
-  </div>
 
-  <div class="card p-2 mb-3">
-    <div class="row g-2 align-items-center">
-      <div class="col-12 col-md-5">
-        <input type="search" id="protClassBusca" class="form-control form-control-sm"
-               placeholder="Buscar por nome, padrão, queixa ou ponto (ex.: insônia, lombar, enxaqueca, E36)…">
-      </div>
-      <div class="col-6 col-md-4">
-        <select id="protClassCat" class="form-select form-select-sm">
-          <option value="">Todas as categorias ({{ categorias_classicos|length }})</option>
-          {% for cat in categorias_classicos %}<option value="{{ cat }}">{{ cat }}</option>{% endfor %}
-        </select>
-      </div>
-      <div class="col-6 col-md-3">
-        <div class="form-check mb-0 small">
-          <input class="form-check-input" type="checkbox" id="protClassGestOk">
-          <label class="form-check-label text-success fw-semibold" for="protClassGestOk">✓ Seguros na gestação</label>
-        </div>
-      </div>
+    <div id="protAurEmpty" class="alert alert-light border text-center text-muted small mt-2 d-none">
+      Nenhum protocolo auricular encontrado com esses filtros.
     </div>
   </div>
 
-  <div class="row g-2" id="protClassGrid">
-    {% for p in protocolos_classicos %}
-    <div class="col-md-6 col-xl-4 prot-class-card"
-         data-cat="{{ p.categoria }}"
-         data-gest="{{ p.cautela_gestacao|yesno:'1,0' }}"
-         data-search="{{ p.nome|lower }} {{ p.padrao_mtc|lower }} {{ p.categoria|lower }} {{ p.indicacao|lower }} {{ p.pontos|lower }} {{ p.tecnicas|lower }}">
-      <div class="card p-3 h-100 d-flex flex-column">
-        <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
-          <span class="badge bg-body-secondary text-body-secondary fw-normal" style="font-size:.68rem">{{ p.categoria }}</span>
-          {% if p.cautela_gestacao %}
-          <span class="badge bg-danger-subtle text-danger border border-danger-subtle" style="font-size:.65rem" title="Contém ponto com cautela/contraindicação na gestação">⚠ cautela gestação</span>
-          {% else %}
-          <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size:.65rem">✓ seguro gestação</span>
-          {% endif %}
+  {# ================= ABA 3: MEUS PROTOCOLOS (CUSTOMIZADOS) ================= #}
+  <div class="tab-pane fade{% if aba_ativa == 'meus' %} show active{% endif %}" id="tab-meus">
+    <div class="card p-2 mb-3">
+      <div class="row g-2 align-items-center mb-2">
+        <div class="col-12 col-md-7">
+          <input type="search" id="protMeusBusca" class="form-control form-control-sm"
+                 placeholder="Buscar nos meus protocolos (nome, indicação, ponto)…">
         </div>
-        <h6 class="mb-1">{{ p.nome }}</h6>
-        <div class="small text-primary mb-1" style="font-size:.76rem"><strong>Padrão:</strong> {{ p.padrao_mtc }}</div>
-        <div class="small text-muted mb-2" style="font-size:.78rem">{{ p.indicacao }}</div>
-        <div class="small bg-body-tertiary rounded p-2 mb-2">
-          <div><strong>Pontos:</strong> <span class="font-monospace" style="font-size:.78rem">{{ p.pontos }}</span></div>
-          <div class="text-muted mt-1" style="font-size:.74rem"><strong>Técnicas:</strong> {{ p.tecnicas }}</div>
-        </div>
-        <div class="small text-muted fst-italic mb-2 flex-grow-1" style="font-size:.74rem">{{ p.observacoes }}</div>
-        <div class="d-flex gap-2 mt-auto pt-1 border-top">
-          <form method="post" class="flex-fill m-0">
-            {% csrf_token %}
-            <input type="hidden" name="acao" value="clonar_padrao">
-            <input type="hidden" name="classico_id" value="{{ p.id }}">
-            <button type="submit" class="btn btn-sm btn-outline-primary w-100">📋 Copiar p/ meus</button>
-          </form>
+        <div class="col-12 col-md-5 d-flex justify-content-md-end gap-2">
+          <button type="button" class="btn btn-sm btn-outline-secondary" id="btnIrSist">📍 Ver sistêmicos</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" id="btnIrAur">👂 Ver aurículo</button>
+          <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#modalProtForm" id="btnNovoProtAba2">+ Novo</button>
         </div>
       </div>
+      <div class="d-flex flex-wrap gap-1 pt-1 border-top">
+        <button type="button" class="prot-cat-chip prot-meu-chip active" data-mtipo="">Todos ({{ protocolos|length }})</button>
+        <button type="button" class="prot-cat-chip prot-meu-chip" data-mtipo="sistemico">📍 Sistêmica ({{ meus_qtd_sist }})</button>
+        <button type="button" class="prot-cat-chip prot-meu-chip" data-mtipo="moxa">🔥 Com Moxa ({{ meus_qtd_moxa }})</button>
+        <button type="button" class="prot-cat-chip prot-meu-chip" data-mtipo="auriculo">👂 Auriculoterapia ({{ meus_qtd_aur }})</button>
+        <button type="button" class="prot-cat-chip prot-meu-chip" data-mtipo="misto">🔀 Misto</button>
+      </div>
     </div>
-    {% endfor %}
-  </div>
-  <div id="protClassEmpty" class="alert alert-light border text-center text-muted small mt-2 d-none">
-    Nenhum protocolo clássico encontrado com esses filtros.
-  </div>
-</section>
 
-<div class="modal fade" id="modalEditProt" tabindex="-1">
+    <div class="card">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead class="table-light">
+            <tr>
+              <th>Protocolo</th>
+              <th>Modalidade</th>
+              <th>Pontos / Técnicas</th>
+              <th class="text-center">Gestação</th>
+              <th class="text-center">Status</th>
+              <th class="text-end text-nowrap">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for pr in protocolos %}
+            <tr class="prot-meu-row{% if not pr.ativo %} text-muted{% endif %}"
+                data-tipo="{{ pr.tipo }}"
+                data-moxa="{{ pr.usa_moxa|yesno:'1,0' }}"
+                data-search="{{ pr.nome|lower }} {{ pr.indicacao|lower }} {{ pr.pontos|lower }} {{ pr.tecnicas|lower }}">
+              <td>
+                <div class="fw-semibold">{{ pr.nome }}</div>
+                {% if pr.indicacao %}<div class="text-muted" style="font-size:.75rem">{{ pr.indicacao }}</div>{% endif %}
+              </td>
+              <td class="text-nowrap">
+                {% if pr.tipo == 'auriculo' %}
+                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">👂 Auriculoterapia</span>
+                {% elif pr.tipo == 'misto' %}
+                <span class="badge bg-info-subtle text-info-emphasis border">🔀 Misto</span>
+                {% elif pr.usa_moxa %}
+                <span class="badge bg-warning-subtle text-warning-emphasis border">🔥 {{ pr.modalidade_label }}</span>
+                {% else %}
+                <span class="badge bg-primary-subtle text-primary-emphasis border">📍 {{ pr.modalidade_label }}</span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="mb-1">
+                  {% for ch in pr.pontos_chips %}
+                  <a href="{{ ch.link_base_mtc }}" class="prot-pt-chip{% if ch.cautela_gestacao %} is-gest{% elif ch.is_auricular %} is-aur{% endif %}" style="font-size:.71rem;padding:1px 6px">{{ ch.texto }}</a>
+                  {% endfor %}
+                </div>
+                {% if pr.tecnicas %}<div class="text-muted" style="font-size:.74rem">{{ pr.tecnicas }}</div>{% endif %}
+                {% if pr.observacoes %}<div class="text-muted fst-italic" style="font-size:.72rem">{{ pr.observacoes|truncatechars:100 }}</div>{% endif %}
+              </td>
+              <td class="text-center text-nowrap">
+                {% if pr.cautela_gestacao %}<span class="badge bg-danger-subtle text-danger">⚠ cautela</span>
+                {% else %}<span class="badge bg-success-subtle text-success">✓ seguro</span>{% endif %}
+              </td>
+              <td class="text-center">
+                <form method="post" class="d-inline">
+                  {% csrf_token %}
+                  <input type="hidden" name="acao" value="alternar_ativo">
+                  <input type="hidden" name="pk" value="{{ pr.pk }}">
+                  {% if pr.ativo %}
+                  <button type="submit" class="btn btn-sm py-0 badge bg-success-subtle text-success border" title="Clique para desativar">ativo</button>
+                  {% else %}
+                  <button type="submit" class="btn btn-sm py-0 badge bg-secondary-subtle text-secondary border" title="Clique para ativar">inativo</button>
+                  {% endif %}
+                </form>
+              </td>
+              <td class="text-end text-nowrap">
+                <button type="button" class="btn btn-sm btn-outline-secondary py-0 btn-ver-mapa-prot"
+                        data-nome="{{ pr.nome }}" data-padrao="{{ pr.indicacao }}" data-pontos="{{ pr.pontos }}"
+                        data-tec="{{ pr.tecnicas }}" data-obs="{{ pr.observacoes }}" data-classico-id=""
+                        data-gest="{{ pr.cautela_gestacao|yesno:'1,0' }}" title="Visualizar pontos no mapa">🗺️</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary py-0 btn-edit-prot"
+                        data-bs-toggle="modal" data-bs-target="#modalProtForm"
+                        data-pk="{{ pr.pk }}" data-nome="{{ pr.nome }}" data-ind="{{ pr.indicacao }}"
+                        data-pontos="{{ pr.pontos }}" data-tec="{{ pr.tecnicas }}"
+                        data-obs="{{ pr.observacoes }}" data-ativo="{{ pr.ativo|yesno:'1,0' }}" title="Editar">✎</button>
+                <form method="post" class="d-inline" onsubmit="return confirm('Remover protocolo {{ pr.nome }}?')">
+                  {% csrf_token %}<input type="hidden" name="acao" value="excluir">
+                  <input type="hidden" name="pk" value="{{ pr.pk }}">
+                  <button class="btn btn-sm btn-outline-danger py-0" title="Excluir">×</button>
+                </form>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="6" class="text-center py-5 text-muted">
+                <div class="mb-2">Você ainda não tem protocolos customizados.</div>
+                <div class="d-flex justify-content-center gap-2 flex-wrap">
+                  <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#modalProtForm" id="btnNovoProtVazio">+ Criar do zero</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" id="btnExplorarSistVazio">📍 Ver {{ protocolos_sistemicos|length }} sistêmicos</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" id="btnExplorarAurVazio">👂 Ver {{ protocolos_auriculares|length }} auriculares</button>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# ================= MODAL: CRIAR / EDITAR PROTOCOLO ================= #}
+<div class="modal fade" id="modalProtForm" tabindex="-1">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
       <form method="post">
         {% csrf_token %}
-        <input type="hidden" name="acao" value="editar">
-        <input type="hidden" name="pk" id="ep_pk">
+        <input type="hidden" name="acao" id="pf_acao" value="salvar">
+        <input type="hidden" name="pk" id="pf_pk">
         <div class="modal-header py-2">
-          <h6 class="modal-title">Editar protocolo</h6>
+          <h6 class="modal-title" id="pf_titulo">+ Novo protocolo customizado</h6>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
-          <div class="mb-2"><label class="form-label small fw-semibold">Nome *</label><input name="nome" id="ep_nome" class="form-control form-control-sm" required></div>
-          <div class="mb-2"><label class="form-label small fw-semibold">Indicação</label><input name="indicacao" id="ep_ind" class="form-control form-control-sm"></div>
-          <div class="mb-2"><label class="form-label small fw-semibold">Pontos *</label><textarea name="pontos" id="ep_pontos" class="form-control form-control-sm" rows="2" required></textarea></div>
-          <div class="mb-2"><label class="form-label small fw-semibold">Técnicas</label><input name="tecnicas" id="ep_tec" class="form-control form-control-sm"></div>
-          <div class="mb-2"><label class="form-label small fw-semibold">Observações</label><textarea name="observacoes" id="ep_obs" class="form-control form-control-sm" rows="2"></textarea></div>
-          <div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="ativo" value="1" id="ep_ativo"><label class="form-check-label small" for="ep_ativo">Ativo</label></div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold mb-1">Tipo / Modalidade (auxilia o autocomplete)</label>
+            <div class="btn-group btn-group-sm w-100" role="group" id="pfModBtns">
+              <button type="button" class="btn btn-outline-primary active" data-mod="agulha">📍 Agulhas</button>
+              <button type="button" class="btn btn-outline-warning" data-mod="agulha_moxa">📍+🔥 Moxa</button>
+              <button type="button" class="btn btn-outline-warning" data-mod="moxa">🔥 Só Moxa</button>
+              <button type="button" class="btn btn-outline-secondary" data-mod="auriculo">👂 Aurículo</button>
+            </div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold mb-1">Nome do protocolo *</label>
+            <input name="nome" id="pf_nome" class="form-control form-control-sm" placeholder="Ex.: Ansiedade / Insônia (meu padrão)" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold mb-1">Indicação / queixa</label>
+            <input name="indicacao" id="pf_ind" class="form-control form-control-sm" placeholder="Ex.: Agitação mental, despertar noturno">
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold mb-1">Pontos *</label>
+            <textarea name="pontos" id="pf_pontos" class="form-control form-control-sm font-monospace" rows="2" placeholder="VG20, EX-HN3, C7, CS6, BP6" required></textarea>
+            <div class="input-group input-group-sm mt-1">
+              <input type="text" id="pf_add_pt" list="datalistAtlasPontos" class="form-control" placeholder="Adicionar ponto do atlas…">
+              <button type="button" class="btn btn-outline-primary" id="btnPfAddPt">+ Inserir</button>
+            </div>
+            <datalist id="datalistAtlasPontos"></datalist>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold mb-1">Técnicas</label>
+            <input name="tecnicas" id="pf_tec" class="form-control form-control-sm" placeholder="Ex.: agulhamento suave, moxa indireta, sementes auriculares">
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold mb-1">Observações</label>
+            <textarea name="observacoes" id="pf_obs" class="form-control form-control-sm" rows="2"></textarea>
+          </div>
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" name="ativo" value="1" id="pf_ativo" checked>
+            <label class="form-check-label small" for="pf_ativo">Ativo (aparece no atendimento)</label>
+          </div>
         </div>
         <div class="modal-footer py-2">
           <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
-          <button class="btn btn-sm btn-primary">Salvar</button>
+          <button class="btn btn-sm btn-primary">Salvar protocolo</button>
         </div>
       </form>
     </div>
   </div>
 </div>
+
+{# ================= MODAL: VISUALIZAR PROTOCOLO NO MAPA SVG ================= #}
+<div class="modal fade" id="modalMapaProt" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header py-2">
+        <div>
+          <h6 class="modal-title mb-0" id="mp_titulo">Mapa do protocolo</h6>
+          <small class="text-muted" id="mp_padrao"></small>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="mp_gest_alert" class="alert alert-danger py-2 small d-none mb-2">
+          ⚠ Este protocolo contém ponto(s) com <strong>cautela / contraindicação na gestação</strong> (destacados com anel vermelho tracejado).
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-6 col-md-4" id="mp_col_ant">
+            <div class="mapa-svg-card">
+              <div class="mapa-svg-title">ANTERIOR</div>
+              <svg viewBox="0 0 240 470" class="prot-modal-svg" id="mpSvgAnt">
+                <g class="mapa-silhouette">
+                  <ellipse cx="120" cy="40" rx="22" ry="27"/>
+                  <path d="M108,64 L108,82 L132,82 L132,64 Z"/>
+                  <path d="M108,82 C92,86 72,94 64,104 L52,148 L36,204 L26,232 C22,240 20,250 24,256 C28,260 36,254 40,244 L48,216 L64,166 L76,130 L78,192 C78,214 76,234 74,252 L74,264 L90,342 L90,418 C88,430 84,442 88,448 C94,454 110,450 112,438 L112,350 L116,274 L120,262 L124,274 L128,350 L128,438 C130,450 146,454 152,448 C156,442 152,430 150,418 L150,342 L166,264 L166,252 C164,234 162,214 162,192 L164,130 L176,166 L192,216 L200,244 C204,254 212,260 216,256 C220,250 218,240 214,232 L204,204 L188,148 L176,104 C168,94 148,86 132,82 Z"/>
+                  <path class="mapa-anatomy-line" d="M120,82 L120,260 M84,100 Q120,112 156,100 M82,136 Q120,144 158,136 M84,186 Q120,192 156,186 M116,200 A4,4 0 1,0 124,200 A4,4 0 1,0 116,200 M86,254 Q120,268 154,254"/>
+                </g>
+                <g class="mp-pins"></g>
+              </svg>
+            </div>
+          </div>
+          <div class="col-6 col-md-4" id="mp_col_post">
+            <div class="mapa-svg-card">
+              <div class="mapa-svg-title">POSTERIOR</div>
+              <svg viewBox="0 0 240 470" class="prot-modal-svg" id="mpSvgPost">
+                <g class="mapa-silhouette">
+                  <ellipse cx="120" cy="40" rx="22" ry="27"/>
+                  <path d="M108,64 L108,82 L132,82 L132,64 Z"/>
+                  <path d="M108,82 C92,86 72,94 64,104 L52,148 L36,204 L26,232 C22,240 20,250 24,256 C28,260 36,254 40,244 L48,216 L64,166 L76,130 L78,192 C78,214 76,234 74,252 L74,264 L90,342 L90,418 C88,430 84,442 88,448 C94,454 110,450 112,438 L112,350 L116,274 L120,262 L124,274 L128,350 L128,438 C130,450 146,454 152,448 C156,442 152,430 150,418 L150,342 L166,264 L166,252 C164,234 162,214 162,192 L164,130 L176,166 L192,216 L200,244 C204,254 212,260 216,256 C220,250 218,240 214,232 L204,204 L188,148 L176,104 C168,94 148,86 132,82 Z"/>
+                  <path class="mapa-anatomy-line" d="M120,66 L120,260 M84,102 Q96,126 110,140 M156,102 Q144,126 130,140 M80,218 Q120,226 160,218"/>
+                </g>
+                <g class="mp-pins"></g>
+              </svg>
+            </div>
+          </div>
+          <div class="col-12 col-md-4 d-none" id="mp_col_aur">
+            <div class="mapa-svg-card">
+              <div class="mapa-svg-title">AURICULAR</div>
+              <svg viewBox="0 0 220 280" class="prot-modal-svg" style="max-width:220px" id="mpSvgAur">
+                <g class="mapa-ear">
+                  <path d="M116,16 C56,16 26,64 32,124 C38,172 44,218 76,252 C104,280 144,268 150,232 C156,202 142,186 146,162 C152,138 170,126 164,110 C160,100 166,90 166,76 C168,38 150,16 116,16 Z"/>
+                  <path class="mapa-anatomy-line" d="M114,34 C72,36 48,70 52,118 C54,150 62,178 78,198 M72,86 C86,68 104,60 122,62 C110,80 92,90 76,94 M72,94 C62,120 64,154 82,182"/>
+                </g>
+                <g class="mp-pins"></g>
+              </svg>
+            </div>
+          </div>
+        </div>
+        <div class="small mb-1"><strong>Pontos:</strong> <span class="font-monospace" id="mp_pontos"></span></div>
+        <div class="small mb-1"><strong>Técnicas:</strong> <span id="mp_tec"></span></div>
+        <div class="small text-muted fst-italic" id="mp_obs"></div>
+      </div>
+      <div class="modal-footer py-2">
+        <form method="post" id="mp_form_clone" class="m-0 d-none">
+          {% csrf_token %}
+          <input type="hidden" name="acao" value="clonar_padrao">
+          <input type="hidden" name="classico_id" id="mp_classico_id">
+          <button type="submit" class="btn btn-sm btn-primary">📋 Copiar p/ meus protocolos</button>
+        </form>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Fechar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script id="protAtlasData" type="application/json">{{ atlas_pontos_json|safe }}</script>
 {% endblock %}
 
 {% block extra_js %}
 <script>
-document.querySelectorAll('.btn-edit-prot').forEach(function (btn) {
-  btn.addEventListener('click', function () {
-    var d = btn.dataset;
-    document.getElementById('ep_pk').value = d.pk;
-    document.getElementById('ep_nome').value = d.nome;
-    document.getElementById('ep_ind').value = d.ind;
-    document.getElementById('ep_pontos').value = d.pontos;
-    document.getElementById('ep_tec').value = d.tec;
-    document.getElementById('ep_obs').value = d.obs;
-    document.getElementById('ep_ativo').checked = d.ativo === '1';
-  });
-});
-
-// Filtro em tempo real da Parte 2 (Protocolos Clássicos MTC)
 (function () {
-  var inp = document.getElementById('protClassBusca');
-  var sel = document.getElementById('protClassCat');
-  var chk = document.getElementById('protClassGestOk');
-  var cards = document.querySelectorAll('.prot-class-card');
-  var countEl = document.getElementById('protClassCount');
-  var emptyEl = document.getElementById('protClassEmpty');
-
+  var SVG_NS = 'http://www.w3.org/2000/svg';
   function norm(s) {
     return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   }
-  function filtrar() {
-    var q = norm(inp ? inp.value : '');
-    var cat = sel ? sel.value : '';
-    var gestOk = !!(chk && chk.checked);
+  function svgEl(tag, attrs, text) {
+    var el = document.createElementNS(SVG_NS, tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) { el.setAttribute(k, String(attrs[k])); });
+    if (text !== undefined && text !== null) el.textContent = String(text);
+    return el;
+  }
+
+  var ATLAS = [];
+  try { ATLAS = JSON.parse((document.getElementById('protAtlasData') || {}).textContent || '[]'); } catch (e) {}
+
+  var dl = document.getElementById('datalistAtlasPontos');
+  function preencherDatalist(filtroAur) {
+    if (!dl) return;
+    dl.innerHTML = '';
+    ATLAS.forEach(function (p) {
+      if (filtroAur === true && p.vista !== 'auricular') return;
+      if (filtroAur === false && p.vista === 'auricular') return;
+      var opt = document.createElement('option');
+      opt.value = p.codigo;
+      opt.label = p.nome + ' — ' + p.meridiano;
+      dl.appendChild(opt);
+    });
+  }
+  preencherDatalist(false);
+
+  function resolverAtlas(tok) {
+    var nt = norm(tok);
+    if (!nt) return null;
+    for (var i = 0; i < ATLAS.length; i++) {
+      var p = ATLAS[i];
+      if (norm(p.codigo) === nt) return p;
+      if (p.intl && norm(p.intl) === nt) return p;
+      if (norm(p.codigo).replace('aur-', '') === nt.replace('aur-', '') && (nt.indexOf('aur') !== -1) === (p.vista === 'auricular')) return p;
+    }
+    return null;
+  }
+
+  // Modal Criar/Editar protocolo + seletor de modalidade
+  var modBtns = document.querySelectorAll('#pfModBtns button');
+  modBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var mod = btn.dataset.mod;
+      modBtns.forEach(function (b) { b.classList.toggle('active', b === btn); });
+      var tec = document.getElementById('pf_tec');
+      var pts = document.getElementById('pf_pontos');
+      if (mod === 'auriculo') {
+        preencherDatalist(true);
+        pts.placeholder = 'Aur-Shenmen, Aur-Rim, Aur-Simpático';
+        if (!tec.value.trim() || tec.value === 'agulhamento suave' || tec.value === 'moxabustão indireta') tec.value = 'sementes ou esferas auriculares';
+      } else if (mod === 'moxa') {
+        preencherDatalist(false);
+        pts.placeholder = 'E36, VC6, VC8, VG4, B23';
+        if (!tec.value.trim() || tec.value === 'agulhamento suave' || tec.value === 'sementes ou esferas auriculares') tec.value = 'moxabustão indireta';
+      } else if (mod === 'agulha_moxa') {
+        preencherDatalist(false);
+        pts.placeholder = 'VG4, B23, E36, BP6';
+        if (!tec.value.trim() || tec.value === 'sementes ou esferas auriculares') tec.value = 'agulhamento suave, moxa indireta';
+      } else {
+        preencherDatalist(false);
+        pts.placeholder = 'VG20, EX-HN3, C7, CS6, BP6';
+        if (!tec.value.trim() || tec.value === 'sementes ou esferas auriculares' || tec.value === 'moxabustão indireta') tec.value = 'agulhamento suave';
+      }
+    });
+  });
+
+  function abrirModalNovo() {
+    document.getElementById('pf_acao').value = 'salvar';
+    document.getElementById('pf_pk').value = '';
+    document.getElementById('pf_titulo').textContent = '+ Novo protocolo customizado';
+    document.getElementById('pf_nome').value = '';
+    document.getElementById('pf_ind').value = '';
+    document.getElementById('pf_pontos').value = '';
+    document.getElementById('pf_tec').value = '';
+    document.getElementById('pf_obs').value = '';
+    document.getElementById('pf_ativo').checked = true;
+    preencherDatalist(false);
+    modBtns.forEach(function (b) { b.classList.toggle('active', b.dataset.mod === 'agulha'); });
+  }
+  ['btnAbrirNovoProt', 'btnNovoProtAba2', 'btnNovoProtVazio'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener('click', abrirModalNovo);
+  });
+  document.querySelectorAll('.btn-edit-prot').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var d = btn.dataset;
+      document.getElementById('pf_acao').value = 'editar';
+      document.getElementById('pf_pk').value = d.pk;
+      document.getElementById('pf_titulo').textContent = 'Editar protocolo';
+      document.getElementById('pf_nome').value = d.nome;
+      document.getElementById('pf_ind').value = d.ind;
+      document.getElementById('pf_pontos').value = d.pontos;
+      document.getElementById('pf_tec').value = d.tec;
+      document.getElementById('pf_obs').value = d.obs;
+      document.getElementById('pf_ativo').checked = d.ativo === '1';
+      preencherDatalist(null);
+    });
+  });
+  var btnAddPt = document.getElementById('btnPfAddPt');
+  if (btnAddPt) {
+    btnAddPt.addEventListener('click', function () {
+      var inp = document.getElementById('pf_add_pt');
+      var ta = document.getElementById('pf_pontos');
+      var val = (inp.value || '').trim();
+      if (!val) return;
+      var atual = (ta.value || '').trim();
+      ta.value = atual ? (atual.replace(/,\s*$/, '') + ', ' + val) : val;
+      inp.value = '';
+      inp.focus();
+    });
+  }
+
+  function irAba(selector) {
+    var btn = document.querySelector('#tabsProtocolos [data-bs-target="' + selector + '"]');
+    if (btn && window.bootstrap) bootstrap.Tab.getOrCreateInstance(btn).show();
+  }
+  ['btnIrSist', 'btnExplorarSistVazio'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener('click', function () { irAba('#tab-sistemicos'); });
+  });
+  ['btnIrAur', 'btnExplorarAurVazio'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener('click', function () { irAba('#tab-auriculo'); });
+  });
+
+  // ===== ABA 1: FILTROS SISTÊMICOS (Categoria + Técnica + Gestação + Busca) =====
+  var sInp = document.getElementById('protSistBusca');
+  var sChk = document.getElementById('protSistGestOk');
+  var sCount = document.getElementById('protSistCount');
+  var sEmpty = document.getElementById('protSistEmpty');
+  var sLimpar = document.getElementById('protSistLimpar');
+  var catChips = document.querySelectorAll('#protCatChips .prot-cat-chip');
+  var tecChips = document.querySelectorAll('.prot-tec-chip');
+  var sCards = document.querySelectorAll('.prot-sist-item');
+  var sRows = document.querySelectorAll('.prot-sist-row');
+  var catAtiva = '';
+  var tecAtiva = '';
+
+  function matchSist(el, q, gestOk) {
+    if (catAtiva && el.dataset.cat !== catAtiva) return false;
+    if (gestOk && el.dataset.gest === '1') return false;
+    if (tecAtiva === 'so_agulha' && el.dataset.soAgulha !== '1') return false;
+    if (tecAtiva === 'moxa' && el.dataset.moxa !== '1') return false;
+    if (tecAtiva === 'so_moxa' && el.dataset.soMoxa !== '1') return false;
+    if (tecAtiva === 'ventosa' && el.dataset.ventosa !== '1') return false;
+    if (q && norm(el.dataset.search).indexOf(q) === -1) return false;
+    return true;
+  }
+
+  function filtrarSist() {
+    var q = norm(sInp ? sInp.value : '');
+    var gestOk = !!(sChk && sChk.checked);
     var vis = 0;
-    cards.forEach(function (c) {
+    sCards.forEach(function (c) {
+      var ok = matchSist(c, q, gestOk);
+      c.classList.toggle('d-none', !ok);
+      if (ok) vis += 1;
+    });
+    sRows.forEach(function (r) {
+      r.classList.toggle('d-none', !matchSist(r, q, gestOk));
+    });
+    if (sCount) sCount.textContent = vis + ' / ' + sCards.length;
+    if (sEmpty) sEmpty.classList.toggle('d-none', vis > 0);
+    if (sLimpar) sLimpar.classList.toggle('d-none', !(q || catAtiva || tecAtiva || gestOk));
+  }
+
+  catChips.forEach(function (ch) {
+    ch.addEventListener('click', function () {
+      catAtiva = ch.dataset.cat || '';
+      catChips.forEach(function (x) { x.classList.toggle('active', x === ch); });
+      filtrarSist();
+    });
+  });
+  tecChips.forEach(function (ch) {
+    ch.addEventListener('click', function () {
+      tecAtiva = ch.dataset.tec || '';
+      tecChips.forEach(function (x) { x.classList.toggle('active', x === ch); });
+      filtrarSist();
+    });
+  });
+  if (sInp) sInp.addEventListener('input', filtrarSist);
+  if (sChk) sChk.addEventListener('change', filtrarSist);
+  if (sLimpar) {
+    sLimpar.addEventListener('click', function () {
+      if (sInp) sInp.value = '';
+      if (sChk) sChk.checked = false;
+      catAtiva = ''; tecAtiva = '';
+      catChips.forEach(function (x) { x.classList.toggle('active', (x.dataset.cat || '') === ''); });
+      tecChips.forEach(function (x) { x.classList.toggle('active', (x.dataset.tec || '') === ''); });
+      filtrarSist();
+    });
+  }
+
+  var btnGrid = document.getElementById('btnViewGrid');
+  var btnList = document.getElementById('btnViewList');
+  var gridEl = document.getElementById('protSistGrid');
+  var tblWrap = document.getElementById('protSistTableWrap');
+  function setView(modo) {
+    if (!gridEl || !tblWrap) return;
+    var isList = modo === 'lista';
+    gridEl.classList.toggle('d-none', isList);
+    tblWrap.classList.toggle('d-none', !isList);
+    if (btnGrid) btnGrid.classList.toggle('active', !isList);
+    if (btnList) btnList.classList.toggle('active', isList);
+  }
+  if (btnGrid) btnGrid.addEventListener('click', function () { setView('grade'); });
+  if (btnList) btnList.addEventListener('click', function () { setView('lista'); });
+
+  // ===== ABA 2: FILTROS AURICULOTERAPIA =====
+  var aInp = document.getElementById('protAurBusca');
+  var aChk = document.getElementById('protAurGestOk');
+  var aCount = document.getElementById('protAurCount');
+  var aEmpty = document.getElementById('protAurEmpty');
+  var aLimpar = document.getElementById('protAurLimpar');
+  var aCards = document.querySelectorAll('.prot-aur-item');
+
+  function filtrarAur() {
+    var q = norm(aInp ? aInp.value : '');
+    var gestOk = !!(aChk && aChk.checked);
+    var vis = 0;
+    aCards.forEach(function (c) {
       var ok = true;
-      if (cat && c.dataset.cat !== cat) ok = false;
       if (gestOk && c.dataset.gest === '1') ok = false;
       if (q && norm(c.dataset.search).indexOf(q) === -1) ok = false;
       c.classList.toggle('d-none', !ok);
       if (ok) vis += 1;
     });
-    if (countEl) countEl.textContent = vis;
-    if (emptyEl) emptyEl.classList.toggle('d-none', vis > 0);
+    if (aCount) aCount.textContent = vis + ' / ' + aCards.length;
+    if (aEmpty) aEmpty.classList.toggle('d-none', vis > 0);
+    if (aLimpar) aLimpar.classList.toggle('d-none', !(q || gestOk));
   }
-  if (inp) inp.addEventListener('input', filtrar);
-  if (sel) sel.addEventListener('change', filtrar);
-  if (chk) chk.addEventListener('change', filtrar);
+  if (aInp) aInp.addEventListener('input', filtrarAur);
+  if (aChk) aChk.addEventListener('change', filtrarAur);
+  if (aLimpar) {
+    aLimpar.addEventListener('click', function () {
+      if (aInp) aInp.value = '';
+      if (aChk) aChk.checked = false;
+      filtrarAur();
+    });
+  }
+
+  // ===== ABA 3: FILTROS MEUS PROTOCOLOS =====
+  var meuBusca = document.getElementById('protMeusBusca');
+  var meuChips = document.querySelectorAll('.prot-meu-chip');
+  var meuTipo = '';
+  function filtrarMeus() {
+    var q = norm(meuBusca ? meuBusca.value : '');
+    document.querySelectorAll('.prot-meu-row').forEach(function (r) {
+      var ok = true;
+      if (meuTipo === 'moxa' && r.dataset.moxa !== '1') ok = false;
+      else if (meuTipo && meuTipo !== 'moxa' && r.dataset.tipo !== meuTipo) ok = false;
+      if (q && norm(r.dataset.search).indexOf(q) === -1) ok = false;
+      r.classList.toggle('d-none', !ok);
+    });
+  }
+  if (meuBusca) meuBusca.addEventListener('input', filtrarMeus);
+  meuChips.forEach(function (ch) {
+    ch.addEventListener('click', function () {
+      meuTipo = ch.dataset.mtipo || '';
+      meuChips.forEach(function (x) { x.classList.toggle('active', x === ch); });
+      filtrarMeus();
+    });
+  });
+
+  // ===== MODAL SVG DO PROTOCOLO =====
+  var modalMapaEl = document.getElementById('modalMapaProt');
+  function drawPin(layer, x, y, label, cautela, color, forceSide) {
+    var g = svgEl('g');
+    if (cautela) {
+      g.appendChild(svgEl('circle', { cx: x, cy: y, r: 8.5, fill: 'none', stroke: '#dc2626', 'stroke-width': 1.6, 'stroke-dasharray': '2,2' }));
+    }
+    g.appendChild(svgEl('circle', { cx: x, cy: y, r: 5.0, fill: color, stroke: '#fff', 'stroke-width': 1.4 }));
+    if (forceSide === 'none') {
+      layer.appendChild(g);
+      return;
+    }
+    var txt = String(label || '').replace('Aur-', '');
+    if (txt.length > 10) txt = txt.slice(0, 10);
+    var w = Math.max(24, txt.length * 5.2 + 6);
+    var maxW = layer.ownerSVGElement ? layer.ownerSVGElement.viewBox.baseVal.width : 240;
+    var putRight = forceSide === 'right' || (forceSide !== 'left' && x <= maxW / 2);
+    var lx = putRight ? Math.min(maxW - w - 2, x + 7) : Math.max(2, x - w - 7);
+    g.appendChild(svgEl('rect', { x: lx, y: y - 6.5, width: w, height: 12.5, rx: 3, fill: cautela ? '#dc2626' : color, opacity: 0.92 }));
+    g.appendChild(svgEl('text', { x: lx + w / 2, y: y + 2.8, 'text-anchor': 'middle', fill: '#fff', 'font-size': 7.5, 'font-weight': 700 }, txt));
+    layer.appendChild(g);
+  }
+
+  document.querySelectorAll('.btn-ver-mapa-prot').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var d = btn.dataset;
+      document.getElementById('mp_titulo').textContent = '🗺️ ' + d.nome;
+      document.getElementById('mp_padrao').textContent = d.padrao || '';
+      document.getElementById('mp_pontos').textContent = d.pontos || '';
+      document.getElementById('mp_tec').textContent = d.tec || '—';
+      document.getElementById('mp_obs').textContent = d.obs || '';
+      document.getElementById('mp_gest_alert').classList.toggle('d-none', d.gest !== '1');
+
+      var cloneForm = document.getElementById('mp_form_clone');
+      if (d.classicoId) {
+        cloneForm.classList.remove('d-none');
+        document.getElementById('mp_classico_id').value = d.classicoId;
+      } else {
+        cloneForm.classList.add('d-none');
+      }
+
+      var lAnt = document.querySelector('#mpSvgAnt .mp-pins');
+      var lPost = document.querySelector('#mpSvgPost .mp-pins');
+      var lAur = document.querySelector('#mpSvgAur .mp-pins');
+      lAnt.innerHTML = ''; lPost.innerHTML = ''; lAur.innerHTML = '';
+      var hasAnt = 0, hasPost = 0, hasAur = 0;
+
+      (d.pontos || '').split(/[,;\n]+/).forEach(function (raw) {
+        var tok = raw.trim();
+        if (!tok) return;
+        var p = resolverAtlas(tok);
+        if (!p) return;
+        var color = p.vista === 'auricular' ? '#d97706' : '#0f766e';
+        if (p.vista === 'anterior') {
+          if (p.bilateral && p.x < 118) {
+            drawPin(lAnt, p.x, p.y, p.codigo, p.cautela_gestacao, color, 'left');
+            drawPin(lAnt, 240 - p.x, p.y, p.codigo, p.cautela_gestacao, color, 'none');
+          } else {
+            drawPin(lAnt, p.x, p.y, p.codigo, p.cautela_gestacao, color, 'right');
+          }
+          hasAnt++;
+        } else if (p.vista === 'posterior') {
+          if (p.bilateral && p.x < 118) {
+            drawPin(lPost, p.x, p.y, p.codigo, p.cautela_gestacao, color, 'left');
+            drawPin(lPost, 240 - p.x, p.y, p.codigo, p.cautela_gestacao, color, 'none');
+          } else {
+            drawPin(lPost, p.x, p.y, p.codigo, p.cautela_gestacao, color, 'right');
+          }
+          hasPost++;
+        } else if (p.vista === 'auricular') {
+          drawPin(lAur, p.x, p.y, p.codigo, p.cautela_gestacao, color);
+          hasAur++;
+        }
+      });
+
+      document.getElementById('mp_col_ant').classList.toggle('d-none', hasAnt === 0 && hasAur > 0);
+      document.getElementById('mp_col_post').classList.toggle('d-none', hasPost === 0 && hasAur > 0);
+      document.getElementById('mp_col_aur').classList.toggle('d-none', hasAur === 0);
+      if (hasAur > 0 && hasAnt === 0 && hasPost === 0) {
+        document.getElementById('mp_col_aur').className = 'col-12';
+      } else if (hasAur > 0) {
+        document.getElementById('mp_col_aur').className = 'col-12 col-md-4';
+      }
+
+      if (modalMapaEl && window.bootstrap) {
+        bootstrap.Modal.getOrCreateInstance(modalMapaEl).show();
+      }
+    });
+  });
+
+  if (sInp && sInp.value.trim()) filtrarSist();
+  if (aInp && aInp.value.trim()) filtrarAur();
 })();
 </script>
 {% endblock %}

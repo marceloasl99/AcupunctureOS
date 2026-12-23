@@ -64,7 +64,10 @@
           </select>
         </div>
         <div class="col-12 col-md-5">
-          <input type="search" id="kbMapBusca" class="form-control form-control-sm" placeholder="Buscar ponto (E36, ST36, Zusanli, lombar…)">
+          <div class="input-group input-group-sm">
+            <input type="search" id="kbMapBusca" class="form-control" placeholder="Buscar ponto (E36, ST36, Zusanli, lombar…)">
+            <button type="button" class="btn btn-outline-secondary d-none" id="kbMapLimpar" title="Limpar filtros">🧹</button>
+          </div>
         </div>
       </div>
     </div>
@@ -211,7 +214,10 @@
     <div class="card p-2 mb-3">
       <div class="row g-2 align-items-center">
         <div class="col-12 col-md-4">
-          <input type="search" id="kbTblBusca" class="form-control form-control-sm" placeholder="Buscar por código, Pinyin, indicação (ex.: insônia, enxaqueca, dor lombar)…">
+          <div class="input-group input-group-sm">
+            <input type="search" id="kbTblBusca" class="form-control" placeholder="Buscar por código, Pinyin, indicação (ex.: insônia, enxaqueca, lombar)…">
+            <button type="button" class="btn btn-outline-secondary d-none" id="kbTblLimpar" title="Limpar filtros">🧹</button>
+          </div>
         </div>
         <div class="col-6 col-md-3">
           <select id="kbTblMeridiano" class="form-select form-select-sm">
@@ -233,6 +239,13 @@
         </div>
         <div class="col-6 col-md-1 text-end">
           <span class="badge bg-primary" id="kbTblCount">{{ pontos|length }}</span>
+        </div>
+      </div>
+      <div class="d-flex justify-content-between align-items-center mt-2 pt-1 border-top small text-muted flex-wrap gap-2">
+        <span>Clique em qualquer linha para expandir a <strong>ficha técnica completa</strong> ({{ fichas_completas_qtd }} fichas detalhadas · {{ pontos|length }} pontos no atlas).</span>
+        <div class="form-check form-check-inline mb-0">
+          <input class="form-check-input" type="checkbox" id="kbTblSoCompletas">
+          <label class="form-check-label" for="kbTblSoCompletas">Somente fichas completas</label>
         </div>
       </div>
     </div>
@@ -360,8 +373,21 @@
 
   {# ==================== ABA 4: TEORIA BÁSICA MTC ==================== #}
   <div class="tab-pane fade{% if aba_ativa == 'teoria' %} show active{% endif %}" id="tab-teoria">
+    <nav class="kb-teoria-nav mb-3">
+      <a href="#teo-yinyang">☯️ Yin &amp; Yang</a>
+      <a href="#teo-substancias">✨ Substâncias Vitais</a>
+      <a href="#teo-relogio">⏰ Relógio 24h</a>
+      <a href="#teo-bagang">🧭 8 Princípios</a>
+      <a href="#teo-lingua">👅 Língua &amp; Pulso</a>
+      <a href="#teo-mushu">🎯 Mu, Shu &amp; Yuan</a>
+      <a href="#teo-combos">✨ 10 Combinações</a>
+      <a href="#teo-vasos">🌟 8 Vasos</a>
+      <a href="#teo-influentes">🎯 8 Influentes</a>
+      <a href="#teo-seguranca">⚠️ Segurança</a>
+    </nav>
+
     <div class="row g-3">
-      <div class="col-lg-6">
+      <div class="col-lg-6" id="teo-yinyang">
         <div class="card p-3 h-100">
           <h6>☯️ Teoria Yin &amp; Yang</h6>
           <p class="small text-muted mb-2">Princípio de dualidade complementar e dinâmica que rege fisiologia, patologia e tratamento na MTC.</p>
@@ -376,7 +402,7 @@
         </div>
       </div>
 
-      <div class="col-lg-6">
+      <div class="col-lg-6" id="teo-substancias">
         <div class="card p-3 h-100">
           <h6>✨ Substâncias Vitais</h6>
           <ul class="small mb-0">
@@ -389,15 +415,18 @@
         </div>
       </div>
 
-      <div class="col-lg-7">
-        <div class="card">
-          <div class="card-header py-2 fw-semibold small">⏰ Relógio Orgânico (Ciclo Circadiano dos 12 Meridianos)</div>
+      <div class="col-lg-7" id="teo-relogio">
+        <div class="card h-100">
+          <div class="card-header py-2 fw-semibold small d-flex justify-content-between align-items-center">
+            <span>⏰ Relógio Orgânico (Ciclo Circadiano dos 12 Meridianos)</span>
+            <span class="badge bg-success-subtle text-success border d-none" id="kbRelogioNowBadge"></span>
+          </div>
           <div class="table-responsive">
-            <table class="table table-sm mb-0 small">
-              <thead class="table-light"><tr><th style="width:90px">Horário</th><th style="width:155px">Meridiano</th><th>Relevância clínica</th></tr></thead>
+            <table class="table table-sm mb-0 small" id="kbRelogioTable">
+              <thead class="table-light"><tr><th style="width:105px">Horário</th><th style="width:160px">Meridiano</th><th>Relevância clínica</th></tr></thead>
               <tbody>
                 {% for r in relogio_organico %}
-                <tr><td class="font-monospace">{{ r.hora }}</td><td class="fw-semibold">{{ r.orgao }}</td><td class="text-muted">{{ r.nota }}</td></tr>
+                <tr data-hora="{{ r.hora }}"><td class="font-monospace text-nowrap">{{ r.hora }}</td><td class="fw-semibold">{{ r.orgao }}</td><td class="text-muted">{{ r.nota }}</td></tr>
                 {% endfor %}
               </tbody>
             </table>
@@ -406,7 +435,7 @@
       </div>
 
       <div class="col-lg-5">
-        <div class="card p-3 mb-3">
+        <div class="card p-3 mb-3" id="teo-bagang">
           <h6>🧭 Oito Princípios (Ba Gang)</h6>
           <div class="row g-2 small">
             <div class="col-6"><div class="border rounded p-2"><strong>Exterior × Interior</strong><div class="text-muted" style="font-size:.74rem">Pele/canais (resfriado) vs. órgãos internos.</div></div></div>
@@ -416,7 +445,7 @@
           </div>
         </div>
 
-        <div class="card p-3 mb-3">
+        <div class="card p-3 mb-3" id="teo-lingua">
           <h6>👅 Diagnóstico rápido: Língua &amp; Pulso</h6>
           <ul class="small mb-0">
             <li><strong>Língua pálida:</strong> def. Qi/Xue ou Yang (Frio).</li>
@@ -429,47 +458,111 @@
           </ul>
         </div>
 
-        <div class="card p-3 border-danger-subtle">
+        <div class="card p-3 border-danger-subtle" id="teo-seguranca">
           <h6 class="text-danger">⚠️ Segurança &amp; Contraindicações</h6>
           <ul class="small mb-0">
-            <li><strong>Gestação:</strong> evitar <code>IG4</code>, <code>BP6</code>, <code>B60</code>, <code>B67</code>, <code>VB21</code>, <code>VC3–VC7</code>, <code>B31–B34</code>.</li>
+            <li><strong>Gestação:</strong> evitar <a href="#tab-mapas" class="prot-pt-chip is-gest kb-jump-pt" data-cod="IG4">IG4</a><a href="#tab-mapas" class="prot-pt-chip is-gest kb-jump-pt" data-cod="BP6">BP6</a><a href="#tab-mapas" class="prot-pt-chip is-gest kb-jump-pt" data-cod="B60">B60</a><a href="#tab-mapas" class="prot-pt-chip is-gest kb-jump-pt" data-cod="B67">B67</a><a href="#tab-mapas" class="prot-pt-chip is-gest kb-jump-pt" data-cod="VB21">VB21</a><code>VC3–VC7</code>, <code>B31–B34</code>.</li>
             <li><strong>Marcapasso:</strong> <strong>NUNCA</strong> usar eletroacupuntura.</li>
             <li><strong>Anticoagulantes:</strong> evitar sangria/ventosa sangrada; preferir agulhas finas e compressão local.</li>
-            <li><strong>Pneumotórax:</strong> punção sempre oblíqua/superficial em <code>VB21</code>, <code>P1</code>, <code>B11–B21</code>, <code>VC17</code>.</li>
+            <li><strong>Pneumotórax:</strong> punção oblíqua/superficial em <a href="#tab-mapas" class="prot-pt-chip kb-jump-pt" data-cod="VB21">VB21</a><a href="#tab-mapas" class="prot-pt-chip kb-jump-pt" data-cod="P1">P1</a><a href="#tab-mapas" class="prot-pt-chip kb-jump-pt" data-cod="VC17">VC17</a><code>B11–B21</code>.</li>
           </ul>
         </div>
       </div>
 
-      <div class="col-lg-8">
-        <div class="card">
-          <div class="card-header py-2 fw-semibold small">🌟 8 Vasos Maravilhosos &amp; Pontos de Confluência (em pares)</div>
+      {# NOVO: Pontos Mu, Shu & Yuan dos 12 Zang-Fu #}
+      <div class="col-lg-6" id="teo-mushu">
+        <div class="card h-100">
+          <div class="card-header py-2 fw-semibold small">🎯 Pontos Mu Frontais, Shu Dorsais &amp; Yuan (12 Zang-Fu)</div>
           <div class="table-responsive">
-            <table class="table table-sm mb-0 small">
-              <thead class="table-light"><tr><th>Vaso</th><th>Ponto mestre</th><th>Par</th><th>Principais indicações</th></tr></thead>
+            <table class="table table-sm mb-0 small align-middle">
+              <thead class="table-light">
+                <tr><th>Órgão / Víscera</th><th class="text-center">Mu (Agudo/Ant.)</th><th class="text-center">Shu (Crônico/Post.)</th><th class="text-center">Yuan (Fonte)</th></tr>
+              </thead>
               <tbody>
-                {% for v in vasos_maravilhosos %}
-                <tr><td class="fw-semibold">{{ v.vaso }}</td><td>{{ v.ponto }}</td><td>{{ v.par }}</td><td class="text-muted">{{ v.uso }}</td></tr>
-                {% endfor %}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <div class="col-lg-4">
-        <div class="card">
-          <div class="card-header py-2 fw-semibold small">🎯 8 Pontos Influentes (Hui)</div>
-          <div class="table-responsive">
-            <table class="table table-sm mb-0 small">
-              <tbody>
-                {% for h in oito_influentes %}
-                <tr><td class="fw-semibold">{{ h.tecido }}</td><td class="text-end">{{ h.ponto }}</td></tr>
+                {% for ms in mu_shu_zang_fu %}
+                <tr>
+                  <td><strong>{{ ms.orgao }}</strong> <span class="badge bg-body-secondary text-body-secondary fw-normal" style="font-size:.65rem">{{ ms.tipo }}</span></td>
+                  <td class="text-center">
+                    {% if ms.mu in cods_validos %}<a href="#tab-mapas" class="prot-pt-chip kb-jump-pt m-0" data-cod="{{ ms.mu }}">{{ ms.mu }}</a>{% else %}<span class="text-muted font-monospace">{{ ms.mu }}</span>{% endif %}
+                  </td>
+                  <td class="text-center">
+                    {% if ms.shu in cods_validos %}<a href="#tab-mapas" class="prot-pt-chip kb-jump-pt m-0" data-cod="{{ ms.shu }}">{{ ms.shu }}</a>{% else %}<span class="text-muted font-monospace">{{ ms.shu }}</span>{% endif %}
+                  </td>
+                  <td class="text-center">
+                    {% if ms.yuan in cods_validos %}<a href="#tab-mapas" class="prot-pt-chip kb-jump-pt m-0" data-cod="{{ ms.yuan }}">{{ ms.yuan }}</a>{% else %}<span class="text-muted font-monospace">{{ ms.yuan }}</span>{% endif %}
+                  </td>
+                </tr>
                 {% endfor %}
               </tbody>
             </table>
           </div>
           <div class="card-footer py-2 small text-muted">
-            <strong>Quatro Portões:</strong> <code>IG4 + F3</code> (bilateral) — desbloqueia Qi/Xue sistêmico e alivia dor e estresse.
+            <strong>Dica:</strong> <em>Mu</em> (ventral) = doenças agudas/calor · <em>Shu</em> (dorsal) = doenças crônicas/deficiência · <em>Yuan</em> = equilibra o órgão de origem.
+          </div>
+        </div>
+      </div>
+
+      {# NOVO: 10 Combinações Clássicas de Ouro #}
+      <div class="col-lg-6" id="teo-combos">
+        <div class="card h-100">
+          <div class="card-header py-2 fw-semibold small">✨ 10 Combinações Clássicas de Ouro (clique no ponto p/ ver no mapa)</div>
+          <div class="list-group list-group-flush small">
+            {% for cb in combinacoes_classicas %}
+            <div class="list-group-item py-2">
+              <div class="d-flex justify-content-between align-items-start flex-wrap gap-1 mb-1">
+                <strong>{{ cb.nome }}</strong>
+                <span class="badge bg-body-secondary text-body-secondary fw-normal" style="font-size:.67rem">{{ cb.padrao }}</span>
+              </div>
+              <div class="mb-1">
+                {% for cod in cb.codigos %}
+                <a href="#tab-mapas" class="prot-pt-chip kb-jump-pt" data-cod="{{ cod }}">{{ cod }}</a>
+                {% endfor %}
+              </div>
+              <div class="text-muted" style="font-size:.75rem">{{ cb.dica }}</div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-8" id="teo-vasos">
+        <div class="card h-100">
+          <div class="card-header py-2 fw-semibold small">🌟 8 Vasos Maravilhosos &amp; Pontos de Confluência (em pares)</div>
+          <div class="table-responsive">
+            <table class="table table-sm mb-0 small align-middle">
+              <thead class="table-light"><tr><th>Vaso</th><th>Ponto mestre</th><th>Par</th><th>Principais indicações</th></tr></thead>
+              <tbody>
+                {% for v in vasos_maravilhosos %}
+                <tr>
+                  <td class="fw-semibold">{{ v.vaso }}</td>
+                  <td><a href="#tab-mapas" class="prot-pt-chip kb-jump-pt m-0" data-cod="{{ v.ponto|slice:':3'|cut:' ' }}">{{ v.ponto }}</a></td>
+                  <td><a href="#tab-mapas" class="prot-pt-chip kb-jump-pt m-0" data-cod="{{ v.par|slice:':3'|cut:' ' }}">{{ v.par }}</a></td>
+                  <td class="text-muted">{{ v.uso }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-4" id="teo-influentes">
+        <div class="card h-100">
+          <div class="card-header py-2 fw-semibold small">🎯 8 Pontos Influentes (Hui)</div>
+          <div class="table-responsive">
+            <table class="table table-sm mb-0 small align-middle">
+              <tbody>
+                {% for h in oito_influentes %}
+                <tr>
+                  <td class="fw-semibold">{{ h.tecido }}</td>
+                  <td class="text-end"><a href="#tab-mapas" class="prot-pt-chip kb-jump-pt m-0" data-cod="{{ h.codigo }}">{{ h.ponto }}</a></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <div class="card-footer py-2 small text-muted">
+            <strong>Quatro Portões:</strong> <a href="#tab-mapas" class="prot-pt-chip kb-jump-pt" data-cod="IG4">IG4</a><a href="#tab-mapas" class="prot-pt-chip kb-jump-pt" data-cod="F3">F3</a> (bilateral) — desbloqueia Qi/Xue sistêmico e alivia dor e estresse.
           </div>
         </div>
       </div>
@@ -487,6 +580,11 @@
               <input class="form-check-input" type="checkbox" id="kbAurZonasToggle">
               <label class="form-check-label" for="kbAurZonasToggle">Zonas anatômicas</label>
             </div>
+          </div>
+
+          <div class="input-group input-group-sm mb-2">
+            <input type="search" id="kbAurBusca" class="form-control" placeholder="Buscar ponto, zona ou indicação (ex.: insônia, ciático, bruxismo, fome)…">
+            <button type="button" class="btn btn-outline-secondary d-none" id="kbAurLimparBusca" title="Limpar busca">🧹</button>
           </div>
 
           <div class="d-flex flex-wrap gap-1 mb-2">
@@ -535,9 +633,9 @@
           <p class="small text-muted mb-0">Clique em qualquer ponto na orelha ao lado ou escolha um dos protocolos rápidos abaixo.</p>
         </div>
 
-        {# 6 Protocolos auriculares clássicos #}
+        {# 8 Protocolos auriculares clássicos #}
         <div class="card">
-          <div class="card-header py-2 fw-semibold small">⭐ Protocolos Auriculares Clássicos (destacar em 1 clique)</div>
+          <div class="card-header py-2 fw-semibold small">⭐ Protocolos Auriculares Clássicos ({{ auriculo_protocolos|length }} — destacar ou copiar)</div>
           <div class="list-group list-group-flush small">
             {% for pr in auriculo_protocolos %}
             <div class="list-group-item d-flex justify-content-between align-items-start gap-2 py-2">
@@ -545,7 +643,10 @@
                 <div class="fw-semibold">{{ pr.nome }}</div>
                 <div class="text-muted" style="font-size:.75rem">{{ pr.obs }}</div>
               </div>
-              <button type="button" class="btn btn-sm btn-outline-primary text-nowrap kb-aur-prot-btn" data-prot="{{ pr.id }}">👁 Destacar</button>
+              <div class="d-flex gap-1 flex-nowrap">
+                <button type="button" class="btn btn-sm btn-outline-primary text-nowrap py-0 kb-aur-prot-btn" data-prot="{{ pr.id }}">👁 Destacar</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap py-0 kb-aur-copy-btn" data-codes="{{ pr.aur_codes }}" title="Copiar pontos p/ atendimento">📋</button>
+              </div>
             </div>
             {% endfor %}
           </div>
@@ -577,5 +678,6 @@
 <script id="kbAurCoresData" type="application/json">{{ kb_auriculo_cores_json|safe }}</script>
 <script id="kbAurZonasData" type="application/json">{{ kb_auriculo_zonas_json|safe }}</script>
 <script id="kbAurProtData" type="application/json">{{ kb_auriculo_protocolos_json|safe }}</script>
-<script src="{% static 'acuos_base_mtc.js' %}?v=1330"></script>
+<script id="kbInitData" type="application/json">{"ponto":"{{ ponto_inicial|escapejs }}","aur":"{{ aur_inicial|escapejs }}","prot":"{{ prot_aur_inicial|escapejs }}"}</script>
+<script src="{% static 'acuos_base_mtc.js' %}?v=1340"></script>
 {% endblock %}

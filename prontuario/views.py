@@ -445,12 +445,20 @@ def transcrever_audio_rapido(request):
 
 @login_required
 def protocolo_list(request):
-    """Biblioteca em 2 partes: protocolos customizados + 44 padrões clássicos da MTC."""
+    """Biblioteca em 3 abas separadas: Sistêmica (Agulhas & Moxa), Auriculoterapia e Meus."""
+    import json as _json
+
     from .models import Protocolo
+    from .pontos_mtc import catalogo_para_js
     from .protocolos_mtc import (
+        PROTOCOLOS_AURICULARES_MTC,
         PROTOCOLOS_CLASSICOS_MTC,
+        PROTOCOLOS_SISTEMICOS_MTC,
+        _tem_cautela_gestacao,
         buscar_protocolo_classico,
-        categorias_classicos,
+        categorias_sistemicas_resumo,
+        classificar_protocolo,
+        pontos_do_protocolo,
     )
 
     if request.method == "POST":
@@ -458,12 +466,20 @@ def protocolo_list(request):
         if acao == "excluir":
             Protocolo.objects.filter(pk=request.POST.get("pk")).delete()
             messages.success(request, "Protocolo removido.")
-            return redirect("protocolo_list")
+            return redirect(f"{reverse('protocolo_list')}?aba=meus")
+        if acao == "alternar_ativo":
+            obj = Protocolo.objects.filter(pk=request.POST.get("pk")).first()
+            if obj:
+                obj.ativo = not obj.ativo
+                obj.save(update_fields=["ativo"])
+                estado = "ativado" if obj.ativo else "desativado"
+                messages.success(request, f"Protocolo '{obj.nome}' {estado}.")
+            return redirect(f"{reverse('protocolo_list')}?aba=meus")
         if acao == "clonar_padrao":
             orig = buscar_protocolo_classico(request.POST.get("classico_id", ""))
             if not orig:
                 messages.error(request, "Protocolo clássico não encontrado.")
-                return redirect("protocolo_list")
+                return redirect(f"{reverse('protocolo_list')}?aba=sistemicos")
             nome = orig["nome"]
             if Protocolo.objects.filter(nome=nome).exists():
                 nome = f"{nome} (cópia)"
@@ -476,12 +492,12 @@ def protocolo_list(request):
                 ativo=True,
             )
             messages.success(request, f"Protocolo '{nome}' copiado para Meus Protocolos — você já pode editá-lo!")
-            return redirect("protocolo_list")
+            return redirect(f"{reverse('protocolo_list')}?aba=meus")
         nome = (request.POST.get("nome") or "").strip()
         pontos = (request.POST.get("pontos") or "").strip()
         if not nome or not pontos:
             messages.error(request, "Informe nome e pontos do protocolo.")
-            return redirect("protocolo_list")
+            return redirect(f"{reverse('protocolo_list')}?aba=meus")
         pk = request.POST.get("pk") if acao == "editar" else None
         defaults = {
             "nome": nome,
@@ -497,16 +513,53 @@ def protocolo_list(request):
         else:
             Protocolo.objects.create(**defaults)
             messages.success(request, f"Protocolo '{nome}' criado.")
-        return redirect("protocolo_list")
+        return redirect(f"{reverse('protocolo_list')}?aba=meus")
 
-    protocolos = Protocolo.objects.all()
+    protocolos = []
+    for pr in Protocolo.objects.all().order_by("-ativo", "nome"):
+        info = classificar_protocolo(pr.pontos, pr.tecnicas)
+        pr.pontos_chips = pontos_do_protocolo(pr.pontos)
+        pr.cautela_gestacao = _tem_cautela_gestacao(pr.pontos)
+        pr.tipo = info["tipo"]
+        pr.usa_moxa = info["usa_moxa"]
+        pr.somente_moxa = info["somente_moxa"]
+        pr.usa_ventosa = info["usa_ventosa"]
+        pr.usa_agulha = info["usa_agulha"]
+        pr.modalidade_label = info["modalidade_label"]
+        protocolos.append(pr)
+
+    q_inicial = (request.GET.get("q") or "").strip()
+    aba_req = (request.GET.get("aba") or "").strip().lower()
+    if aba_req in ("sistemicos", "auriculo", "meus"):
+        aba_ativa = aba_req
+    elif aba_req == "classicos":
+        aba_ativa = "auriculo" if "aur-" in q_inicial.lower() else "sistemicos"
+    else:
+        aba_ativa = "meus" if protocolos else "sistemicos"
+
+    atlas_js = catalogo_para_js()
+    cods_validos = {p["codigo"] for p in atlas_js}
+
     return render(
         request,
         "prontuario/protocolos.html",
         {
             "protocolos": protocolos,
             "protocolos_classicos": PROTOCOLOS_CLASSICOS_MTC,
-            "categorias_classicos": categorias_classicos(),
+            "protocolos_sistemicos": PROTOCOLOS_SISTEMICOS_MTC,
+            "protocolos_auriculares": PROTOCOLOS_AURICULARES_MTC,
+            "categorias_sistemicas_resumo": categorias_sistemicas_resumo(),
+            "qtd_so_agulha": sum(1 for p in PROTOCOLOS_SISTEMICOS_MTC if p["usa_agulha"] and not p["usa_moxa"] and not p["usa_ventosa"]),
+            "qtd_moxa": sum(1 for p in PROTOCOLOS_SISTEMICOS_MTC if p["usa_moxa"]),
+            "qtd_so_moxa": sum(1 for p in PROTOCOLOS_SISTEMICOS_MTC if p["somente_moxa"]),
+            "qtd_ventosa": sum(1 for p in PROTOCOLOS_SISTEMICOS_MTC if p["usa_ventosa"]),
+            "meus_qtd_sist": sum(1 for p in protocolos if p.tipo == "sistemico"),
+            "meus_qtd_aur": sum(1 for p in protocolos if p.tipo == "auriculo"),
+            "meus_qtd_moxa": sum(1 for p in protocolos if p.usa_moxa),
+            "aba_ativa": aba_ativa,
+            "q_inicial": q_inicial,
+            "atlas_pontos_json": _json.dumps(atlas_js, ensure_ascii=False),
+            "cods_atlas_validos": cods_validos,
         },
     )
 
@@ -1253,7 +1306,26 @@ def atendimento(request, patient_pk):
         insumos_lista.append(m)
 
     from .models import Protocolo
-    from .protocolos_mtc import protocolos_classicos_agrupados
+    from .protocolos_mtc import (
+        classificar_protocolo,
+        protocolos_auriculares,
+        protocolos_sistemicos_agrupados,
+    )
+
+    custom_sist = []
+    custom_aur = []
+    custom_misto = []
+    for pr in Protocolo.objects.filter(ativo=True).order_by("nome"):
+        info = classificar_protocolo(pr.pontos, pr.tecnicas)
+        pr.tipo = info["tipo"]
+        pr.usa_moxa = info["usa_moxa"]
+        pr.modalidade_label = info["modalidade_label"]
+        if pr.tipo == "auriculo":
+            custom_aur.append(pr)
+        elif pr.tipo == "misto":
+            custom_misto.append(pr)
+        else:
+            custom_sist.append(pr)
 
     ultimas_sessoes = list(patient.sessoes.order_by("-data", "-criado_em")[:3])
     ultima_sessao = ultimas_sessoes[0] if ultimas_sessoes else None
@@ -1283,8 +1355,11 @@ def atendimento(request, patient_pk):
             "sessao_aberta": sessao_aberta,
             "outro_aberto": outro_aberto,
             "insumos_lista": insumos_lista,
-            "protocolos_ativos": list(Protocolo.objects.filter(ativo=True)),
-            "protocolos_classicos_grupos": protocolos_classicos_agrupados(),
+            "protocolos_custom_sistemicos": custom_sist,
+            "protocolos_custom_auriculares": custom_aur,
+            "protocolos_custom_misto": custom_misto,
+            "protocolos_sistemicos_grupos": protocolos_sistemicos_agrupados(),
+            "protocolos_auriculares_lista": protocolos_auriculares(),
             "ultimas_sessoes": ultimas_sessoes,
             "ultimos_pontos": ultimos_pontos,
             "ultimas_tecnicas": ultimas_tecnicas,
@@ -1327,12 +1402,22 @@ def base_mtc(request):
     if aba not in ("mapas", "pontos", "elementos", "teoria", "auriculoterapia"):
         aba = "mapas"
 
+    ponto_inicial = (request.GET.get("ponto") or "").strip().upper()
+    aur_inicial = (request.GET.get("aur") or "").strip().lower()
+    prot_aur_inicial = (request.GET.get("prot") or "").strip().lower()
+    cods_validos = {p["codigo"] for p in dados["pontos"]}
+
     return render(
         request,
         "prontuario/base_mtc.html",
         {
             **dados,
             "aba_ativa": aba,
+            "ponto_inicial": ponto_inicial,
+            "aur_inicial": aur_inicial,
+            "prot_aur_inicial": prot_aur_inicial,
+            "cods_validos": cods_validos,
+            "fichas_completas_qtd": sum(1 for p in dados["pontos"] if p.get("tem_ficha_completa")),
             "kb_pontos_json": _json.dumps(dados["pontos"], ensure_ascii=False),
             "kb_lateral_json": _json.dumps(dados["mapa_lateral"], ensure_ascii=False),
             "kb_cabeca_json": _json.dumps(dados["mapa_cabeca"], ensure_ascii=False),

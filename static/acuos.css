@@ -1,4 +1,4 @@
-/* AcuOS v1.33.0 — Design System & Dark Mode */
+/* AcuOS v1.4.0 — Design System & Dark Mode */
 :root {
   --acuos-bg: #f5f7f8;
   --acuos-surface: #ffffff;
@@ -533,3 +533,116 @@ body {
 .kb-pin.is-selected circle:last-of-type {
   filter: drop-shadow(0 0 3px rgba(15, 23, 42, 0.45));
 }
+
+/* ===== Protocolos MTC — Abas, Chips de Categoria & Chips de Pontos ===== */
+.prot-cat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-bottom: 4px;
+}
+@media (max-width: 767.98px) {
+  .prot-cat-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+.prot-cat-chip {
+  white-space: nowrap;
+  border: 1px solid var(--acuos-border);
+  background: var(--acuos-surface);
+  color: var(--bs-body-color);
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.prot-cat-chip:hover {
+  border-color: #0f766e;
+  color: #0f766e;
+}
+.prot-cat-chip.active {
+  background: #0f766e;
+  border-color: #0f766e;
+  color: #fff;
+}
+.prot-pt-chip {
+  display: inline-block;
+  font-family: var(--bs-font-monospace);
+  font-size: 0.73rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--acuos-border);
+  background: var(--acuos-surface);
+  color: #0f766e;
+  text-decoration: none;
+  margin: 0 3px 4px 0;
+  transition: background 0.15s, border-color 0.15s;
+}
+.prot-pt-chip:hover {
+  background: rgba(15, 118, 110, 0.10);
+  border-color: #0f766e;
+  color: #0d5c63;
+}
+.prot-pt-chip.is-gest {
+  border-color: rgba(220, 38, 38, 0.45);
+  color: #dc2626;
+  background: rgba(220, 38, 38, 0.06);
+}
+.prot-pt-chip.is-gest:hover {
+  background: rgba(220, 38, 38, 0.14);
+  border-color: #dc2626;
+}
+.prot-pt-chip.is-aur {
+  border-color: rgba(217, 119, 6, 0.45);
+  color: #b45309;
+}
+.prot-modal-svg {
+  width: 100%;
+  height: auto;
+  max-width: 240px;
+  display: block;
+  margin: 0 auto;
+}
+.kb-teoria-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.kb-teoria-nav a {
+  font-size: 0.76rem;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--acuos-border);
+  background: var(--acuos-surface);
+  color: var(--bs-body-color);
+  text-decoration: none;
+}
+.kb-teoria-nav a:hover {
+  border-color: #0f766e;
+  color: #0f766e;
+}
+.kb-row-click { cursor: pointer; }
+.kb-row-expand td {
+  background: var(--bs-tertiary-bg);
+  padding: 10px 14px !important;
+}
+.kb-relogio-agora {
+  background: rgba(15, 118, 110, 0.10) !important;
+  font-weight: 600;
+}
+.kb-jump-pt {
+  cursor: pointer;
+}
+[data-bs-theme="dark"] .prot-cat-chip:hover { border-color: #2dd4bf; color: #5eead4; }
+[data-bs-theme="dark"] .prot-cat-chip.active { background: #14b8a6; border-color: #14b8a6; color: #042f2e; }
+[data-bs-theme="dark"] .prot-pt-chip { color: #5eead4; background: #0f172a; }
+[data-bs-theme="dark"] .prot-pt-chip:hover { border-color: #2dd4bf; color: #99f6e4; }
+[data-bs-theme="dark"] .prot-pt-chip.is-gest { color: #fca5a5; background: rgba(220, 38, 38, 0.16); border-color: rgba(248, 113, 113, 0.45); }
+[data-bs-theme="dark"] .prot-pt-chip.is-aur { color: #fcd34d; border-color: rgba(251, 191, 36, 0.45); }
+[data-bs-theme="dark"] .kb-teoria-nav a:hover { border-color: #2dd4bf; color: #5eead4; }
+[data-bs-theme="dark"] .kb-relogio-agora { background: rgba(45, 212, 191, 0.14) !important; }

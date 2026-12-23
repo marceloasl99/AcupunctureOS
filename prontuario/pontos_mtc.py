@@ -226,6 +226,18 @@ ATLAS_PONTOS: list[dict] = [
     _pt("Aur-Ciático", "Ciático (Auricular)", "Auriculoterapia", "auricular", 88, 106, aliases=("Ciatico",), bilateral=False),
     _pt("Aur-Fome", "Fome (Auricular)", "Auriculoterapia", "auricular", 150, 166, bilateral=False),
     _pt("Aur-Olho", "Olho (Auricular)", "Auriculoterapia", "auricular", 112, 232, bilateral=False),
+    _pt("Aur-Endócrino", "Endócrino (Auricular)", "Auriculoterapia", "auricular", 116, 198, aliases=("Endocrino", "Endocrino auricular"), bilateral=False, cautela_gestacao=True),
+    _pt("Aur-Ápice", "Ápice da Orelha", "Auriculoterapia", "auricular", 118, 24, aliases=("Apice", "Apice da orelha"), bilateral=False),
+    _pt("Aur-Boca", "Boca / Esôfago", "Auriculoterapia", "auricular", 122, 150, aliases=("Boca/Esofago", "Esofago", "Boca auricular"), bilateral=False),
+    _pt("Aur-ATM", "ATM / Maxilar", "Auriculoterapia", "auricular", 76, 224, aliases=("Maxilar", "Bruxismo", "ATM auricular"), bilateral=False),
+    _pt("Aur-Temporal", "Temporal / Taiyang", "Auriculoterapia", "auricular", 94, 204, aliases=("Taiyang auricular", "Temporal auricular"), bilateral=False),
+    _pt("Aur-Occipital", "Occipital (Auricular)", "Auriculoterapia", "auricular", 78, 194, aliases=("Occipital auricular",), bilateral=False),
+    _pt("Aur-Frontal", "Frontal (Auricular)", "Auriculoterapia", "auricular", 108, 206, aliases=("Frontal auricular",), bilateral=False),
+    _pt("Aur-Ombro", "Ombro (Auricular)", "Auriculoterapia", "auricular", 54, 150, aliases=("Ombro auricular",), bilateral=False),
+    _pt("Aur-Joelho", "Joelho (Auricular)", "Auriculoterapia", "auricular", 88, 64, aliases=("Joelho auricular",), bilateral=False),
+    _pt("Aur-Sacro", "Sacro / Cóccix", "Auriculoterapia", "auricular", 84, 104, aliases=("Sacro auricular", "Coccix", "Sacro"), bilateral=False, cautela_gestacao=True),
+    _pt("Aur-Ponto Zero", "Ponto Zero", "Auriculoterapia", "auricular", 106, 150, aliases=("Ponto Zero", "Zero"), bilateral=False),
+    _pt("Aur-Alergia", "Alergia / Ápice Interno", "Auriculoterapia", "auricular", 108, 46, aliases=("Alergia", "Urticaria", "Alergia auricular"), bilateral=False),
 ]
 
 _BY_CODE: dict[str, dict] = {p["codigo"].upper(): p for p in ATLAS_PONTOS}
@@ -265,14 +277,16 @@ def _buscar_no_atlas(texto: str) -> dict | None:
 
     # 1) Prioriza auriculoterapia (evita confundir Aur-Shenmen com C7 Shenmen)
     if "aur-" in norm or "auricul" in norm or "orelha" in norm:
+        alvo = re.sub(r"^(aur-|auricular\s+)", "", norm).strip()
         for p in ATLAS_PONTOS:
             if p["vista"] != "auricular":
                 continue
-            cod_norm = _norm(p["codigo"]).replace("aur-", "")
-            if cod_norm and cod_norm in norm:
+            cod_norm = _norm(p["codigo"]).replace("aur-", "").strip()
+            if cod_norm and (cod_norm == alvo or cod_norm in norm):
                 return p
             for al in p["aliases"]:
-                if _norm(al) in norm:
+                aln = _norm(al)
+                if aln and (aln == alvo or aln in norm):
                     return p
 
     # 2) Match exato por código PT, intl ou alias de código

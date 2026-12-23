@@ -245,24 +245,51 @@
           </div>
         </div>
 
-        {# Atalhos de protocolo (customizados + 44 padrões clássicos MTC) & repetir última sessão #}
+        {# Atalhos de protocolo separados: Sistêmica (Agulhas/Moxa) vs Auriculoterapia #}
         <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
-          <select id="selProtocolo" class="form-select form-select-sm" style="max-width:320px">
-            <option value="">📚 Aplicar protocolo (meus ou padrões MTC)…</option>
-            {% if protocolos_ativos %}
-            <optgroup label="⭐ Meus protocolos customizados">
-              {% for pr in protocolos_ativos %}
-              <option value="custom_{{ pr.pk }}" data-pontos="{{ pr.pontos }}" data-tecnicas="{{ pr.tecnicas }}">{{ pr.nome }}</option>
+          <select id="filtroTipoProtocolo" class="form-select form-select-sm" style="max-width:170px">
+            <option value="">Todos os tipos</option>
+            <option value="sistemico">📍 Sistêmica (Agulhas)</option>
+            <option value="moxa">🔥 Com Moxa</option>
+            <option value="auriculo">👂 Auriculoterapia</option>
+          </select>
+          <input type="search" id="filtroSelProtocolo" class="form-control form-control-sm" style="max-width:200px"
+                 placeholder="Filtrar (ex.: lombar, NADA)…">
+          <select id="selProtocolo" class="form-select form-select-sm" style="max-width:340px">
+            <option value="">📚 Aplicar protocolo…</option>
+            {% if protocolos_custom_sistemicos %}
+            <optgroup label="⭐ Meus — Sistêmica (Agulhas/Moxa)">
+              {% for pr in protocolos_custom_sistemicos %}
+              <option value="custom_{{ pr.pk }}" data-tipo="sistemico" data-moxa="{{ pr.usa_moxa|yesno:'1,0' }}" data-pontos="{{ pr.pontos }}" data-tecnicas="{{ pr.tecnicas }}">{% if pr.usa_moxa %}🔥 {% endif %}{{ pr.nome }}</option>
               {% endfor %}
             </optgroup>
             {% endif %}
-            {% for grp in protocolos_classicos_grupos %}
-            <optgroup label="📚 MTC — {{ grp.categoria }}">
+            {% if protocolos_custom_auriculares %}
+            <optgroup label="⭐ Meus — Auriculoterapia">
+              {% for pr in protocolos_custom_auriculares %}
+              <option value="custom_{{ pr.pk }}" data-tipo="auriculo" data-moxa="0" data-pontos="{{ pr.pontos }}" data-tecnicas="{{ pr.tecnicas }}">👂 {{ pr.nome }}</option>
+              {% endfor %}
+            </optgroup>
+            {% endif %}
+            {% if protocolos_custom_misto %}
+            <optgroup label="⭐ Meus — Misto">
+              {% for pr in protocolos_custom_misto %}
+              <option value="custom_{{ pr.pk }}" data-tipo="misto" data-moxa="{{ pr.usa_moxa|yesno:'1,0' }}" data-pontos="{{ pr.pontos }}" data-tecnicas="{{ pr.tecnicas }}">🔀 {{ pr.nome }}</option>
+              {% endfor %}
+            </optgroup>
+            {% endif %}
+            {% for grp in protocolos_sistemicos_grupos %}
+            <optgroup label="📍 Sistêmica — {{ grp.categoria }}">
               {% for p in grp.protocolos %}
-              <option value="cls_{{ p.id }}" data-pontos="{{ p.pontos }}" data-tecnicas="{{ p.tecnicas }}">{{ p.nome }}{% if p.cautela_gestacao %} ⚠{% endif %}</option>
+              <option value="cls_{{ p.id }}" data-tipo="sistemico" data-moxa="{{ p.usa_moxa|yesno:'1,0' }}" data-pontos="{{ p.pontos }}" data-tecnicas="{{ p.tecnicas }}">{% if p.somente_moxa %}🔥 {% elif p.usa_moxa %}🔥 {% endif %}{{ p.nome }}{% if p.cautela_gestacao %} ⚠{% endif %}</option>
               {% endfor %}
             </optgroup>
             {% endfor %}
+            <optgroup label="👂 Auriculoterapia (Sementes / Esferas)">
+              {% for p in protocolos_auriculares_lista %}
+              <option value="cls_{{ p.id }}" data-tipo="auriculo" data-moxa="0" data-pontos="{{ p.pontos }}" data-tecnicas="{{ p.tecnicas }}">{{ p.nome }}{% if p.cautela_gestacao %} ⚠{% endif %}</option>
+              {% endfor %}
+            </optgroup>
           </select>
           {% if ultimos_pontos %}
           <button type="button" id="btnRepetirUltima" class="btn btn-sm btn-outline-secondary"
@@ -593,7 +620,68 @@ document.querySelectorAll('.mtc-chip input[type=checkbox]').forEach(function (cb
 // Aplicar protocolo salvo / repetir última sessão (sincroniza direto com o Mapa SVG)
 (function () {
   var sel = document.getElementById('selProtocolo');
+  var filtroProt = document.getElementById('filtroSelProtocolo');
+  var filtroTipo = document.getElementById('filtroTipoProtocolo');
   var inpTec = document.getElementById('id_tecnicas');
+  if ((filtroProt || filtroTipo) && sel) {
+    var origGroups = [];
+    sel.querySelectorAll('optgroup').forEach(function (og) {
+      var opts = [];
+      og.querySelectorAll('option').forEach(function (op) {
+        opts.push({
+          value: op.value,
+          text: op.textContent,
+          tipo: op.dataset.tipo || 'sistemico',
+          moxa: op.dataset.moxa || '0',
+          pontos: op.dataset.pontos || '',
+          tecnicas: op.dataset.tecnicas || '',
+        });
+      });
+      origGroups.push({ label: og.label, opts: opts });
+    });
+    function normProt(s) {
+      return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    }
+    function aplicarFiltroProt() {
+      var q = normProt(filtroProt ? filtroProt.value : '');
+      var tipo = filtroTipo ? filtroTipo.value : '';
+      var prevVal = sel.value;
+      sel.innerHTML = '';
+      var firstOpt = document.createElement('option');
+      firstOpt.value = '';
+      var total = 0;
+      origGroups.forEach(function (g) {
+        var matched = g.opts.filter(function (o) {
+          if (tipo === 'moxa' && o.moxa !== '1') return false;
+          if (tipo === 'auriculo' && o.tipo !== 'auriculo') return false;
+          if (tipo === 'sistemico' && o.tipo !== 'sistemico') return false;
+          return !q || normProt(g.label + ' ' + o.text + ' ' + o.pontos + ' ' + o.tecnicas).indexOf(q) !== -1;
+        });
+        if (!matched.length) return;
+        var og = document.createElement('optgroup');
+        og.label = g.label;
+        matched.forEach(function (o) {
+          var op = document.createElement('option');
+          op.value = o.value;
+          op.textContent = o.text;
+          op.dataset.tipo = o.tipo;
+          op.dataset.moxa = o.moxa;
+          op.dataset.pontos = o.pontos;
+          op.dataset.tecnicas = o.tecnicas;
+          og.appendChild(op);
+          total += 1;
+        });
+        sel.appendChild(og);
+      });
+      firstOpt.textContent = (q || tipo)
+        ? (total ? '📚 ' + total + ' protocolo(s) encontrado(s)…' : 'Nenhum protocolo encontrado')
+        : '📚 Aplicar protocolo…';
+      sel.insertBefore(firstOpt, sel.firstChild);
+      sel.value = prevVal && sel.querySelector('option[value="' + prevVal + '"]') ? prevVal : '';
+    }
+    if (filtroProt) filtroProt.addEventListener('input', aplicarFiltroProt);
+    if (filtroTipo) filtroTipo.addEventListener('change', aplicarFiltroProt);
+  }
   if (sel) {
     sel.addEventListener('change', function () {
       var op = sel.options[sel.selectedIndex];
