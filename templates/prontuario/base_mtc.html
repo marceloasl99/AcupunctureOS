@@ -1,0 +1,581 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Base de Conhecimento MTC — AcuOS{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div>
+    <h4 class="mb-0">📖 Base de Conhecimento MTC</h4>
+    <small class="text-muted">Documentação técnica de acupuntura: mapas em múltiplos ângulos, pontos, 5 elementos, teoria básica e auriculoterapia.</small>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'protocolo_list' %}" class="btn btn-sm btn-outline-secondary">📚 Meus protocolos</a>
+    <a href="{% url 'atendimento_iniciar' %}" class="btn btn-sm btn-primary">▶ Iniciar atendimento</a>
+  </div>
+</div>
+
+{# Abas principais #}
+<ul class="nav nav-tabs aj-tabs mb-3" id="tabsBaseMtc" role="tablist">
+  <li class="nav-item" role="presentation">
+    <button class="nav-link{% if aba_ativa == 'mapas' %} active{% endif %}" data-bs-toggle="tab" data-bs-target="#tab-mapas" type="button">🗺️ Mapas Anatômicos</button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link{% if aba_ativa == 'pontos' %} active{% endif %}" data-bs-toggle="tab" data-bs-target="#tab-pontos" type="button">📍 Lista de Pontos <span class="badge bg-body-secondary text-body-secondary ms-1">{{ pontos|length }}</span></button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link{% if aba_ativa == 'elementos' %} active{% endif %}" data-bs-toggle="tab" data-bs-target="#tab-elementos" type="button">☯️ 5 Elementos</button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link{% if aba_ativa == 'teoria' %} active{% endif %}" data-bs-toggle="tab" data-bs-target="#tab-teoria" type="button">📚 Teoria Básica MTC</button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link{% if aba_ativa == 'auriculoterapia' %} active{% endif %}" data-bs-toggle="tab" data-bs-target="#tab-auriculoterapia" type="button">👂 Auriculoterapia</button>
+  </li>
+</ul>
+
+<div class="tab-content">
+  {# ==================== ABA 1: MAPAS ANATÔMICOS (5 ÂNGULOS) ==================== #}
+  <div class="tab-pane fade{% if aba_ativa == 'mapas' %} show active{% endif %}" id="tab-mapas">
+    <div class="card p-2 mb-3">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+        <div class="btn-group btn-group-sm flex-wrap" role="group" id="kbAngleBtns">
+          <button type="button" class="btn btn-outline-primary active" data-angle="todos">Todos (5)</button>
+          <button type="button" class="btn btn-outline-primary" data-angle="anterior">Anterior</button>
+          <button type="button" class="btn btn-outline-primary" data-angle="posterior">Posterior</button>
+          <button type="button" class="btn btn-outline-primary" data-angle="lateral">Lateral</button>
+          <button type="button" class="btn btn-outline-primary" data-angle="cabeca">Cabeça/Face</button>
+          <button type="button" class="btn btn-outline-primary" data-angle="distal">Mão &amp; Pé</button>
+        </div>
+        <div class="form-check form-check-inline mb-0 small">
+          <input class="form-check-input" type="checkbox" id="kbMapGestacao">
+          <label class="form-check-label text-danger fw-semibold" for="kbMapGestacao">⚠ Somente cautela gestação</label>
+        </div>
+      </div>
+      <div class="row g-2 align-items-center">
+        <div class="col-6 col-md-4">
+          <select id="kbMapMeridiano" class="form-select form-select-sm">
+            <option value="">Todos os meridianos</option>
+            {% for m in meridianos %}<option value="{{ m }}">{{ m }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-6 col-md-3">
+          <select id="kbMapElemento" class="form-select form-select-sm">
+            <option value="">Todos elementos</option>
+            {% for el in elementos_lista %}<option value="{{ el }}">{{ el }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-12 col-md-5">
+          <input type="search" id="kbMapBusca" class="form-control form-control-sm" placeholder="Buscar ponto (E36, ST36, Zusanli, lombar…)">
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-lg-8">
+        <div class="row g-2" id="kbMapsGrid">
+          {# Anterior #}
+          <div class="col-6 col-md-4 kb-angle-card" data-angle="anterior">
+            <div class="kb-svg-card">
+              <div class="mapa-svg-title">ANTERIOR <span class="text-muted fw-normal">(D · E)</span></div>
+              <svg viewBox="0 0 240 470" class="kb-body-svg" id="kbSvgAnterior" data-angle="anterior">
+                <g class="mapa-silhouette">
+                  <ellipse cx="120" cy="40" rx="22" ry="27"/>
+                  <path d="M108,64 L108,82 L132,82 L132,64 Z"/>
+                  <path d="M108,82 C92,86 72,94 64,104 L52,148 L36,204 L26,232 C22,240 20,250 24,256 C28,260 36,254 40,244 L48,216 L64,166 L76,130 L78,192 C78,214 76,234 74,252 L74,264 L90,342 L90,418 C88,430 84,442 88,448 C94,454 110,450 112,438 L112,350 L116,274 L120,262 L124,274 L128,350 L128,438 C130,450 146,454 152,448 C156,442 152,430 150,418 L150,342 L166,264 L166,252 C164,234 162,214 162,192 L164,130 L176,166 L192,216 L200,244 C204,254 212,260 216,256 C220,250 218,240 214,232 L204,204 L188,148 L176,104 C168,94 148,86 132,82 Z"/>
+                  <path class="mapa-anatomy-line" d="M120,82 L120,260 M84,100 Q120,112 156,100 M82,136 Q120,144 158,136 M84,186 Q120,192 156,186 M116,200 A4,4 0 1,0 124,200 A4,4 0 1,0 116,200 M86,254 Q120,268 154,254 M91,334 Q101,340 110,334 M130,334 Q139,340 149,334 M93,424 L110,424 M130,424 L147,424"/>
+                  <text x="16" y="18" class="mapa-side-mark">D</text>
+                  <text x="224" y="18" class="mapa-side-mark" text-anchor="end">E</text>
+                </g>
+                <g class="kb-pins-layer"></g>
+              </svg>
+            </div>
+          </div>
+
+          {# Posterior #}
+          <div class="col-6 col-md-4 kb-angle-card" data-angle="posterior">
+            <div class="kb-svg-card">
+              <div class="mapa-svg-title">POSTERIOR <span class="text-muted fw-normal">(E · D)</span></div>
+              <svg viewBox="0 0 240 470" class="kb-body-svg" id="kbSvgPosterior" data-angle="posterior">
+                <g class="mapa-silhouette">
+                  <ellipse cx="120" cy="40" rx="22" ry="27"/>
+                  <path d="M108,64 L108,82 L132,82 L132,64 Z"/>
+                  <path d="M108,82 C92,86 72,94 64,104 L52,148 L36,204 L26,232 C22,240 20,250 24,256 C28,260 36,254 40,244 L48,216 L64,166 L76,130 L78,192 C78,214 76,234 74,252 L74,264 L90,342 L90,418 C88,430 84,442 88,448 C94,454 110,450 112,438 L112,350 L116,274 L120,262 L124,274 L128,350 L128,438 C130,450 146,454 152,448 C156,442 152,430 150,418 L150,342 L166,264 L166,252 C164,234 162,214 162,192 L164,130 L176,166 L192,216 L200,244 C204,254 212,260 216,256 C220,250 218,240 214,232 L204,204 L188,148 L176,104 C168,94 148,86 132,82 Z"/>
+                  <path class="mapa-anatomy-line" d="M120,66 L120,260 M84,102 Q96,126 110,140 M156,102 Q144,126 130,140 M80,218 Q120,226 160,218 M76,262 Q100,276 120,262 Q140,276 164,262 M91,336 Q101,330 110,336 M130,336 Q139,330 149,336 M93,424 L110,424 M130,424 L147,424"/>
+                  <text x="16" y="18" class="mapa-side-mark">E</text>
+                  <text x="224" y="18" class="mapa-side-mark" text-anchor="end">D</text>
+                </g>
+                <g class="kb-pins-layer"></g>
+              </svg>
+            </div>
+          </div>
+
+          {# Perfil Lateral (Shaoyang) #}
+          <div class="col-6 col-md-4 kb-angle-card" data-angle="lateral">
+            <div class="kb-svg-card">
+              <div class="mapa-svg-title">LATERAL <span class="text-muted fw-normal">(PERFIL)</span></div>
+              <svg viewBox="0 0 240 470" class="kb-body-svg" id="kbSvgLateral" data-angle="lateral">
+                <g class="mapa-silhouette">
+                  {# Cabeça de perfil voltada para a direita #}
+                  <path d="M118,16 C138,16 148,30 148,44 L154,50 L146,56 C146,66 138,72 130,72 L128,84 C144,92 148,118 144,154 C140,186 142,202 148,224 C154,244 150,272 140,304 C134,328 136,348 134,376 L132,422 L152,442 C154,448 148,452 138,452 L104,450 C96,448 96,440 100,432 L104,412 C100,382 104,352 108,332 C104,300 94,274 96,244 C98,218 106,198 100,170 C94,140 94,104 108,82 L106,68 C94,62 90,46 96,30 C100,20 108,16 118,16 Z"/>
+                  {# Braço lateral sutil #}
+                  <path class="mapa-anatomy-line" d="M118,100 C128,116 126,154 118,176 C122,196 126,216 132,238 M120,44 C122,40 126,42 124,52 M104,250 Q122,256 144,248 M112,340 L132,340 M106,426 L132,426"/>
+                  <text x="16" y="18" class="mapa-side-mark">POST.</text>
+                  <text x="224" y="18" class="mapa-side-mark" text-anchor="end">ANT.</text>
+                </g>
+                <g class="kb-pins-layer"></g>
+              </svg>
+            </div>
+          </div>
+
+          {# Zoom Cabeça & Face #}
+          <div class="col-12 col-md-6 kb-angle-card" data-angle="cabeca">
+            <div class="kb-svg-card">
+              <div class="mapa-svg-title">ZOOM — CABEÇA &amp; FACE <span class="text-muted fw-normal">(FRONTAL · PERFIL)</span></div>
+              <svg viewBox="0 0 360 240" class="kb-wide-svg" id="kbSvgCabeca" data-angle="cabeca">
+                <g class="mapa-silhouette">
+                  {# Frontal (centro x=90) #}
+                  <path d="M90,22 C54,22 36,52 38,94 C40,140 58,192 90,196 C122,192 140,140 142,94 C144,52 126,22 90,22 Z"/>
+                  <path d="M74,194 L72,226 L108,226 L106,194 Z"/>
+                  <path class="mapa-anatomy-line" d="M54,84 Q70,76 82,84 M98,84 Q110,76 126,84 M58,98 Q70,94 80,98 M100,98 Q110,94 122,98 M90,90 L84,132 L90,136 L96,132 M74,162 Q90,168 106,162 M90,22 L90,196"/>
+                  {# Perfil direito (centro x=265) #}
+                  <path d="M254,24 C290,24 316,54 314,96 L328,128 L314,134 L318,148 L312,158 L314,174 C308,188 292,192 276,190 L276,226 L216,226 L220,174 C202,154 196,118 204,78 C210,44 230,24 254,24 Z"/>
+                  <path class="mapa-anatomy-line" d="M254,104 C244,104 240,122 246,136 C250,144 258,142 260,130 M292,98 L312,98 M236,162 Q220,170 216,184"/>
+                  <text x="90" y="14" class="mapa-side-mark" text-anchor="middle">FRONTAL</text>
+                  <text x="262" y="14" class="mapa-side-mark" text-anchor="middle">PERFIL</text>
+                </g>
+                <g class="kb-pins-layer"></g>
+              </svg>
+            </div>
+          </div>
+
+          {# Zoom Mão/Antebraço & Pé/Tornozelo #}
+          <div class="col-12 col-md-6 kb-angle-card" data-angle="distal">
+            <div class="kb-svg-card">
+              <div class="mapa-svg-title">ZOOM — MÃO/ANTEBRAÇO &amp; PÉ/TORNOZELO</div>
+              <svg viewBox="0 0 380 240" class="kb-wide-svg" id="kbSvgDistal" data-angle="distal">
+                <g class="mapa-silhouette">
+                  {# Mão & Antebraço #}
+                  <path d="M62,226 L62,146 L52,118 L32,76 C28,64 38,56 46,66 L62,92 L64,40 C64,28 76,28 78,40 L80,82 L88,30 C90,20 102,20 102,32 L102,80 L114,34 C116,24 128,26 126,38 L120,86 L134,54 C138,44 148,48 144,60 L132,116 L126,146 L126,226 Z"/>
+                  <path class="mapa-anatomy-line" d="M62,144 L126,144 M64,178 L124,178 M94,144 L94,226"/>
+                  {# Pé & Tornozelo #}
+                  <path d="M242,20 L242,74 C236,92 238,118 248,142 L262,164 C264,176 266,184 274,186 C286,188 298,180 306,164 L322,158 C332,152 338,140 340,126 C348,108 352,88 344,72 L344,20 Z"/>
+                  <path class="mapa-anatomy-line" d="M242,72 L344,72 M258,158 L254,138 M274,160 L276,136 M292,158 L298,134 M310,152 L318,130 M252,196 C268,214 302,214 316,196"/>
+                  <text x="94" y="14" class="mapa-side-mark" text-anchor="middle">MÃO &amp; ANTEBRAÇO</text>
+                  <text x="292" y="14" class="mapa-side-mark" text-anchor="middle">PÉ &amp; TORNOZELO</text>
+                </g>
+                <g class="kb-pins-layer"></g>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 small text-muted mt-2" style="font-size:.74rem">
+          <span><span class="mapa-leg-dot" style="background:#16a34a"></span>Madeira (F/VB)</span>
+          <span><span class="mapa-leg-dot" style="background:#dc2626"></span>Fogo (C/ID/CS/TA)</span>
+          <span><span class="mapa-leg-dot" style="background:#d97706"></span>Terra (BP/E)</span>
+          <span><span class="mapa-leg-dot" style="background:#64748b"></span>Metal (P/IG)</span>
+          <span><span class="mapa-leg-dot" style="background:#2563eb"></span>Água (R/B)</span>
+          <span><span class="mapa-leg-dot" style="background:#7c3aed"></span>VG / VC / Extras</span>
+          <span><span class="mapa-leg-ring"></span>Cautela gestação</span>
+        </div>
+      </div>
+
+      {# Painel lateral: Ficha técnica do ponto clicado #}
+      <div class="col-lg-4">
+        <div class="card sticky-lg-top" style="top:1rem" id="kbPointCard">
+          <div class="card-header py-2 fw-semibold small d-flex justify-content-between align-items-center">
+            <span>📌 Ficha Técnica do Ponto</span>
+            <span class="badge bg-body-secondary text-body-secondary" id="kbPtsVisiveis">{{ pontos|length }} pontos</span>
+          </div>
+          <div class="card-body small" id="kbPointDetail">
+            <p class="text-muted mb-2">Clique em qualquer ponto nos mapas ao lado (ou em <strong>Ver no mapa</strong> na lista de pontos) para abrir a ficha técnica completa: localização em <em>cun</em>, punção, ações MTC, indicações e cautelas.</p>
+            <div class="d-flex flex-wrap gap-1">
+              <button type="button" class="btn btn-sm btn-outline-primary py-0 kb-quick-pt" data-cod="E36">E36</button>
+              <button type="button" class="btn btn-sm btn-outline-primary py-0 kb-quick-pt" data-cod="IG4">IG4</button>
+              <button type="button" class="btn btn-sm btn-outline-primary py-0 kb-quick-pt" data-cod="BP6">BP6</button>
+              <button type="button" class="btn btn-sm btn-outline-primary py-0 kb-quick-pt" data-cod="F3">F3</button>
+              <button type="button" class="btn btn-sm btn-outline-primary py-0 kb-quick-pt" data-cod="CS6">CS6</button>
+              <button type="button" class="btn btn-sm btn-outline-primary py-0 kb-quick-pt" data-cod="VG20">VG20</button>
+              <button type="button" class="btn btn-sm btn-outline-primary py-0 kb-quick-pt" data-cod="VB20">VB20</button>
+              <button type="button" class="btn btn-sm btn-outline-primary py-0 kb-quick-pt" data-cod="B23">B23</button>
+              <button type="button" class="btn btn-sm btn-outline-primary py-0 kb-quick-pt" data-cod="R3">R3</button>
+              <button type="button" class="btn btn-sm btn-outline-primary py-0 kb-quick-pt" data-cod="C7">C7</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ==================== ABA 2: LISTA COMPLETA DE PONTOS ==================== #}
+  <div class="tab-pane fade{% if aba_ativa == 'pontos' %} show active{% endif %}" id="tab-pontos">
+    <div class="card p-2 mb-3">
+      <div class="row g-2 align-items-center">
+        <div class="col-12 col-md-4">
+          <input type="search" id="kbTblBusca" class="form-control form-control-sm" placeholder="Buscar por código, Pinyin, indicação (ex.: insônia, enxaqueca, dor lombar)…">
+        </div>
+        <div class="col-6 col-md-3">
+          <select id="kbTblMeridiano" class="form-select form-select-sm">
+            <option value="">Todos os meridianos</option>
+            {% for m in meridianos %}<option value="{{ m }}">{{ m }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-6 col-md-2">
+          <select id="kbTblElemento" class="form-select form-select-sm">
+            <option value="">Todos elementos</option>
+            {% for el in elementos_lista %}<option value="{{ el }}">{{ el }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-6 col-md-2">
+          <div class="form-check mb-0 small">
+            <input class="form-check-input" type="checkbox" id="kbTblGestacao">
+            <label class="form-check-label text-danger" for="kbTblGestacao">⚠ Gestação</label>
+          </div>
+        </div>
+        <div class="col-6 col-md-1 text-end">
+          <span class="badge bg-primary" id="kbTblCount">{{ pontos|length }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0 small">
+          <thead class="table-light">
+            <tr>
+              <th style="width:105px">Código</th>
+              <th>Nome (Pinyin)</th>
+              <th class="d-none d-lg-table-cell">Meridiano / Elemento</th>
+              <th class="d-none d-md-table-cell">Categoria</th>
+              <th>Principais indicações</th>
+              <th class="text-end" style="width:110px">Mapa</th>
+            </tr>
+          </thead>
+          <tbody id="kbTblBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <details class="card">
+      <summary class="card-header py-2 fw-semibold small" style="cursor:pointer">📐 Tabela de Medidas Proporcionais em Cun (para localização precisa)</summary>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0 small">
+          <thead class="table-light"><tr><th>Região</th><th>Referência anatômica</th><th class="text-end">Medida</th></tr></thead>
+          <tbody>
+            {% for c in medidas_cun %}
+            <tr><td class="fw-semibold">{{ c.regiao }}</td><td>{{ c.medida }}</td><td class="text-end text-nowrap"><span class="badge bg-body-secondary text-body-secondary">{{ c.cun }}</span></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+
+  {# ==================== ABA 3: CINCO ELEMENTOS (WU XING) ==================== #}
+  <div class="tab-pane fade{% if aba_ativa == 'elementos' %} show active{% endif %}" id="tab-elementos">
+    <div class="row g-3 mb-3">
+      <div class="col-lg-5">
+        <div class="card p-3 h-100 text-center">
+          <h6 class="mb-1">Ciclo dos Cinco Elementos (Wu Xing)</h6>
+          <p class="small text-muted mb-2">Clique em um elemento para ver relações de <strong>Geração (Sheng)</strong>, <strong>Controle (Ke)</strong> e sinais clínicos.</p>
+          <svg viewBox="0 0 420 400" class="w-100 mx-auto" style="max-width:400px" id="kbElemSvg" role="img" aria-label="Diagrama interativo dos Cinco Elementos">
+            <defs>
+              <marker id="arrSheng" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                <path d="M0,0 L8,4 L0,8 Z" fill="#0f766e"/>
+              </marker>
+              <marker id="arrKe" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                <path d="M0,0 L7,3.5 L0,7 Z" fill="#94a3b8"/>
+              </marker>
+            </defs>
+            {# Setas do ciclo externo (Geração / Sheng) #}
+            <g fill="none" stroke="#0f766e" stroke-width="2.4" marker-end="url(#arrSheng)" opacity="0.8">
+              <path d="M248,68 Q316,86 336,126"/>
+              <path d="M358,202 Q356,266 322,300"/>
+              <path d="M262,348 Q210,364 158,348"/>
+              <path d="M98,300 Q64,266 62,202"/>
+              <path d="M84,126 Q104,86 172,68"/>
+            </g>
+            {# Estrela interna (Controle / Ke) #}
+            <g fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#arrKe)" opacity="0.75">
+              <line x1="224" y1="96" x2="284" y2="294"/>
+              <line x1="264" y1="316" x2="100" y2="188"/>
+              <line x1="104" y1="162" x2="312" y2="162"/>
+              <line x1="318" y1="188" x2="156" y2="316"/>
+              <line x1="136" y1="294" x2="196" y2="96"/>
+            </g>
+            <g id="kbElemNodes"></g>
+          </svg>
+          <div class="d-flex justify-content-center gap-3 small text-muted mt-1">
+            <span><strong style="color:#0f766e">━━▶</strong> Geração (Sheng · Mãe → Filho)</span>
+            <span><strong class="text-secondary">┄┄▶</strong> Controle (Ke)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-7">
+        <div class="card p-3 h-100" id="kbElemDetail"></div>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header py-2 fw-semibold small">Tabela de Correspondências dos Cinco Elementos</div>
+      <div class="table-responsive">
+        <table class="table table-sm table-bordered align-middle mb-0 small text-center">
+          <thead class="table-light">
+            <tr>
+              <th>Aspecto</th>
+              {% for e in cinco_elementos %}<th style="color:{{ e.cor }}">{{ e.nome }}</th>{% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="fw-semibold text-start">Zang (Yin)</td>{% for e in cinco_elementos %}<td>{{ e.zang }}</td>{% endfor %}</tr>
+            <tr><td class="fw-semibold text-start">Fu (Yang)</td>{% for e in cinco_elementos %}<td>{{ e.fu }}</td>{% endfor %}</tr>
+            <tr><td class="fw-semibold text-start">Emoção</td>{% for e in cinco_elementos %}<td>{{ e.emocao }}</td>{% endfor %}</tr>
+            <tr><td class="fw-semibold text-start">Estação / Clima</td>{% for e in cinco_elementos %}<td>{{ e.estacao }} / {{ e.clima }}</td>{% endfor %}</tr>
+            <tr><td class="fw-semibold text-start">Sabor / Cor</td>{% for e in cinco_elementos %}<td>{{ e.sabor }} / {{ e.cor_mtc }}</td>{% endfor %}</tr>
+            <tr><td class="fw-semibold text-start">Sentido / Tecido</td>{% for e in cinco_elementos %}<td>{{ e.sentido }} · {{ e.tecido }}</td>{% endfor %}</tr>
+            <tr><td class="fw-semibold text-start">Fluido</td>{% for e in cinco_elementos %}<td>{{ e.fluido }}</td>{% endfor %}</tr>
+            <tr><td class="fw-semibold text-start">Horário pico</td>{% for e in cinco_elementos %}<td style="font-size:.72rem">{{ e.hora }}</td>{% endfor %}</tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header py-2 fw-semibold small">Os 5 Pontos Shu Antigos (Transporte) &amp; Regra Mãe-Filho</div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0 small">
+          <thead class="table-light"><tr><th>Ponto Shu</th><th>Ação energética clássica</th><th>Canais Yin (Zang)</th><th>Canais Yang (Fu)</th></tr></thead>
+          <tbody>
+            {% for s in shu_antigos %}
+            <tr><td class="fw-semibold">{{ s.tipo }}</td><td>{{ s.funcao }}</td><td>{{ s.yin }}</td><td>{{ s.yang }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="card-footer py-2 small text-muted">
+        <strong>Regra clínica clássica:</strong> na <em>deficiência</em>, tonifique o ponto <strong>Mãe</strong> (ex.: no Fígado/Madeira, usar <strong>F8</strong> — Água); no <em>excesso</em>, sede o ponto <strong>Filho</strong> (ex.: no Fígado/Madeira, usar <strong>F2</strong> — Fogo).
+      </div>
+    </div>
+  </div>
+
+  {# ==================== ABA 4: TEORIA BÁSICA MTC ==================== #}
+  <div class="tab-pane fade{% if aba_ativa == 'teoria' %} show active{% endif %}" id="tab-teoria">
+    <div class="row g-3">
+      <div class="col-lg-6">
+        <div class="card p-3 h-100">
+          <h6>☯️ Teoria Yin &amp; Yang</h6>
+          <p class="small text-muted mb-2">Princípio de dualidade complementar e dinâmica que rege fisiologia, patologia e tratamento na MTC.</p>
+          <ul class="small mb-2">
+            <li><strong>Yin:</strong> frio, repouso, interior, substância, noite, descida, cronicidade, órgãos <em>Zang</em>, parte ventral/medial.</li>
+            <li><strong>Yang:</strong> calor, atividade, exterior, função, dia, subida, agudeza, vísceras <em>Fu</em>, dorso/lateral/cabeça.</li>
+            <li><strong>4 Leis:</strong> Oposição · Interdependência · Consumo mútuo · Transformação mútua.</li>
+          </ul>
+          <div class="small bg-body-tertiary rounded p-2">
+            <strong>Estratégia terapêutica:</strong> Excesso de Yang → sedar Calor/Yang · Deficiência de Yin → nutrir Yin · Excesso de Yin (Frio) → aquecer/moxa · Deficiência de Yang → tonificar Yang.
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="card p-3 h-100">
+          <h6>✨ Substâncias Vitais</h6>
+          <ul class="small mb-0">
+            <li><strong>Qi (Energia Vital):</strong> move, aquece, protege (<em>Wei Qi</em>), transforma e sustenta órgãos. Deficiência gera fadiga, voz fraca e prolapsos; estagnação gera dor distensiva e irritabilidade.</li>
+            <li><strong>Xue (Sangue):</strong> nutre e umedece tecidos e ancora o <em>Shen</em>. Governado por Baço (gera), Fígado (armazena) e Coração (move). Deficiência gera palidez, tontura, insônia e unhas fracas.</li>
+            <li><strong>Jin Ye (Líquidos Orgânicos):</strong> hidratam pele, mucosas, articulações e vísceras. Acúmulo vira <em>Umidade</em> ou <em>Mucosidade (Fleuma)</em>.</li>
+            <li><strong>Jing (Essência):</strong> base hereditária (Rim) de crescimento, reprodução e longevidade.</li>
+            <li><strong>Shen (Mente/Espírito):</strong> consciência, clareza emocional e sono; habita o Coração.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="col-lg-7">
+        <div class="card">
+          <div class="card-header py-2 fw-semibold small">⏰ Relógio Orgânico (Ciclo Circadiano dos 12 Meridianos)</div>
+          <div class="table-responsive">
+            <table class="table table-sm mb-0 small">
+              <thead class="table-light"><tr><th style="width:90px">Horário</th><th style="width:155px">Meridiano</th><th>Relevância clínica</th></tr></thead>
+              <tbody>
+                {% for r in relogio_organico %}
+                <tr><td class="font-monospace">{{ r.hora }}</td><td class="fw-semibold">{{ r.orgao }}</td><td class="text-muted">{{ r.nota }}</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="card p-3 mb-3">
+          <h6>🧭 Oito Princípios (Ba Gang)</h6>
+          <div class="row g-2 small">
+            <div class="col-6"><div class="border rounded p-2"><strong>Exterior × Interior</strong><div class="text-muted" style="font-size:.74rem">Pele/canais (resfriado) vs. órgãos internos.</div></div></div>
+            <div class="col-6"><div class="border rounded p-2"><strong>Frio × Calor</strong><div class="text-muted" style="font-size:.74rem">Aversão ao frio/pálido vs. rubor/sede/língua vermelha.</div></div></div>
+            <div class="col-6"><div class="border rounded p-2"><strong>Deficiência × Excesso</strong><div class="text-muted" style="font-size:.74rem">Fadiga/dor crônica que alivia à pressão vs. dor aguda intensa.</div></div></div>
+            <div class="col-6"><div class="border rounded p-2"><strong>Yin × Yang</strong><div class="text-muted" style="font-size:.74rem">Síntese geral dos três pares anteriores.</div></div></div>
+          </div>
+        </div>
+
+        <div class="card p-3 mb-3">
+          <h6>👅 Diagnóstico rápido: Língua &amp; Pulso</h6>
+          <ul class="small mb-0">
+            <li><strong>Língua pálida:</strong> def. Qi/Xue ou Yang (Frio).</li>
+            <li><strong>Língua vermelha / ponta vermelha:</strong> Calor ou Fogo no Coração.</li>
+            <li><strong>Marcas dentárias / edemaciada:</strong> def. Qi do Baço + Umidade.</li>
+            <li><strong>Saburra espessa / amarela:</strong> Umidade-Calor / estagnação alimentar.</li>
+            <li><strong>Pulso em corda (tenso):</strong> estagnação de Qi do Fígado / dor.</li>
+            <li><strong>Pulso escorregadio:</strong> Umidade, Fleuma ou gestação.</li>
+            <li><strong>Posições:</strong> <em>Cun</em> (distal: C/P) · <em>Guan</em> (médio: F/BP) · <em>Chi</em> (proximal: R).</li>
+          </ul>
+        </div>
+
+        <div class="card p-3 border-danger-subtle">
+          <h6 class="text-danger">⚠️ Segurança &amp; Contraindicações</h6>
+          <ul class="small mb-0">
+            <li><strong>Gestação:</strong> evitar <code>IG4</code>, <code>BP6</code>, <code>B60</code>, <code>B67</code>, <code>VB21</code>, <code>VC3–VC7</code>, <code>B31–B34</code>.</li>
+            <li><strong>Marcapasso:</strong> <strong>NUNCA</strong> usar eletroacupuntura.</li>
+            <li><strong>Anticoagulantes:</strong> evitar sangria/ventosa sangrada; preferir agulhas finas e compressão local.</li>
+            <li><strong>Pneumotórax:</strong> punção sempre oblíqua/superficial em <code>VB21</code>, <code>P1</code>, <code>B11–B21</code>, <code>VC17</code>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="col-lg-8">
+        <div class="card">
+          <div class="card-header py-2 fw-semibold small">🌟 8 Vasos Maravilhosos &amp; Pontos de Confluência (em pares)</div>
+          <div class="table-responsive">
+            <table class="table table-sm mb-0 small">
+              <thead class="table-light"><tr><th>Vaso</th><th>Ponto mestre</th><th>Par</th><th>Principais indicações</th></tr></thead>
+              <tbody>
+                {% for v in vasos_maravilhosos %}
+                <tr><td class="fw-semibold">{{ v.vaso }}</td><td>{{ v.ponto }}</td><td>{{ v.par }}</td><td class="text-muted">{{ v.uso }}</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-4">
+        <div class="card">
+          <div class="card-header py-2 fw-semibold small">🎯 8 Pontos Influentes (Hui)</div>
+          <div class="table-responsive">
+            <table class="table table-sm mb-0 small">
+              <tbody>
+                {% for h in oito_influentes %}
+                <tr><td class="fw-semibold">{{ h.tecido }}</td><td class="text-end">{{ h.ponto }}</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <div class="card-footer py-2 small text-muted">
+            <strong>Quatro Portões:</strong> <code>IG4 + F3</code> (bilateral) — desbloqueia Qi/Xue sistêmico e alivia dor e estresse.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ==================== ABA 5: AURICULOTERAPIA (ORELHA) ==================== #}
+  <div class="tab-pane fade{% if aba_ativa == 'auriculoterapia' %} show active{% endif %}" id="tab-auriculoterapia">
+    <div class="row g-3">
+      <div class="col-lg-6">
+        <div class="card p-3">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+            <h6 class="mb-0">👂 Mapa Anatômico da Orelha ({{ auriculo_pontos|length }} pontos)</h6>
+            <div class="form-check form-switch mb-0 small">
+              <input class="form-check-input" type="checkbox" id="kbAurZonasToggle">
+              <label class="form-check-label" for="kbAurZonasToggle">Zonas anatômicas</label>
+            </div>
+          </div>
+
+          <div class="d-flex flex-wrap gap-1 mb-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary active py-0 kb-aur-filter" data-grupo="">Todos</button>
+            <button type="button" class="btn btn-sm btn-outline-danger py-0 kb-aur-filter" data-grupo="mestres">Mestres</button>
+            <button type="button" class="btn btn-sm btn-outline-primary py-0 kb-aur-filter" data-grupo="orgaos">Órgãos</button>
+            <button type="button" class="btn btn-sm btn-outline-success py-0 kb-aur-filter" data-grupo="coluna">Coluna &amp; Dor</button>
+            <button type="button" class="btn btn-sm py-0 kb-aur-filter" style="border:1px solid #7c3aed;color:#7c3aed" data-grupo="cabeca">Cabeça / Emoções</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary py-0 ms-auto d-none" id="kbAurLimparProt">Limpar protocolo</button>
+          </div>
+
+          <div class="kb-svg-card">
+            <svg viewBox="0 0 360 440" class="w-100 mx-auto" style="max-width:390px" id="kbAurSvg" role="img" aria-label="Mapa técnico de auriculoterapia">
+              <g class="mapa-ear">
+                {# Contorno externo da orelha (hélice e lóbulo) #}
+                <path d="M188,26 C92,26 42,102 52,196 C62,272 72,346 122,398 C166,442 232,424 242,366 C250,318 228,292 236,256 C244,218 274,200 264,174 C258,158 266,144 268,122 C272,62 242,26 188,26 Z" stroke-width="2.4"/>
+                {# Hélice interna e raiz da hélice #}
+                <path class="mapa-anatomy-line" d="M184,54 C118,56 80,112 86,186 C90,236 102,282 128,314"/>
+                <path class="mapa-anatomy-line" d="M174,236 C194,212 222,210 236,228"/>
+                {# Fossa triangular e anti-hélice (ramos superior e inferior) #}
+                <path class="mapa-anatomy-line" d="M116,136 C138,108 168,94 196,98 C178,128 148,144 122,150"/>
+                <path class="mapa-anatomy-line" d="M118,150 C102,190 106,244 134,288 C154,314 186,318 208,302"/>
+                {# Concha Cimba / Cava #}
+                <path class="mapa-anatomy-line" d="M138,158 C162,152 192,160 202,186 C206,200 198,216 176,232"/>
+                <path class="mapa-anatomy-line" d="M140,240 C134,268 152,298 184,300 C206,300 220,282 224,254"/>
+                {# Trago e antitrago #}
+                <path class="mapa-anatomy-line" d="M234,218 C256,224 260,256 238,272"/>
+                <path class="mapa-anatomy-line" d="M130,308 C150,334 190,342 212,320"/>
+                {# Lóbulo guia #}
+                <path class="mapa-anatomy-line" d="M110,346 C144,358 192,358 228,342"/>
+              </g>
+              <g id="kbAurZonasLayer" class="d-none"></g>
+              <g id="kbAurPinsLayer"></g>
+            </svg>
+          </div>
+          <div class="small text-muted text-center mt-2">
+            Clique em um ponto para abrir a ficha clínica. Ative <strong>Zonas anatômicas</strong> para ver a referência do <em>feto invertido</em>.
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6 d-flex flex-column gap-3">
+        {# Ficha do ponto auricular selecionado #}
+        <div class="card p-3" id="kbAurDetail">
+          <h6 class="mb-1">📌 Ponto auricular selecionado</h6>
+          <p class="small text-muted mb-0">Clique em qualquer ponto na orelha ao lado ou escolha um dos protocolos rápidos abaixo.</p>
+        </div>
+
+        {# 6 Protocolos auriculares clássicos #}
+        <div class="card">
+          <div class="card-header py-2 fw-semibold small">⭐ Protocolos Auriculares Clássicos (destacar em 1 clique)</div>
+          <div class="list-group list-group-flush small">
+            {% for pr in auriculo_protocolos %}
+            <div class="list-group-item d-flex justify-content-between align-items-start gap-2 py-2">
+              <div>
+                <div class="fw-semibold">{{ pr.nome }}</div>
+                <div class="text-muted" style="font-size:.75rem">{{ pr.obs }}</div>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-primary text-nowrap kb-aur-prot-btn" data-prot="{{ pr.id }}">👁 Destacar</button>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        {# Guia prático de auriculoterapia #}
+        <div class="card p-3">
+          <h6 class="mb-2">📝 Fundamentos &amp; Prática Clínica</h6>
+          <ul class="small mb-0">
+            <li><strong>Princípio do Feto Invertido:</strong> lóbulo = cabeça/face · anti-hélice = coluna (cervical em baixo, lombar/sacro em cima) · concha cava = tórax (Coração/Pulmão) · concha cimba = abdome/pelve (Fígado/Rim/Intestinos) · fossa escafoide = membro superior.</li>
+            <li><strong>Triângulo Cibernético:</strong> <code>Shenmen + Rim + Simpático</code> — base obrigatória que abre, acalma e potencializa quase todo protocolo.</li>
+            <li><strong>Materiais &amp; permanência:</strong> sementes de mostarda/vaccaria, esferas de ouro/prata/cristal ou agulhas semipermanentes. Trocar a cada <strong>5–7 dias</strong> (descanso de 24h entre trocas).</li>
+            <li><strong>Estímulo:</strong> orientar pressão suave por 20–30 segundos, <strong>3× ao dia</strong> (ou antes de crise/sono).</li>
+            <li><strong>Cuidados:</strong> assepsia prévia com álcool 70%; não aplicar sobre feridas/inflamações; evitar sangria no ápice em pacientes anticoagulados; cautela com Shenmen/Endócrino/Sacro no 1º trimestre gestacional.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# Dados JSON seguros #}
+<script id="kbPontosData" type="application/json">{{ kb_pontos_json|safe }}</script>
+<script id="kbLateralData" type="application/json">{{ kb_lateral_json|safe }}</script>
+<script id="kbCabecaData" type="application/json">{{ kb_cabeca_json|safe }}</script>
+<script id="kbDistalData" type="application/json">{{ kb_distal_json|safe }}</script>
+<script id="kbElementosData" type="application/json">{{ kb_elementos_json|safe }}</script>
+<script id="kbAurPontosData" type="application/json">{{ kb_auriculo_pontos_json|safe }}</script>
+<script id="kbAurCoresData" type="application/json">{{ kb_auriculo_cores_json|safe }}</script>
+<script id="kbAurZonasData" type="application/json">{{ kb_auriculo_zonas_json|safe }}</script>
+<script id="kbAurProtData" type="application/json">{{ kb_auriculo_protocolos_json|safe }}</script>
+<script src="{% static 'acuos_base_mtc.js' %}?v=1330"></script>
+{% endblock %}

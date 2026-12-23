@@ -11,7 +11,7 @@
   <link rel="manifest" href="{% static 'manifest.json' %}" crossorigin="use-credentials">
   <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
   <link rel="apple-touch-icon" href="{% static 'logo.svg' %}">
-  <title>{% block title %}AcupunctureOS{% endblock %}</title>
+  <title>{% block title %}AcuOS{% endblock %}</title>
   <script>
     (function () {
       try {
@@ -31,7 +31,7 @@
 {# Barra superior mobile com status ao vivo, busca rápida e dark mode #}
 <header class="mob-top d-md-none">
   <a href="{% url 'dashboard' %}" class="brand">
-    <img src="{% static 'logo.svg' %}" alt="" width="26" height="26" class="rounded">
+    <img src="{% static 'logo.svg' %}" alt="AcuOS" width="26" height="26" class="rounded">
     <span>AcuOS</span>
   </a>
   <div class="d-flex align-items-center gap-2">
@@ -48,8 +48,8 @@
     <nav class="col-md-2 d-none d-md-block sidebar p-3">
       <div class="d-flex justify-content-between align-items-center mb-3">
         <a href="{% url 'dashboard' %}" class="text-white text-decoration-none d-flex align-items-center gap-2 fw-bold">
-          <img src="{% static 'logo.svg' %}" alt="" width="28" height="28" class="rounded">
-          <span>AcupunctureOS</span>
+          <img src="{% static 'logo.svg' %}" alt="AcuOS" width="30" height="30">
+          <span style="letter-spacing:-.015em">AcuOS</span>
         </a>
         <button type="button" class="btn btn-sm btn-outline-light border-0 px-1 btn-theme-toggle" title="Alternar modo escuro/claro">🌙</button>
       </div>
@@ -67,6 +67,7 @@
         <li><a class="nav-link{% if 'patient' in url_name %} active{% endif %}" href="{% url 'patient_list' %}">👥 Pacientes</a></li>
         <li><a class="nav-link{% if url_name == 'agenda' or 'appointment' in url_name or 'package' in url_name or 'lista_espera' in url_name %} active{% endif %}" href="{% url 'agenda' %}">📅 Agenda</a></li>
         <li><a class="nav-link{% if 'protocolo' in url_name %} active{% endif %}" href="{% url 'protocolo_list' %}">📚 Protocolos</a></li>
+        <li><a class="nav-link{% if url_name == 'base_mtc' %} active{% endif %}" href="{% url 'base_mtc' %}">📖 Base MTC</a></li>
         <li><a class="nav-link d-flex justify-content-between align-items-center{% if 'message' in url_name %} active{% endif %}" href="{% url 'message_list' %}">
           <span>💬 Mensagens</span>
           <span class="d-flex gap-1">
@@ -187,12 +188,13 @@
   </a>
   <a href="{% url 'financeiro_dashboard' %}" {% if 'financeiro' in url_name or 'transaction' in url_name %}class="active"{% endif %}><span class="ic">💰</span>Financ.</a>
   <button type="button" id="mobMoreBtn" aria-expanded="false" aria-controls="mobMoreMenu"
-          class="{% if 'fiscal' in url_name or 'doc_' in url_name or 'estoque' in url_name or 'protocolo' in url_name or url_name == 'ajustes' or url_name == 'seguranca_2fa' or url_name == 'ajuda' %}active{% endif %}">
+          class="{% if 'fiscal' in url_name or 'doc_' in url_name or 'estoque' in url_name or 'protocolo' in url_name or url_name == 'base_mtc' or url_name == 'ajustes' or url_name == 'seguranca_2fa' or url_name == 'ajuda' %}active{% endif %}">
     <span class="ic">☰</span>Mais
   </button>
 </nav>
 <div class="mob-more-menu d-none d-md-none" id="mobMoreMenu" role="menu">
   <a href="{% url 'protocolo_list' %}" {% if 'protocolo' in url_name %}class="active"{% endif %}>📚 Protocolos MTC</a>
+  <a href="{% url 'base_mtc' %}" {% if url_name == 'base_mtc' %}class="active"{% endif %}>📖 Base de Conhecimento MTC</a>
   <a href="{% url 'fiscal_dashboard' %}" {% if 'fiscal' in url_name or 'doc_' in url_name %}class="active"{% endif %}>🧾 Fiscal</a>
   <a href="{% url 'estoque_list' %}" {% if 'estoque' in url_name or url_name == 'custos' %}class="active"{% endif %}>📦 Estoque</a>
   <a href="{% url 'ajustes' %}" {% if url_name == 'ajustes' %}class="active"{% endif %}>⚙️ Ajustes</a>

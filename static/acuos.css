@@ -1,4 +1,4 @@
-/* AcupunctureOS v1.32.0 — Design System & Dark Mode */
+/* AcuOS v1.33.0 — Design System & Dark Mode */
 :root {
   --acuos-bg: #f5f7f8;
   --acuos-surface: #ffffff;
@@ -319,4 +319,217 @@ body {
   .modal-body { padding: 0.75rem; }
   .aj-tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; }
   .aj-tabs .nav-link { white-space: nowrap; font-size: 0.82rem; }
+}
+
+/* ===== Mapa Anatômico Interativo de Pontos MTC ===== */
+.mapa-svg-card {
+  border: 1px solid var(--acuos-border);
+  border-radius: 10px;
+  background: var(--acuos-surface);
+  padding: 8px;
+  text-align: center;
+}
+.mapa-svg-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #475569;
+  margin-bottom: 4px;
+}
+.mapa-body-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+  min-height: 430px;
+  max-width: 310px;
+  user-select: none;
+}
+.mapa-aur-svg {
+  min-height: 290px;
+  max-width: 240px;
+}
+.mapa-zoom-svg {
+  max-width: 360px;
+  min-height: 520px;
+}
+.mapa-zoom-svg.mapa-aur-svg {
+  min-height: 360px;
+  max-width: 280px;
+}
+.mapa-body-svg.is-positioning {
+  cursor: crosshair;
+  outline: 2px dashed #f59e0b;
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.mapa-silhouette path,
+.mapa-silhouette ellipse {
+  fill: #f1f5f9;
+  stroke: #94a3b8;
+  stroke-width: 1.4;
+}
+.mapa-ear path {
+  fill: #fef3c7;
+  stroke: #b45309;
+  stroke-width: 1.8;
+}
+.mapa-anatomy-line {
+  fill: none !important;
+  stroke: #cbd5e1 !important;
+  stroke-width: 1 !important;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mapa-ear .mapa-anatomy-line {
+  stroke: #d97706 !important;
+  stroke-width: 1.2 !important;
+  opacity: 0.7;
+}
+.mapa-side-mark {
+  fill: #94a3b8;
+  stroke: none;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: system-ui, sans-serif;
+}
+.mapa-pin-active,
+.mapa-pin-label,
+.mapa-guide-dot {
+  cursor: pointer;
+}
+.mapa-pin-active:hover circle:last-of-type {
+  transform-box: fill-box;
+  transform-origin: center;
+  filter: brightness(1.12);
+}
+.mapa-lista-wrap {
+  max-height: 290px;
+  overflow-y: auto;
+  background: var(--acuos-surface);
+}
+.mapa-pt-row {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--acuos-border);
+  border-radius: 6px;
+  transition: background 0.15s;
+}
+.mapa-pt-row:last-child { border-bottom: 0; }
+.mapa-pt-row.is-unchecked { opacity: 0.52; }
+.mapa-pt-flash { background: rgba(250, 204, 21, 0.32) !important; }
+.mapa-leg-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+.mapa-leg-ring {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px dashed #dc2626;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+[data-bs-theme="dark"] .mapa-svg-title { color: #cbd5e1; }
+[data-bs-theme="dark"] .mapa-silhouette path,
+[data-bs-theme="dark"] .mapa-silhouette ellipse {
+  fill: #0f172a;
+  stroke: #475569;
+}
+[data-bs-theme="dark"] .mapa-anatomy-line { stroke: #334155 !important; }
+[data-bs-theme="dark"] .mapa-ear path {
+  fill: #451a03;
+  stroke: #d97706;
+}
+@media (max-width: 767.98px) {
+  .mapa-body-svg {
+    min-height: 290px;
+    max-width: 100%;
+  }
+  .mapa-aur-svg {
+    min-height: 220px;
+    max-width: 200px;
+  }
+}
+
+/* ===== Tabela compacta de Insumos no Atendimento ===== */
+.insumos-table th {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+  font-weight: 600;
+  padding: 0.45rem 0.6rem;
+}
+.insumos-table td {
+  padding: 0.38rem 0.6rem;
+}
+.insumo-row-on {
+  background-color: rgba(15, 118, 110, 0.08) !important;
+}
+.insumo-stepper {
+  width: 146px;
+  flex-wrap: nowrap;
+}
+.insumo-stepper .btn {
+  padding: 0.15rem 0.45rem;
+}
+.insumo-stepper .form-control {
+  width: 44px;
+  min-width: 40px;
+  padding: 0.15rem 0.25rem;
+}
+.insumo-stepper .input-group-text {
+  font-size: 0.72rem;
+  padding: 0.15rem 0.4rem;
+}
+[data-bs-theme="dark"] .insumo-row-on {
+  background-color: rgba(45, 212, 191, 0.12) !important;
+}
+[data-bs-theme="dark"] .insumos-table th {
+  color: #94a3b8;
+}
+
+/* ===== Base de Conhecimento MTC ===== */
+.kb-svg-card {
+  border: 1px solid var(--acuos-border);
+  border-radius: 10px;
+  background: var(--acuos-surface);
+  padding: 8px;
+  text-align: center;
+  height: 100%;
+}
+.kb-body-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+  max-width: 240px;
+}
+.kb-wide-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+  max-width: 390px;
+}
+.kb-angle-solo .kb-body-svg {
+  max-width: 340px;
+}
+.kb-angle-solo .kb-wide-svg {
+  max-width: 620px;
+}
+.kb-pin {
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.kb-pin.is-dimmed {
+  opacity: 0.18;
+}
+.kb-pin.is-selected circle:last-of-type {
+  filter: drop-shadow(0 0 3px rgba(15, 23, 42, 0.45));
 }

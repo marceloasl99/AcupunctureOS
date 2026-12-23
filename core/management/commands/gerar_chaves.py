@@ -21,7 +21,7 @@ class Command(BaseCommand):
     help = "Gera chave de criptografia de dados e senha de backup"
 
     def handle(self, *args, **options):
-        self.stdout.write(self.style.MIGRATE_HEADING("Chaves de segurança — AcupunctureOS\n"))
+        self.stdout.write(self.style.MIGRATE_HEADING("Chaves de segurança — AcuOS\n"))
         self.stdout.write(
             "1) ACUOS_DADOS_KEY (criptografia dos dados dos pacientes):\n"
             f"   {Fernet.generate_key().decode()}\n"

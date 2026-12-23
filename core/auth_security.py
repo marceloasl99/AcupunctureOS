@@ -61,7 +61,7 @@ def verificar_totp(secret: str, codigo: str, window: int = 1) -> bool:
     return False
 
 
-def otpauth_uri(secret: str, usuario: str, emissor: str = "AcupunctureOS") -> str:
+def otpauth_uri(secret: str, usuario: str, emissor: str = "AcuOS") -> str:
     from urllib.parse import quote
 
     label = quote(f"{emissor}:{usuario}")

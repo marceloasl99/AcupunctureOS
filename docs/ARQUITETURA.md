@@ -1,7 +1,8 @@
-# Arquitetura — AcupunctureOS
+# Arquitetura — AcuOS
 
 Monolito Django 5 + PostgreSQL 16, deploy em VPS própria via Docker Compose
-(`web` gunicorn, `worker` django-q2, `db` Postgres). Acesso só via VPN WireGuard.
+(`web` gunicorn, `worker` django-q2, `db` Postgres). Acesso exclusivo do profissional
+via **HTTPS + Access List no Nginx Proxy Manager** ou **VPN WireGuard**.
 
 ## Apps
 
@@ -9,7 +10,7 @@ Monolito Django 5 + PostgreSQL 16, deploy em VPS própria via Docker Compose
 |---|---|
 | `pacientes` | Cadastro, ficha, pacotes, transações do paciente, `AnexoClinico` cifrado, exportação LGPD (art. 18), telefone compartilhável (`telefone_idx` não-único) |
 | `agenda` | Agendamentos (exclusion constraint anti-overlap), séries recorrentes (`serie_id`, cancelamento em lote), `ListaEspera`, `SessionPackage`, custos extras |
-| `prontuario` | `SessionNote` (`payload.mtc`), `TreatmentPlan`, `Anamnesis`, `Protocolo`, `AIRun` (`output` cifrado), `contraindicacoes.py`, `orientacoes_pdf.py`, `documentos_pdf.py`, `_gravador_audio.html` (3 opções), `pre_anamnese.py` (desligada por padrão), mapa SVG |
+| `prontuario` | `SessionNote` (`payload.mtc`), `AtendimentoAberto` (`pontos_rascunho`, `rascunho` cifrados), `TreatmentPlan`, `Anamnesis`, `Protocolo` + `protocolos_mtc.py` (44 clássicos), `pontos_mtc.py` (atlas 147 pontos), `base_mtc_data.py` (`/base-mtc/`, 5 abas), `AIRun` (`output` cifrado), `contraindicacoes.py`, `orientacoes_pdf.py`, `documentos_pdf.py`, `_gravador_audio.html` (3 opções + `acuos_audio.js`), `pre_anamnese.py` (desligada por padrão), mapa SVG (`_mapa_pontos.html` + `acuos_mapa_pontos.js`) |
 | `ia` | Providers intercambiáveis (Claude/Groq/OpenRouter/OpenAI/NVIDIA/Ollama), Whisper p/ transcrição, `AIRun` (sem texto clínico em claro) |
 | `financeiro` | `Transaction`, `Plano`, `cobrancas.py` (links Asaas/MP/Stripe), `webhooks.py` (baixa automática), `pagamentos.py`, BI (`/indicadores/`) |
 | `fiscal` | Recibos PDF, NFS-e, `nfse_api.py` (adaptador DPS/A1), `DocumentoFiscal`, **contábil**: livro caixa / balancete / fluxo de caixa + exportação CSV & impressão |
@@ -20,11 +21,13 @@ Monolito Django 5 + PostgreSQL 16, deploy em VPS própria via Docker Compose
 ## Fluxos-chave
 
 ### Atendimento → financeiro → estoque → contábil
-1. Profissional abre **Iniciar atendimento** → `AtendimentoAberto` + rascunho em localStorage
-2. Ao **Salvar**: `SessionNote` criada (`cobranca_pendente=True`), insumos viram `Movimentacao` de saída (`usos × qtd_por_uso`), IA enfileira ajuste pós-sessão
-3. **💰 Finalizar** abre modal: avulsa (cria `Transaction` entrada), pacote (baixa `SessionPackage.sessoes_usadas` com trava anti-dupla), convênio (categoria própria), cortesia ou pendente
-4. Pendências liquidáveis depois: ficha do paciente (`patient_cobranca`) ou Financeiro → Resumo
-5. `Transaction.conta` classifica no plano de contas → aparece no livro caixa/balancete do Fiscal
+1. Profissional abre **Iniciar atendimento** → `AtendimentoAberto`; o mapa anatômico SVG já carrega os pontos exatos do Plano IA vigente
+2. **Salvar pontos / Confirmar pontos aplicados** → `POST /prontuario/paciente/<id>/atender/pontos/` persiste em `AtendimentoAberto.pontos_rascunho` (criptografado) sem fechar a tela
+3. **💾 Salvar tudo (sem encerrar)** → `POST /prontuario/paciente/<id>/atender/rascunho/` persiste todos os campos, mapa e insumos em `AtendimentoAberto.rascunho` (criptografado) **sem encerrar e sem baixar estoque**
+4. Ao **Encerrar / Finalizar**: `SessionNote` criada (`cobranca_pendente=True`), insumos viram `Movimentacao` de saída (`usos × qtd_por_uso`), IA enfileira ajuste pós-sessão
+5. **💰 Finalizar** abre modal: avulsa (cria `Transaction` entrada), pacote (baixa `SessionPackage.sessoes_usadas` com trava anti-dupla), convênio (categoria própria), cortesia ou pendente
+6. Pendências liquidáveis depois: ficha do paciente (`patient_cobranca`) ou Financeiro → Resumo
+7. `Transaction.conta` classifica no plano de contas → aparece no livro caixa/balancete do Fiscal
 
 ### Pacotes
 `Plano` (modelo comercial) → `SessionPackage` na ficha (compra gera `Transaction` prevista) → baixa manual no modal de finalização ou vínculo `Appointment.pacote` → status `esgotado` ao zerar.

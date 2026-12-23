@@ -1,104 +1,242 @@
-{# Mapa corporal & auriculoterapia interativo (SVG) — insere pontos no campo input[name="pontos"] #}
-<div class="border rounded p-2 mt-2 bg-light-subtle">
-  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-    <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#mapaPontosWrap">
-      🗺️ Mapa de pontos / auriculoterapia (SVG)
-    </button>
-    <div class="d-flex align-items-center gap-1 small">
-      <span class="text-muted">Lateralidade:</span>
-      <select id="mapaLat" class="form-select form-select-sm py-0" style="width:auto">
-        <option value="">(sem)</option>
-        <option value="bilateral">bilateral</option>
-        <option value="E">E (esq.)</option>
-        <option value="D">D (dir.)</option>
-      </select>
+{% load static %}
+{# Mapa anatômico interativo GRANDE sincronizado com o Plano IA + dropdown + novos pontos + salvar/confirmar #}
+<div class="card mb-3"
+     id="mapaPontosCard"
+     data-save-url="{{ pontos_save_url }}"
+     data-csrf="{{ csrf_token }}">
+  <div class="card-header py-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div class="d-flex align-items-center flex-wrap gap-2">
+      <span class="fw-semibold">🗺️ Mapa de Pontos MTC{% if plano %} — Plano v{{ plano.versao }}{% endif %}</span>
+      <span class="badge bg-primary" id="mapaResumoBadge">0 aplicados</span>
+      <span class="badge bg-success d-none" id="mapaConfirmadoBanner"></span>
+    </div>
+    <div class="d-flex align-items-center flex-wrap gap-1">
+      <button type="button" class="btn btn-sm btn-outline-secondary py-0" id="btnMapaToggleAur" title="Mostrar ou ocultar mapa auricular">👂 Auriculoterapia</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary py-0" id="btnMapaToggleGuia" title="Exibir guia translúcido com todos os pontos do atlas">👁 Guia do atlas</button>
+      <a href="{% url 'base_mtc' %}" target="_blank" class="btn btn-sm btn-outline-secondary py-0" title="Abrir Base de Conhecimento MTC em nova aba">📖 Base MTC</a>
+      <button type="button" class="btn btn-sm btn-outline-primary py-0" data-bs-toggle="modal" data-bs-target="#modalMapaZoom">🔍 Ampliar</button>
     </div>
   </div>
-  <div class="collapse" id="mapaPontosWrap">
-    <div class="row g-2 text-center align-items-center">
-      {# Corpo Anterior #}
-      <div class="col-6 col-sm-4">
-        <div class="small fw-semibold text-muted mb-1">Anterior</div>
-        <svg viewBox="0 0 120 220" width="120" height="220" class="border rounded bg-white">
-          <circle cx="60" cy="24" r="14" fill="#f3f4f6" stroke="#9ca3af"/>
-          <rect x="44" y="42" width="32" height="72" rx="10" fill="#f3f4f6" stroke="#9ca3af"/>
-          <rect x="26" y="46" width="14" height="68" rx="6" fill="#f3f4f6" stroke="#9ca3af"/>
-          <rect x="80" y="46" width="14" height="68" rx="6" fill="#f3f4f6" stroke="#9ca3af"/>
-          <rect x="44" y="116" width="14" height="86" rx="6" fill="#f3f4f6" stroke="#9ca3af"/>
-          <rect x="62" y="116" width="14" height="86" rx="6" fill="#f3f4f6" stroke="#9ca3af"/>
-          <g class="mapa-pt" data-pt="VG20" style="cursor:pointer"><circle cx="60" cy="11" r="5" fill="#4f46e5"/><title>VG20 (Baihui)</title></g>
-          <g class="mapa-pt" data-pt="Yintang" style="cursor:pointer"><circle cx="60" cy="21" r="4.5" fill="#4f46e5"/><title>Yintang</title></g>
-          <g class="mapa-pt" data-pt="VC17" style="cursor:pointer"><circle cx="60" cy="64" r="4.5" fill="#2563eb"/><title>VC17 (Shanzhong)</title></g>
-          <g class="mapa-pt" data-pt="VC12" style="cursor:pointer"><circle cx="60" cy="84" r="4.5" fill="#2563eb"/><title>VC12 (Zhongwan)</title></g>
-          <g class="mapa-pt" data-pt="VC6" style="cursor:pointer"><circle cx="60" cy="98" r="4.5" fill="#2563eb"/><title>VC6 (Qihai)</title></g>
-          <g class="mapa-pt" data-pt="VC4" style="cursor:pointer"><circle cx="60" cy="108" r="4.5" fill="#dc2626"/><title>VC4 (Guanyuan) — cautela gestação</title></g>
-          <g class="mapa-pt" data-pt="CS6" style="cursor:pointer"><circle cx="33" cy="96" r="4.5" fill="#059669"/><title>CS6 (Neiguan)</title></g>
-          <g class="mapa-pt" data-pt="C7" style="cursor:pointer"><circle cx="87" cy="102" r="4.5" fill="#059669"/><title>C7 (Shenmen)</title></g>
-          <g class="mapa-pt" data-pt="IG4" style="cursor:pointer"><circle cx="33" cy="112" r="4.5" fill="#dc2626"/><title>IG4 (Hegu) — cautela gestação</title></g>
-          <g class="mapa-pt" data-pt="E36" style="cursor:pointer"><circle cx="51" cy="154" r="5" fill="#059669"/><title>E36 (Zusanli)</title></g>
-          <g class="mapa-pt" data-pt="VB34" style="cursor:pointer"><circle cx="69" cy="150" r="4.5" fill="#059669"/><title>VB34 (Yanglingquan)</title></g>
-          <g class="mapa-pt" data-pt="BP6" style="cursor:pointer"><circle cx="51" cy="184" r="4.5" fill="#dc2626"/><title>BP6 (Sanyinjiao) — cautela gestação</title></g>
-          <g class="mapa-pt" data-pt="F3" style="cursor:pointer"><circle cx="69" cy="198" r="4.5" fill="#059669"/><title>F3 (Taichong)</title></g>
-        </svg>
+
+  <div class="card-body">
+    <div id="mapaAvisoPosicionar" class="alert alert-warning py-1 px-2 small d-none d-flex justify-content-between align-items-center mb-2">
+      <span>📍 <strong>Modo posicionar:</strong> clique exatamente no local desejado em qualquer vista do mapa SVG.</span>
+      <button type="button" class="btn btn-sm btn-outline-dark py-0" id="btnMapaCancelarPos">Cancelar</button>
+    </div>
+
+    <div class="row g-3">
+      {# Coluna esquerda: seleção via dropdown, novo ponto, lista aplicada e ações Salvar/Confirmar #}
+      <div class="col-lg-5 d-flex flex-column gap-2">
+        {# 1. Dropdown + busca rápida no atlas #}
+        <div class="border rounded p-2 bg-body-tertiary">
+          <div class="small fw-semibold mb-1">Selecionar ponto do atlas (dropdown)</div>
+          <input type="search" id="mapaBuscaPonto" class="form-control form-control-sm mb-1"
+                 placeholder="Filtrar por código ou nome (ex.: ST36, E36, Zusanli, VG20…)" autocomplete="off">
+          <div class="d-flex flex-wrap flex-sm-nowrap gap-1">
+            <select id="mapaSelectPonto" class="form-select form-select-sm flex-grow-1" style="min-width:140px"></select>
+            <select id="mapaLatPonto" class="form-select form-select-sm" style="width:94px" title="Lateralidade">
+              <option value="bilateral">Bilateral</option>
+              <option value="E">E (esq.)</option>
+              <option value="D">D (dir.)</option>
+              <option value="">Sem lado</option>
+            </select>
+            <button type="button" class="btn btn-sm btn-primary text-nowrap" id="btnMapaAddDropdown">+ Add</button>
+          </div>
+        </div>
+
+        {# 2. Novo ponto personalizado #}
+        <details class="border rounded p-2">
+          <summary class="small fw-semibold" style="cursor:pointer">➕ Adicionar novo ponto personalizado</summary>
+          <div class="pt-2 row g-1">
+            <div class="col-12">
+              <input type="text" id="mapaCustomNome" class="form-control form-control-sm"
+                     placeholder="Nome/código livre (ex.: Ashi trapézio D, ponto motor lombar)">
+            </div>
+            <div class="col-4">
+              <select id="mapaCustomVista" class="form-select form-select-sm" title="Vista">
+                <option value="anterior">Anterior</option>
+                <option value="posterior">Posterior</option>
+                <option value="auricular">Auricular</option>
+              </select>
+            </div>
+            <div class="col-4">
+              <select id="mapaCustomLat" class="form-select form-select-sm" title="Lateralidade">
+                <option value="D">D (dir.)</option>
+                <option value="E">E (esq.)</option>
+                <option value="bilateral">Bilateral</option>
+                <option value="">Sem lado</option>
+              </select>
+            </div>
+            <div class="col-4">
+              <input type="text" id="mapaCustomTec" class="form-control form-control-sm" placeholder="Técnica">
+            </div>
+            <div class="col-6">
+              <button type="button" class="btn btn-sm btn-outline-secondary w-100" id="btnMapaCustomPos">📍 Marcar no mapa</button>
+            </div>
+            <div class="col-6">
+              <button type="button" class="btn btn-sm btn-primary w-100" id="btnMapaCustomAdd">+ Adicionar</button>
+            </div>
+          </div>
+        </details>
+
+        {# 3. Lista de pontos selecionados / aplicados #}
+        <div class="d-flex justify-content-between align-items-center pt-1">
+          <span class="small fw-semibold">Pontos desta sessão</span>
+          <div class="d-flex gap-2">
+            {% if plano.pontos_sugeridos %}
+            <button type="button" class="btn btn-link btn-sm p-0 small text-decoration-none" id="btnMapaCarregarIA">↺ Restaurar plano IA</button>
+            {% endif %}
+            <button type="button" class="btn btn-link btn-sm p-0 small text-danger text-decoration-none" id="btnMapaDesmarcar">Limpar seleção</button>
+          </div>
+        </div>
+        <div id="mapaListaPontos" class="mapa-lista-wrap border rounded p-1"></div>
+
+        {# 4. Ações Salvar e Confirmar sem fechar a tela #}
+        <div class="d-flex gap-2 flex-wrap pt-1">
+          <button type="button" class="btn btn-sm btn-outline-primary flex-fill" id="btnMapaSalvar">💾 Salvar pontos</button>
+          <button type="button" class="btn btn-sm btn-success flex-fill" id="btnMapaConfirmar">✅ Confirmar pontos aplicados</button>
+        </div>
+        <div class="small text-muted" id="mapaStatusSave"></div>
+        <div class="d-flex flex-wrap gap-2 small text-muted" style="font-size:.7rem">
+          <span><span class="mapa-leg-dot" style="background:#2563eb"></span>Plano IA</span>
+          <span><span class="mapa-leg-dot" style="background:#7c3aed"></span>Novo</span>
+          <span><span class="mapa-leg-dot" style="background:#0f766e"></span>Protocolo</span>
+          <span><span class="mapa-leg-dot" style="background:#059669"></span>Confirmado</span>
+          <span><span class="mapa-leg-ring"></span>Cautela gestação</span>
+        </div>
       </div>
-      {# Corpo Posterior #}
-      <div class="col-6 col-sm-4">
-        <div class="small fw-semibold text-muted mb-1">Posterior</div>
-        <svg viewBox="0 0 120 220" width="120" height="220" class="border rounded bg-white">
-          <circle cx="60" cy="24" r="14" fill="#f3f4f6" stroke="#9ca3af"/>
-          <rect x="44" y="42" width="32" height="72" rx="10" fill="#f3f4f6" stroke="#9ca3af"/>
-          <rect x="26" y="46" width="14" height="68" rx="6" fill="#f3f4f6" stroke="#9ca3af"/>
-          <rect x="80" y="46" width="14" height="68" rx="6" fill="#f3f4f6" stroke="#9ca3af"/>
-          <rect x="44" y="116" width="14" height="86" rx="6" fill="#f3f4f6" stroke="#9ca3af"/>
-          <rect x="62" y="116" width="14" height="86" rx="6" fill="#f3f4f6" stroke="#9ca3af"/>
-          <g class="mapa-pt" data-pt="VB20" style="cursor:pointer"><circle cx="53" cy="34" r="4.5" fill="#4f46e5"/><title>VB20 (Fengchi)</title></g>
-          <g class="mapa-pt" data-pt="VB21" style="cursor:pointer"><circle cx="71" cy="44" r="4.5" fill="#dc2626"/><title>VB21 (Jianjing) — cautela gestação</title></g>
-          <g class="mapa-pt" data-pt="B13" style="cursor:pointer"><circle cx="53" cy="60" r="4.5" fill="#2563eb"/><title>B13 (Feishu)</title></g>
-          <g class="mapa-pt" data-pt="B18" style="cursor:pointer"><circle cx="53" cy="76" r="4.5" fill="#2563eb"/><title>B18 (Ganshu)</title></g>
-          <g class="mapa-pt" data-pt="B20" style="cursor:pointer"><circle cx="67" cy="84" r="4.5" fill="#2563eb"/><title>B20 (Pishu)</title></g>
-          <g class="mapa-pt" data-pt="B23" style="cursor:pointer"><circle cx="53" cy="96" r="5" fill="#2563eb"/><title>B23 (Shenshu)</title></g>
-          <g class="mapa-pt" data-pt="VG4" style="cursor:pointer"><circle cx="60" cy="96" r="4.5" fill="#7c3aed"/><title>VG4 (Mingmen)</title></g>
-          <g class="mapa-pt" data-pt="B40" style="cursor:pointer"><circle cx="51" cy="154" r="4.5" fill="#059669"/><title>B40 (Weizhong)</title></g>
-          <g class="mapa-pt" data-pt="B60" style="cursor:pointer"><circle cx="69" cy="192" r="4.5" fill="#dc2626"/><title>B60 (Kunlun) — cautela gestação</title></g>
-        </svg>
-      </div>
-      {# Auriculoterapia #}
-      <div class="col-12 col-sm-4">
-        <div class="small fw-semibold text-muted mb-1">Auriculoterapia</div>
-        <svg viewBox="0 0 120 180" width="110" height="165" class="border rounded bg-white">
-          <path d="M62,16 C28,16 18,52 24,90 C28,118 32,148 52,160 C72,172 90,154 88,130 C86,112 72,102 74,84 C76,66 96,50 86,28 C80,18 72,16 62,16 Z" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
-          <path d="M60,42 C42,42 36,64 42,88 C46,104 54,116 64,114 C72,112 74,98 68,86 C64,78 72,56 60,42 Z" fill="none" stroke="#d97706" stroke-width="1.2"/>
-          <g class="mapa-pt" data-pt="Aur-Shenmen" style="cursor:pointer"><circle cx="54" cy="48" r="5" fill="#dc2626"/><title>Shenmen (Auricular)</title></g>
-          <g class="mapa-pt" data-pt="Aur-Simpático" style="cursor:pointer"><circle cx="44" cy="64" r="4.5" fill="#2563eb"/><title>Simpático</title></g>
-          <g class="mapa-pt" data-pt="Aur-Rim" style="cursor:pointer"><circle cx="62" cy="70" r="4.5" fill="#2563eb"/><title>Rim</title></g>
-          <g class="mapa-pt" data-pt="Aur-Fígado" style="cursor:pointer"><circle cx="64" cy="92" r="4.5" fill="#059669"/><title>Fígado</title></g>
-          <g class="mapa-pt" data-pt="Aur-Ansiedade" style="cursor:pointer"><circle cx="52" cy="134" r="4.5" fill="#7c3aed"/><title>Ansiedade / Lóbulo</title></g>
-        </svg>
-        <div class="text-muted" style="font-size:.68rem">Vermelho = cautela gestação</div>
+
+      {# Coluna direita: SVGs anatômicos GRANDES mostrando exatamente os pontos selecionados #}
+      <div class="col-lg-7">
+        <div class="row g-2 justify-content-center align-items-start">
+          {# Anterior #}
+          <div class="col-6 col-xl-auto flex-xl-fill mapa-svg-col">
+            <div class="mapa-svg-card">
+              <div class="mapa-svg-title">ANTERIOR <span class="text-muted fw-normal">(D · E)</span></div>
+              <svg viewBox="0 0 240 470" class="mapa-body-svg" data-vista="anterior" role="img" aria-label="Mapa corporal anterior">
+                <g class="mapa-silhouette">
+                  {# Cabeça e pescoço #}
+                  <ellipse cx="120" cy="40" rx="22" ry="27"/>
+                  <path d="M108,64 L108,82 L132,82 L132,64 Z"/>
+                  {# Tronco anatômico #}
+                  <path d="M108,82 C92,86 72,94 64,104 L52,148 L36,204 L26,232 C22,240 20,250 24,256 C28,260 36,254 40,244 L48,216 L64,166 L76,130 L78,192 C78,214 76,234 74,252 L74,264 L90,342 L90,418 C88,430 84,442 88,448 C94,454 110,450 112,438 L112,350 L116,274 L120,262 L124,274 L128,350 L128,438 C130,450 146,454 152,448 C156,442 152,430 150,418 L150,342 L166,264 L166,252 C164,234 162,214 162,192 L164,130 L176,166 L192,216 L200,244 C204,254 212,260 216,256 C220,250 218,240 214,232 L204,204 L188,148 L176,104 C168,94 148,86 132,82 Z"/>
+                  {# Guias anatômicas sutis #}
+                  <path class="mapa-anatomy-line" d="M120,82 L120,260 M84,100 Q120,112 156,100 M82,136 Q120,144 158,136 M84,186 Q120,192 156,186 M116,200 A4,4 0 1,0 124,200 A4,4 0 1,0 116,200 M86,254 Q120,268 154,254 M91,334 Q101,340 110,334 M130,334 Q139,340 149,334 M93,424 L110,424 M130,424 L147,424"/>
+                  <text x="16" y="18" class="mapa-side-mark">D</text>
+                  <text x="224" y="18" class="mapa-side-mark" text-anchor="end">E</text>
+                </g>
+                <g id="guideAnterior"></g>
+                <g id="pinsAnterior"></g>
+              </svg>
+            </div>
+          </div>
+
+          {# Posterior #}
+          <div class="col-6 col-xl-auto flex-xl-fill mapa-svg-col">
+            <div class="mapa-svg-card">
+              <div class="mapa-svg-title">POSTERIOR <span class="text-muted fw-normal">(E · D)</span></div>
+              <svg viewBox="0 0 240 470" class="mapa-body-svg" data-vista="posterior" role="img" aria-label="Mapa corporal posterior">
+                <g class="mapa-silhouette">
+                  <ellipse cx="120" cy="40" rx="22" ry="27"/>
+                  <path d="M108,64 L108,82 L132,82 L132,64 Z"/>
+                  <path d="M108,82 C92,86 72,94 64,104 L52,148 L36,204 L26,232 C22,240 20,250 24,256 C28,260 36,254 40,244 L48,216 L64,166 L76,130 L78,192 C78,214 76,234 74,252 L74,264 L90,342 L90,418 C88,430 84,442 88,448 C94,454 110,450 112,438 L112,350 L116,274 L120,262 L124,274 L128,350 L128,438 C130,450 146,454 152,448 C156,442 152,430 150,418 L150,342 L166,264 L166,252 C164,234 162,214 162,192 L164,130 L176,166 L192,216 L200,244 C204,254 212,260 216,256 C220,250 218,240 214,232 L204,204 L188,148 L176,104 C168,94 148,86 132,82 Z"/>
+                  {# Coluna, escápulas, crista ilíaca, poplíteo #}
+                  <path class="mapa-anatomy-line" d="M120,66 L120,260 M84,102 Q96,126 110,140 M156,102 Q144,126 130,140 M80,218 Q120,226 160,218 M76,262 Q100,276 120,262 Q140,276 164,262 M91,336 Q101,330 110,336 M130,336 Q139,330 149,336 M93,424 L110,424 M130,424 L147,424"/>
+                  <text x="16" y="18" class="mapa-side-mark">E</text>
+                  <text x="224" y="18" class="mapa-side-mark" text-anchor="end">D</text>
+                </g>
+                <g id="guidePosterior"></g>
+                <g id="pinsPosterior"></g>
+              </svg>
+            </div>
+          </div>
+
+          {# Auriculoterapia (exibida automaticamente se houver ponto auricular ou pelo botão) #}
+          <div class="col-12 col-xl-auto d-none" id="mapaColAuricular">
+            <div class="mapa-svg-card">
+              <div class="mapa-svg-title">AURICULOTERAPIA</div>
+              <svg viewBox="0 0 220 280" class="mapa-body-svg mapa-aur-svg" data-vista="auricular" role="img" aria-label="Mapa de auriculoterapia">
+                <g class="mapa-ear">
+                  <path d="M116,20 C62,20 34,68 42,126 C48,170 52,216 82,248 C108,274 146,262 152,226 C158,196 144,178 148,154 C154,126 178,108 176,78 C174,40 148,20 116,20 Z"/>
+                  <path class="mapa-anatomy-line" d="M114,42 C78,44 60,78 66,120 C70,152 80,174 96,192 C110,208 134,200 132,172 C130,150 116,136 124,116 C132,96 154,84 148,60 C142,46 128,42 114,42 Z M86,78 C98,66 120,66 128,82 M78,124 C92,118 106,124 114,136 M140,148 C154,146 164,158 158,176 C152,190 138,190 134,178 M82,212 C100,224 126,222 140,206"/>
+                </g>
+                <g id="guideAuricular"></g>
+                <g id="pinsAuricular"></g>
+              </svg>
+            </div>
+          </div>
+        </div>
+        <div class="text-muted text-center mt-1" style="font-size:.72rem">
+          Mostrando <strong>exatamente</strong> os pontos selecionados/aplicados. Clique em um pino para destacar na lista ou em <strong>📍</strong> para posicionar manualmente.
+        </div>
       </div>
     </div>
-    <div class="small text-muted mt-1">Clique em um ponto para adicionar ou remover no campo <strong>Pontos aplicados</strong>.</div>
   </div>
 </div>
-<script>
-(function () {
-  var inp = document.querySelector('input[name="pontos"]');
-  var latSel = document.getElementById('mapaLat');
-  if (!inp) return;
-  document.querySelectorAll('.mapa-pt').forEach(function (g) {
-    g.addEventListener('click', function () {
-      var pt = g.getAttribute('data-pt');
-      var lat = latSel ? latSel.value : '';
-      var label = lat ? pt + ' (' + lat + ')' : pt;
-      var atuais = inp.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
-      var idx = atuais.findIndex(function (s) { return s === label || s === pt; });
-      if (idx >= 0) {
-        atuais.splice(idx, 1);
-      } else {
-        atuais.push(label);
-      }
-      inp.value = atuais.join(', ');
-    });
-  });
-})();
-</script>
+
+{# Inputs ocultos submetidos com #formAtendimento #}
+<input type="hidden" name="pontos" id="id_pontos" form="formAtendimento" value="{{ pontos_texto_inicial }}">
+<input type="hidden" name="pontos_mapa_json" id="id_pontos_mapa_json" form="formAtendimento" value="">
+
+{# Modal de zoom (tela cheia) #}
+<div class="modal fade" id="modalMapaZoom" tabindex="-1">
+  <div class="modal-dialog modal-xl modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header py-2">
+        <h6 class="modal-title">🔍 Mapa de Pontos MTC — Visualização Ampliada</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3 justify-content-center">
+          <div class="col-6 col-lg-4 text-center">
+            <div class="mapa-svg-title mb-1">ANTERIOR (D · E)</div>
+            <svg viewBox="0 0 240 470" class="mapa-body-svg mapa-zoom-svg" data-vista="anterior">
+              <g class="mapa-silhouette">
+                <ellipse cx="120" cy="40" rx="22" ry="27"/>
+                <path d="M108,64 L108,82 L132,82 L132,64 Z"/>
+                <path d="M108,82 C92,86 72,94 64,104 L52,148 L36,204 L26,232 C22,240 20,250 24,256 C28,260 36,254 40,244 L48,216 L64,166 L76,130 L78,192 C78,214 76,234 74,252 L74,264 L90,342 L90,418 C88,430 84,442 88,448 C94,454 110,450 112,438 L112,350 L116,274 L120,262 L124,274 L128,350 L128,438 C130,450 146,454 152,448 C156,442 152,430 150,418 L150,342 L166,264 L166,252 C164,234 162,214 162,192 L164,130 L176,166 L192,216 L200,244 C204,254 212,260 216,256 C220,250 218,240 214,232 L204,204 L188,148 L176,104 C168,94 148,86 132,82 Z"/>
+                <path class="mapa-anatomy-line" d="M120,82 L120,260 M84,100 Q120,112 156,100 M82,136 Q120,144 158,136 M84,186 Q120,192 156,186 M116,200 A4,4 0 1,0 124,200 A4,4 0 1,0 116,200 M86,254 Q120,268 154,254 M91,334 Q101,340 110,334 M130,334 Q139,340 149,334 M93,424 L110,424 M130,424 L147,424"/>
+                <text x="16" y="18" class="mapa-side-mark">D</text>
+                <text x="224" y="18" class="mapa-side-mark" text-anchor="end">E</text>
+              </g>
+              <g id="guideAnteriorZoom"></g>
+              <g id="pinsAnteriorZoom"></g>
+            </svg>
+          </div>
+          <div class="col-6 col-lg-4 text-center">
+            <div class="mapa-svg-title mb-1">POSTERIOR (E · D)</div>
+            <svg viewBox="0 0 240 470" class="mapa-body-svg mapa-zoom-svg" data-vista="posterior">
+              <g class="mapa-silhouette">
+                <ellipse cx="120" cy="40" rx="22" ry="27"/>
+                <path d="M108,64 L108,82 L132,82 L132,64 Z"/>
+                <path d="M108,82 C92,86 72,94 64,104 L52,148 L36,204 L26,232 C22,240 20,250 24,256 C28,260 36,254 40,244 L48,216 L64,166 L76,130 L78,192 C78,214 76,234 74,252 L74,264 L90,342 L90,418 C88,430 84,442 88,448 C94,454 110,450 112,438 L112,350 L116,274 L120,262 L124,274 L128,350 L128,438 C130,450 146,454 152,448 C156,442 152,430 150,418 L150,342 L166,264 L166,252 C164,234 162,214 162,192 L164,130 L176,166 L192,216 L200,244 C204,254 212,260 216,256 C220,250 218,240 214,232 L204,204 L188,148 L176,104 C168,94 148,86 132,82 Z"/>
+                <path class="mapa-anatomy-line" d="M120,66 L120,260 M84,102 Q96,126 110,140 M156,102 Q144,126 130,140 M80,218 Q120,226 160,218 M76,262 Q100,276 120,262 Q140,276 164,262 M91,336 Q101,330 110,336 M130,336 Q139,330 149,336 M93,424 L110,424 M130,424 L147,424"/>
+                <text x="16" y="18" class="mapa-side-mark">E</text>
+                <text x="224" y="18" class="mapa-side-mark" text-anchor="end">D</text>
+              </g>
+              <g id="guidePosteriorZoom"></g>
+              <g id="pinsPosteriorZoom"></g>
+            </svg>
+          </div>
+          <div class="col-12 col-lg-4 text-center d-none" id="mapaColAuricularZoom">
+            <div class="mapa-svg-title mb-1">AURICULOTERAPIA</div>
+            <svg viewBox="0 0 220 280" class="mapa-body-svg mapa-aur-svg mapa-zoom-svg" data-vista="auricular">
+              <g class="mapa-ear">
+                <path d="M116,20 C62,20 34,68 42,126 C48,170 52,216 82,248 C108,274 146,262 152,226 C158,196 144,178 148,154 C154,126 178,108 176,78 C174,40 148,20 116,20 Z"/>
+                <path class="mapa-anatomy-line" d="M114,42 C78,44 60,78 66,120 C70,152 80,174 96,192 C110,208 134,200 132,172 C130,150 116,136 124,116 C132,96 154,84 148,60 C142,46 128,42 114,42 Z M86,78 C98,66 120,66 128,82 M78,124 C92,118 106,124 114,136 M140,148 C154,146 164,158 158,176 C152,190 138,190 134,178 M82,212 C100,224 126,222 140,206"/>
+              </g>
+              <g id="guideAuricularZoom"></g>
+              <g id="pinsAuricularZoom"></g>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# Dados JSON seguros (evita problemas de escaping em atributos HTML) #}
+<script id="mapaAtlasData" type="application/json">{{ atlas_pontos_json|safe }}</script>
+<script id="mapaPlanoIAData" type="application/json">{{ pontos_plano_ia_json|safe }}</script>
+<script id="mapaEstadoInicialData" type="application/json">{{ pontos_estado_inicial_json|safe }}</script>
+<script src="{% static 'acuos_mapa_pontos.js' %}?v=1331"></script>

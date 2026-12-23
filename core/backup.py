@@ -126,9 +126,9 @@ def _enviar_email(anexo_path: Path, tamanho_mb: float):
         return False, "BACKUP_EMAIL_PARA vazio"
     conn = _smtp_conn()
     msg = EmailMessage(
-        subject=f"AcupunctureOS — backup {timezone.now():%d/%m/%Y %H:%M}",
+        subject=f"AcuOS — backup {timezone.now():%d/%m/%Y %H:%M}",
         body=(
-            f"Backup automático do AcupunctureOS.\n\n"
+            f"Backup automático do AcuOS.\n\n"
             f"Arquivo: {anexo_path.name}\nTamanho: {tamanho_mb:.1f} MB\n"
             f"Contém: dump completo do banco (pacientes, agenda, prontuário, "
             f"fiscal, financeiro) + arquivos de mídia.\n\n"
@@ -196,9 +196,9 @@ def testar_email() -> tuple[bool, str]:
     if not destino:
         return False, "E-mail de destino não configurado — salve os ajustes primeiro."
     msg = EmailMessage(
-        subject="AcupunctureOS — teste de backup",
+        subject="AcuOS — teste de backup",
         body=(
-            "Este é um e-mail de teste da configuração de backup do AcupunctureOS.\n\n"
+            "Este é um e-mail de teste da configuração de backup do AcuOS.\n\n"
             "Se você recebeu, o envio de backups por e-mail está funcionando."
         ),
         from_email=_setting("EMAIL_FROM", "") or None,

@@ -251,6 +251,12 @@ class AtendimentoAberto(models.Model):
         related_name="atendimento_aberto",
     )
     numero_sessao = models.PositiveIntegerField("nº da sessão", default=1)
+    pontos_rascunho = EncryptedJSONField(
+        "pontos aplicados (rascunho/confirmados)", default=dict, blank=True
+    )
+    rascunho = EncryptedJSONField(
+        "rascunho completo do atendimento", default=dict, blank=True
+    )
     status = models.CharField("status", max_length=10, choices=STATUS_CHOICES, default="aberto")
     iniciado_em = models.DateTimeField("iniciado em", default=timezone.now)
     ultimo_acesso_em = models.DateTimeField("último acesso", default=timezone.now)

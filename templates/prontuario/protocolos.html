@@ -1,95 +1,186 @@
 {% extends "base.html" %}
-{% block title %}Protocolos MTC — AcupunctureOS{% endblock %}
+{% block title %}Protocolos MTC — AcuOS{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
   <div>
     <h4 class="mb-0">📚 Biblioteca de protocolos MTC</h4>
-    <small class="text-muted">Suas combinações favoritas de pontos e técnicas — aplicáveis em 1 clique durante o atendimento.</small>
+    <small class="text-muted">Duas seções: <strong>seus protocolos customizados</strong> e os <strong>{{ protocolos_classicos|length }} padrões clássicos da MTC</strong> — todos aplicáveis em 1 clique no atendimento (plotam direto no mapa SVG).</small>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="#secCustom" class="btn btn-sm btn-outline-primary">⭐ Meus protocolos ({{ protocolos|length }})</a>
+    <a href="#secClassicos" class="btn btn-sm btn-outline-secondary">📚 Padrões MTC ({{ protocolos_classicos|length }})</a>
+    <a href="{% url 'base_mtc' %}" class="btn btn-sm btn-outline-secondary">📖 Base MTC</a>
   </div>
 </div>
 
-<div class="row g-3">
-  <div class="col-lg-4">
-    <div class="card p-3">
-      <h6 class="mb-3">+ Novo protocolo</h6>
-      <form method="post">
-        {% csrf_token %}
-        <input type="hidden" name="acao" value="salvar">
-        <div class="mb-2">
-          <label class="form-label small fw-semibold mb-1">Nome do protocolo *</label>
-          <input name="nome" class="form-control form-control-sm" placeholder="Ex.: Ansiedade / Insônia" required>
-        </div>
-        <div class="mb-2">
-          <label class="form-label small fw-semibold mb-1">Indicação / queixa</label>
-          <input name="indicacao" class="form-control form-control-sm" placeholder="Ex.: Agitação mental, despertar noturno">
-        </div>
-        <div class="mb-2">
-          <label class="form-label small fw-semibold mb-1">Pontos *</label>
-          <textarea name="pontos" class="form-control form-control-sm" rows="2" placeholder="VG20, Yintang, C7, CS6, BP6" required></textarea>
-        </div>
-        <div class="mb-2">
-          <label class="form-label small fw-semibold mb-1">Técnicas</label>
-          <input name="tecnicas" class="form-control form-control-sm" placeholder="Ex.: agulhamento suave, auriculoterapia">
-        </div>
-        <div class="mb-2">
-          <label class="form-label small fw-semibold mb-1">Observações</label>
-          <textarea name="observacoes" class="form-control form-control-sm" rows="2"></textarea>
-        </div>
-        <div class="form-check form-switch mb-3">
-          <input class="form-check-input" type="checkbox" name="ativo" value="1" id="protAtivo" checked>
-          <label class="form-check-label small" for="protAtivo">Ativo (aparece no atendimento)</label>
-        </div>
-        <button class="btn btn-primary btn-sm w-100">+ Salvar protocolo</button>
-      </form>
-    </div>
+{# ================= PARTE 1: MEUS PROTOCOLOS (CUSTOMIZADOS) ================= #}
+<section id="secCustom" class="mb-4">
+  <div class="d-flex align-items-center gap-2 mb-2">
+    <h5 class="mb-0">⭐ Parte 1 — Meus Protocolos (Customizados)</h5>
+    <span class="badge bg-primary">{{ protocolos|length }}</span>
   </div>
+  <div class="row g-3">
+    <div class="col-lg-4">
+      <div class="card p-3 h-100">
+        <h6 class="mb-3">+ Novo protocolo customizado</h6>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="acao" value="salvar">
+          <div class="mb-2">
+            <label class="form-label small fw-semibold mb-1">Nome do protocolo *</label>
+            <input name="nome" class="form-control form-control-sm" placeholder="Ex.: Ansiedade / Insônia (meu padrão)" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold mb-1">Indicação / queixa</label>
+            <input name="indicacao" class="form-control form-control-sm" placeholder="Ex.: Agitação mental, despertar noturno">
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold mb-1">Pontos *</label>
+            <textarea name="pontos" class="form-control form-control-sm" rows="2" placeholder="VG20, EX-HN3, C7, CS6, BP6" required></textarea>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold mb-1">Técnicas</label>
+            <input name="tecnicas" class="form-control form-control-sm" placeholder="Ex.: agulhamento suave, auriculoterapia">
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold mb-1">Observações</label>
+            <textarea name="observacoes" class="form-control form-control-sm" rows="2"></textarea>
+          </div>
+          <div class="form-check form-switch mb-3">
+            <input class="form-check-input" type="checkbox" name="ativo" value="1" id="protAtivo" checked>
+            <label class="form-check-label small" for="protAtivo">Ativo (aparece no atendimento)</label>
+          </div>
+          <button class="btn btn-primary btn-sm w-100">+ Salvar protocolo</button>
+        </form>
+      </div>
+    </div>
 
-  <div class="col-lg-8">
-    <div class="card">
-      <div class="card-header bg-white py-2 fw-semibold small">Protocolos salvos ({{ protocolos|length }})</div>
-      <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-          <thead class="table-light">
-            <tr><th>Protocolo</th><th>Pontos / Técnicas</th><th class="text-center">Status</th><th class="text-end">Ações</th></tr>
-          </thead>
-          <tbody>
-            {% for pr in protocolos %}
-            <tr class="{% if not pr.ativo %}text-muted{% endif %}">
-              <td>
-                <div class="fw-semibold">{{ pr.nome }}</div>
-                {% if pr.indicacao %}<div class="small text-muted">{{ pr.indicacao }}</div>{% endif %}
-              </td>
-              <td class="small">
-                <div><strong>{{ pr.pontos }}</strong></div>
-                {% if pr.tecnicas %}<div class="text-muted">{{ pr.tecnicas }}</div>{% endif %}
-                {% if pr.observacoes %}<div class="text-muted fst-italic">{{ pr.observacoes|truncatechars:80 }}</div>{% endif %}
-              </td>
-              <td class="text-center">
-                {% if pr.ativo %}<span class="badge bg-success-subtle text-success border">ativo</span>
-                {% else %}<span class="badge bg-secondary-subtle text-secondary border">inativo</span>{% endif %}
-              </td>
-              <td class="text-end text-nowrap">
-                <button type="button" class="btn btn-sm btn-outline-secondary btn-edit-prot"
-                        data-bs-toggle="modal" data-bs-target="#modalEditProt"
-                        data-pk="{{ pr.pk }}" data-nome="{{ pr.nome }}" data-ind="{{ pr.indicacao }}"
-                        data-pontos="{{ pr.pontos }}" data-tec="{{ pr.tecnicas }}"
-                        data-obs="{{ pr.observacoes }}" data-ativo="{{ pr.ativo|yesno:'1,0' }}">✎</button>
-                <form method="post" class="d-inline" onsubmit="return confirm('Remover protocolo {{ pr.nome }}?')">
-                  {% csrf_token %}<input type="hidden" name="acao" value="excluir">
-                  <input type="hidden" name="pk" value="{{ pr.pk }}">
-                  <button class="btn btn-sm btn-outline-danger">×</button>
-                </form>
-              </td>
-            </tr>
-            {% empty %}
-            <tr><td colspan="4" class="text-muted text-center py-4">Nenhum protocolo salvo ainda — crie suas combinações frequentes ao lado.</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
+    <div class="col-lg-8">
+      <div class="card h-100">
+        <div class="card-header py-2 fw-semibold small d-flex justify-content-between align-items-center">
+          <span>Meus protocolos salvos ({{ protocolos|length }})</span>
+          <span class="text-muted fw-normal">Dica: copie qualquer padrão clássico abaixo para editar</span>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+              <tr><th>Protocolo</th><th>Pontos / Técnicas</th><th class="text-center">Status</th><th class="text-end">Ações</th></tr>
+            </thead>
+            <tbody>
+              {% for pr in protocolos %}
+              <tr class="{% if not pr.ativo %}text-muted{% endif %}">
+                <td>
+                  <div class="fw-semibold">{{ pr.nome }}</div>
+                  {% if pr.indicacao %}<div class="text-muted" style="font-size:.76rem">{{ pr.indicacao }}</div>{% endif %}
+                </td>
+                <td>
+                  <div><strong>{{ pr.pontos }}</strong></div>
+                  {% if pr.tecnicas %}<div class="text-muted">{{ pr.tecnicas }}</div>{% endif %}
+                  {% if pr.observacoes %}<div class="text-muted fst-italic">{{ pr.observacoes|truncatechars:90 }}</div>{% endif %}
+                </td>
+                <td class="text-center">
+                  {% if pr.ativo %}<span class="badge bg-success-subtle text-success border">ativo</span>
+                  {% else %}<span class="badge bg-secondary-subtle text-secondary border">inativo</span>{% endif %}
+                </td>
+                <td class="text-end text-nowrap">
+                  <button type="button" class="btn btn-sm btn-outline-secondary btn-edit-prot"
+                          data-bs-toggle="modal" data-bs-target="#modalEditProt"
+                          data-pk="{{ pr.pk }}" data-nome="{{ pr.nome }}" data-ind="{{ pr.indicacao }}"
+                          data-pontos="{{ pr.pontos }}" data-tec="{{ pr.tecnicas }}"
+                          data-obs="{{ pr.observacoes }}" data-ativo="{{ pr.ativo|yesno:'1,0' }}">✎</button>
+                  <form method="post" class="d-inline" onsubmit="return confirm('Remover protocolo {{ pr.nome }}?')">
+                    {% csrf_token %}<input type="hidden" name="acao" value="excluir">
+                    <input type="hidden" name="pk" value="{{ pr.pk }}">
+                    <button class="btn btn-sm btn-outline-danger">×</button>
+                  </form>
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="4" class="text-muted text-center py-4">
+                  Nenhum protocolo customizado ainda.<br>
+                  <span style="font-size:.8rem">Crie um ao lado ou clique em <strong>📋 Copiar p/ meus</strong> em qualquer padrão clássico da Parte 2 abaixo.</span>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
-</div>
+</section>
+
+{# ================= PARTE 2: PROTOCOLOS CLÁSSICOS DA MTC ================= #}
+<section id="secClassicos">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+    <div class="d-flex align-items-center gap-2">
+      <h5 class="mb-0">📚 Parte 2 — Protocolos Clássicos da MTC</h5>
+      <span class="badge bg-secondary" id="protClassCount">{{ protocolos_classicos|length }}</span>
+    </div>
+    <small class="text-muted">Padrões conhecidos da literatura clínica — já disponíveis no dropdown do atendimento.</small>
+  </div>
+
+  <div class="card p-2 mb-3">
+    <div class="row g-2 align-items-center">
+      <div class="col-12 col-md-5">
+        <input type="search" id="protClassBusca" class="form-control form-control-sm"
+               placeholder="Buscar por nome, padrão, queixa ou ponto (ex.: insônia, lombar, enxaqueca, E36)…">
+      </div>
+      <div class="col-6 col-md-4">
+        <select id="protClassCat" class="form-select form-select-sm">
+          <option value="">Todas as categorias ({{ categorias_classicos|length }})</option>
+          {% for cat in categorias_classicos %}<option value="{{ cat }}">{{ cat }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="form-check mb-0 small">
+          <input class="form-check-input" type="checkbox" id="protClassGestOk">
+          <label class="form-check-label text-success fw-semibold" for="protClassGestOk">✓ Seguros na gestação</label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-2" id="protClassGrid">
+    {% for p in protocolos_classicos %}
+    <div class="col-md-6 col-xl-4 prot-class-card"
+         data-cat="{{ p.categoria }}"
+         data-gest="{{ p.cautela_gestacao|yesno:'1,0' }}"
+         data-search="{{ p.nome|lower }} {{ p.padrao_mtc|lower }} {{ p.categoria|lower }} {{ p.indicacao|lower }} {{ p.pontos|lower }} {{ p.tecnicas|lower }}">
+      <div class="card p-3 h-100 d-flex flex-column">
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+          <span class="badge bg-body-secondary text-body-secondary fw-normal" style="font-size:.68rem">{{ p.categoria }}</span>
+          {% if p.cautela_gestacao %}
+          <span class="badge bg-danger-subtle text-danger border border-danger-subtle" style="font-size:.65rem" title="Contém ponto com cautela/contraindicação na gestação">⚠ cautela gestação</span>
+          {% else %}
+          <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size:.65rem">✓ seguro gestação</span>
+          {% endif %}
+        </div>
+        <h6 class="mb-1">{{ p.nome }}</h6>
+        <div class="small text-primary mb-1" style="font-size:.76rem"><strong>Padrão:</strong> {{ p.padrao_mtc }}</div>
+        <div class="small text-muted mb-2" style="font-size:.78rem">{{ p.indicacao }}</div>
+        <div class="small bg-body-tertiary rounded p-2 mb-2">
+          <div><strong>Pontos:</strong> <span class="font-monospace" style="font-size:.78rem">{{ p.pontos }}</span></div>
+          <div class="text-muted mt-1" style="font-size:.74rem"><strong>Técnicas:</strong> {{ p.tecnicas }}</div>
+        </div>
+        <div class="small text-muted fst-italic mb-2 flex-grow-1" style="font-size:.74rem">{{ p.observacoes }}</div>
+        <div class="d-flex gap-2 mt-auto pt-1 border-top">
+          <form method="post" class="flex-fill m-0">
+            {% csrf_token %}
+            <input type="hidden" name="acao" value="clonar_padrao">
+            <input type="hidden" name="classico_id" value="{{ p.id }}">
+            <button type="submit" class="btn btn-sm btn-outline-primary w-100">📋 Copiar p/ meus</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  <div id="protClassEmpty" class="alert alert-light border text-center text-muted small mt-2 d-none">
+    Nenhum protocolo clássico encontrado com esses filtros.
+  </div>
+</section>
 
 <div class="modal fade" id="modalEditProt" tabindex="-1">
   <div class="modal-dialog modal-dialog-centered">
@@ -134,5 +225,38 @@ document.querySelectorAll('.btn-edit-prot').forEach(function (btn) {
     document.getElementById('ep_ativo').checked = d.ativo === '1';
   });
 });
+
+// Filtro em tempo real da Parte 2 (Protocolos Clássicos MTC)
+(function () {
+  var inp = document.getElementById('protClassBusca');
+  var sel = document.getElementById('protClassCat');
+  var chk = document.getElementById('protClassGestOk');
+  var cards = document.querySelectorAll('.prot-class-card');
+  var countEl = document.getElementById('protClassCount');
+  var emptyEl = document.getElementById('protClassEmpty');
+
+  function norm(s) {
+    return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  }
+  function filtrar() {
+    var q = norm(inp ? inp.value : '');
+    var cat = sel ? sel.value : '';
+    var gestOk = !!(chk && chk.checked);
+    var vis = 0;
+    cards.forEach(function (c) {
+      var ok = true;
+      if (cat && c.dataset.cat !== cat) ok = false;
+      if (gestOk && c.dataset.gest === '1') ok = false;
+      if (q && norm(c.dataset.search).indexOf(q) === -1) ok = false;
+      c.classList.toggle('d-none', !ok);
+      if (ok) vis += 1;
+    });
+    if (countEl) countEl.textContent = vis;
+    if (emptyEl) emptyEl.classList.toggle('d-none', vis > 0);
+  }
+  if (inp) inp.addEventListener('input', filtrar);
+  if (sel) sel.addEventListener('change', filtrar);
+  if (chk) chk.addEventListener('change', filtrar);
+})();
 </script>
 {% endblock %}

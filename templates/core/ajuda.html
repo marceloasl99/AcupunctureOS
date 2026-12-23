@@ -1,30 +1,33 @@
 {% extends "base.html" %}
-{% block title %}Ajuda — AcupunctureOS{% endblock %}
+{% block title %}Ajuda — AcuOS{% endblock %}
 {% block content %}
 <style>
-  .ajuda-nav { position: sticky; top: 0; background:#f6f7f9; padding: 8px 0 12px; z-index: 5; }
+  .ajuda-nav { position: sticky; top: 0; background: var(--bs-tertiary-bg, #f6f7f9); padding: 8px 0 12px; z-index: 5; }
   .ajuda-nav a { display:inline-block; font-size:.8rem; margin: 2px 6px 2px 0; padding: 3px 10px;
-    background:#fff; border:1px solid #e5e7eb; border-radius: 20px; color:#374151; text-decoration:none; }
-  .ajuda-nav a:hover { border-color:#6366f1; color:#4f46e5; }
-  .ajuda-sec { background:#fff; border-radius:12px; box-shadow:0 1px 3px rgba(0,0,0,.08);
+    background: var(--bs-body-bg, #fff); border:1px solid var(--bs-border-color, #e5e7eb); border-radius: 20px; color: var(--bs-body-color, #374151); text-decoration:none; }
+  .ajuda-nav a:hover { border-color:#0f766e; color:#0f766e; }
+  .ajuda-sec { background: var(--bs-body-bg, #fff); border:1px solid var(--bs-border-color-translucent, rgba(0,0,0,.06)); border-radius:12px; box-shadow:0 1px 3px rgba(0,0,0,.08);
     padding: 18px 22px; margin-bottom: 14px; }
   .ajuda-sec h5 { font-weight:700; margin-bottom: 10px; }
-  .ajuda-sec h6 { font-size:.9rem; font-weight:600; margin: 14px 0 4px; color:#1f2937; }
-  .ajuda-sec p, .ajuda-sec li { font-size:.88rem; color:#374151; line-height:1.55; }
-  .ajuda-sec ul { padding-left: 20px; margin-bottom: 8px; }
-  .ajuda-sec code { background:#f1f5f9; padding:1px 6px; border-radius:4px; font-size:.82rem; }
-  .ajuda-sec .dica { background:#eff6ff; border-left:3px solid #3b82f6; border-radius:0 8px 8px 0;
-    padding:8px 12px; font-size:.85rem; margin:10px 0; }
-  .ajuda-sec .aviso { background:#fffbeb; border-left:3px solid #f59e0b; border-radius:0 8px 8px 0;
-    padding:8px 12px; font-size:.85rem; margin:10px 0; }
-  details.resumo summary { cursor:pointer; font-weight:600; font-size:.9rem; color:#4f46e5; }
-  kbd { background:#e5e7eb; border-radius:4px; padding:1px 6px; font-size:.78rem; }
+  .ajuda-sec h6 { font-size:.9rem; font-weight:600; margin: 14px 0 4px; color: var(--bs-emphasis-color, #1f2937); }
+  .ajuda-sec p, .ajuda-sec li { font-size:.88rem; color: var(--bs-body-color, #374151); line-height:1.55; }
+  .ajuda-sec ul, .ajuda-sec ol { padding-left: 20px; margin-bottom: 8px; }
+  .ajuda-sec code { background: var(--bs-secondary-bg, #f1f5f9); color: var(--bs-emphasis-color, #0f172a); padding:1px 6px; border-radius:4px; font-size:.82rem; }
+  .ajuda-sec .dica { background: rgba(59,130,246,.08); border-left:3px solid #3b82f6; border-radius:0 8px 8px 0;
+    padding:8px 12px; font-size:.85rem; margin:10px 0; color: var(--bs-body-color, #1e3a8a); }
+  .ajuda-sec .aviso { background: rgba(245,158,11,.10); border-left:3px solid #f59e0b; border-radius:0 8px 8px 0;
+    padding:8px 12px; font-size:.85rem; margin:10px 0; color: var(--bs-body-color, #78350f); }
+  [data-bs-theme="dark"] .ajuda-nav a:hover { border-color:#2dd4bf; color:#5eead4; }
+  [data-bs-theme="dark"] .ajuda-sec .dica,
+  [data-bs-theme="dark"] .ajuda-sec .aviso { color: var(--bs-emphasis-color); }
+  details.resumo summary { cursor:pointer; font-weight:600; font-size:.9rem; color:#0f766e; }
+  kbd { background: var(--bs-secondary-bg, #e5e7eb); color: var(--bs-emphasis-color, #111827); border-radius:4px; padding:1px 6px; font-size:.78rem; }
 </style>
 
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
   <div>
     <h4 class="mb-0">❓ Ajuda — Manual de uso</h4>
-    <small class="text-muted">Guia completo de cada tela e recurso do AcupunctureOS.</small>
+    <small class="text-muted">Guia completo de cada tela e recurso do AcuOS v1.33.0.</small>
   </div>
 </div>
 
@@ -33,6 +36,8 @@
   <a href="#pacientes">Pacientes</a>
   <a href="#agenda">Agenda</a>
   <a href="#prontuario">Prontuário</a>
+  <a href="#protocolos">Protocolos MTC</a>
+  <a href="#base-mtc">Base MTC</a>
   <a href="#ia">IA e planos</a>
   <a href="#financeiro">Financeiro</a>
   <a href="#pagamentos">Pagamentos</a>
@@ -42,30 +47,37 @@
   <a href="#whatsapp-api">WhatsApp API</a>
   <a href="#backup">Backup</a>
   <a href="#ajustes">Ajustes</a>
+  <a href="#novidades">Novidades</a>
   <a href="#seguranca">Segurança e LGPD</a>
 </nav>
 
 <div class="ajuda-sec" id="inicio">
   <h5>🏠 Visão geral</h5>
-  <p>O AcupunctureOS é o sistema de gestão do consultório: agenda, pacientes, prontuário,
-  financeiro, fiscal e estoque em um só lugar. O acesso é <strong>somente pelo seu computador
-  conectado à VPN WireGuard</strong> — não existe site público.</p>
+  <p>O <strong>AcuOS</strong> é o sistema de gestão do consultório: agenda, pacientes, prontuário com mapa SVG,
+  protocolos clássicos, base de conhecimento MTC, financeiro, fiscal e estoque em um só lugar.
+  O acesso é <strong>exclusivo do profissional</strong>, protegido por <strong>HTTPS via Nginx Proxy Manager
+  (Force SSL + Access List)</strong> ou <strong>VPN WireGuard</strong> — não existe site público para pacientes.</p>
   <h6>Menu lateral</h6>
   <ul>
-    <li><strong>Dashboard</strong> — visão do dia: consultas, mensagens pendentes, lembretes para amanhã, avisos.</li>
-    <li><strong>Pacientes</strong> — cadastro e ficha clínica de cada paciente.</li>
-    <li><strong>Agenda</strong> — marcação de consultas em 3 visões (dia, semana, mês).</li>
-    <li><strong>Mensagens</strong> — rascunhos de WhatsApp prontos para enviar.</li>
-    <li><strong>Financeiro</strong> — entradas/saídas e fluxo de caixa.</li>
-    <li><strong>Fiscal</strong> — recibos, NFS-e e documentos emitidos.</li>
-    <li><strong>Estoque</strong> — materiais de uso (agulhas, moxa…) com previsão de reposição.</li>
-    <li><strong>Ajustes</strong> — provedores de IA, transcrição, WhatsApp, preferências.</li>
+    <li><strong>📊 Dashboard</strong> — visão do dia: próximo atendimento, pendências, lembretes para amanhã e avisos.</li>
+    <li><strong>👥 Pacientes</strong> — cadastro, alertas de segurança, anexos cifrados e ficha clínica completa.</li>
+    <li><strong>📅 Agenda</strong> — marcação de consultas em 3 visões (dia, semana, mês), bloqueios e lista de espera.</li>
+    <li><strong>📚 Protocolos</strong> — biblioteca em 2 partes: seus protocolos customizados + 44 padrões clássicos da MTC.</li>
+    <li><strong>📖 Base MTC</strong> — manual técnico interativo em 5 abas (mapas anatômicos, 132 pontos, 5 Elementos, teoria básica e auriculoterapia).</li>
+    <li><strong>💬 Mensagens</strong> — rascunhos de WhatsApp prontos e inbox da API oficial.</li>
+    <li><strong>💰 Financeiro</strong> — resumo, transações, custos fixos, insumos, planos e indicadores (BI).</li>
+    <li><strong>🧾 Fiscal</strong> — recibos PDF com PIX, NFS-e, resumo contábil e pacote contador <code>.zip</code>.</li>
+    <li><strong>📦 Estoque</strong> — materiais de consumo com previsão de reposição e painel de custos.</li>
+    <li><strong>⚙️ Ajustes</strong> — provedores de IA, transcrição, WhatsApp, pagamentos, preferências, logs, backup e sistema.</li>
+    <li><strong>🔐 Segurança / 2FA</strong> — autenticação em dois fatores (TOTP) e códigos de recuperação.</li>
     <li><strong>❓ Ajuda</strong> — esta página.</li>
   </ul>
-  <h6>Indicadores no menu</h6>
+  <h6>Atalhos e indicadores</h6>
   <ul>
-    <li><strong>🤖 IA processando…</strong> (roxo) — acende quando uma tarefa de IA está rodando (plano, ajuste, estruturação de anamnese). Atualiza a cada 3s.</li>
-    <li><strong>🎙️ Whisper transcrevendo…</strong> (âmbar) — acende durante a transcrição de áudio de anamnese.</li>
+    <li><strong>🔍 Busca rápida (<kbd>Ctrl+K</kbd>)</strong> — salte para qualquer paciente, tela ou ação sem navegar pelo menu.</li>
+    <li><strong>🌙 / ☀️ Modo escuro</strong> — alterna tema claro/escuro com preferência salva no navegador.</li>
+    <li><strong>🤖 IA processando…</strong> (roxo) — acende quando uma tarefa de IA está rodando. Atualiza a cada 3s.</li>
+    <li><strong>🎙️ Whisper transcrevendo…</strong> (âmbar) — acende durante a transcrição de áudio.</li>
     <li>Cards laterais: consultas de hoje, valor a receber, estoque para repor, pacientes para reativar, pacotes acabando.</li>
   </ul>
 </div>
@@ -133,44 +145,95 @@
       as respostas automaticamente (queixa, histórico, sinais MTC, segurança). Você revisa e pode editar antes de salvar.</li>
   </ul>
   <h6>Sessão de atendimento</h6>
-  <p>Botão <strong>Iniciar atendimento</strong> no dashboard ou na agenda abre a tela de sessão:
-  pontos utilizados, técnicas (moxa, ventosa…), avaliação, <strong>EVA de dor (0–10)</strong> e decisão
-  (seguiu o plano / ajustou / improvisou). A tela se encerra sozinha após 2h sem atividade.
-  O gráfico de EVA aparece na ficha do paciente mostrando a evolução da dor.</p>
-  <h6>🧵 Insumos utilizados</h6>
-  <p>Na mesma tela, o bloco <strong>"Insumos utilizados"</strong> lista todos os materiais
-  cadastrados no Estoque com a <strong>quantidade já preenchida</strong> com o uso médio
-  por sessão — é só marcar o que foi usado e ajustar a quantidade de <strong>usos</strong>
-  com os botões <strong>− / +</strong>. Você não pesa nem mede nada: em cada material do
-  Estoque define-se <strong>"qtd. de estoque por uso"</strong> (ex.: 1 uso de algodão = 3 g,
-  1 uso de álcool = 20 ml, 1 uso de agulha = 1 unidade) e o sistema converte automaticamente.
-  O cartão de cada insumo mostra a equivalência ("3,00 g/uso"). Os itens vêm
-  <strong>agrupados por categoria</strong> (agulhas, assepsia, proteção…). Em
-  <strong>Ajustes → Preferências</strong> você escolhe quais materiais aparecem nessa lista
-  (vale para todos os pacientes) e há um campo para insumos fora do catálogo. Ao salvar:</p>
+  <p>Botão <strong>Iniciar atendimento</strong> no dashboard ou na agenda abre a tela de sessão (com <strong>abas no mobile</strong>:
+  Evolução / Plano IA / Insumos). Ela reúne em um só fluxo:</p>
   <ul>
-    <li>a lista fica gravada na <strong>evolução da sessão</strong> (visível na ficha do paciente);</li>
-    <li>cada item marcado dá <strong>baixa automática no estoque</strong> (movimentação de saída
-      com o motivo "Sessão dd/mm — paciente") — o estoque e a previsão de reposição se atualizam sozinhos.</li>
+    <li><strong>🎙️ Áudio com 3 opções</strong> — <strong>1)</strong> gravar direto no navegador (compatível com Chrome, Safari, Firefox e Edge, com fallback PCM WAV 16 kHz e medidor de nível), <strong>2)</strong> enviar arquivo de áudio (<code>capture="microphone"</code> no celular) ou <strong>3)</strong> digitar/colar texto manualmente;</li>
+    <li><strong>⏱️ Timer de retenção de agulhas</strong> (presets de 15/20/30 min + alerta sonoro) e <strong>chips clicáveis de Língua &amp; Pulso MTC</strong>;</li>
+    <li><strong>📚 Seletor de protocolos</strong> (seus customizados + todos os 44 clássicos da MTC), <strong>Repetir última sessão</strong>, comparador das 3 últimas sessões, evolução SOAP, <strong>EVA de dor (0–10)</strong> e decisão (seguiu o plano / ajustou / improvisou).</li>
   </ul>
-  <h6>💰 Finalizar atendimento (dados financeiros)</h6>
-  <p>Ao salvar o atendimento existem dois caminhos:</p>
+  <p>A sessão se encerra sozinha após 2h sem atividade (ping mantém viva enquanto a aba está aberta).</p>
+
+  <h6>🗺️ Mapa anatômico SVG sincronizado com o Plano IA</h6>
+  <p>Na tela de atendimento, o mapa anatômico aparece <strong>grande e já sincronizado</strong> com os pontos indicados no
+  plano gerado pela IA (vistas <strong>Anterior</strong>, <strong>Posterior</strong> e <strong>Auricular</strong>, mais botão
+  para ampliar em <strong>tela cheia</strong>). Nele você pode:</p>
   <ul>
-    <li><strong>Salvar atendimento</strong> — grava a evolução clínica; a cobrança fica
+    <li>buscar e adicionar qualquer ponto do atlas pelo <strong>menu dropdown agrupado por meridiano</strong>;</li>
+    <li><strong>criar ponto personalizado</strong> e usar o botão <strong>📍 Marcar no mapa</strong> para clicar exatamente na posição anatômica;</li>
+    <li>visualizar <strong>cautela gestacional</strong> automaticamente (anel vermelho tracejado) e espelhamento bilateral;</li>
+    <li>clicar em <strong>💾 Salvar pontos</strong> ou <strong>✅ Confirmar pontos aplicados</strong> para gravar no banco criptografado <strong>sem fechar o atendimento</strong>.</li>
+  </ul>
+
+  <h6>🧵 Insumos utilizados</h6>
+  <p>O bloco <strong>"Insumos utilizados"</strong> exibe uma <strong>tabela compacta e alinhada</strong>
+  (<code>Uso | Material | Categoria | Consumo | Qtd. (usos)</code>) com o uso médio já preenchido.
+  Ao tocar em <strong>+</strong> o material é marcado automaticamente; o cabeçalho mostra o contador de itens
+  selecionados e os atalhos <strong>✓ Padrão da sessão</strong> e <strong>Limpar</strong>. Em cada material do
+  Estoque define-se <strong>"qtd. de estoque por uso"</strong> (ex.: 1 uso de algodão = 3 g, álcool = 20 ml, agulha = 1 un)
+  e o sistema converte automaticamente. A lista de materiais exibidos pode ser configurada em
+  <strong>Ajustes → Preferências</strong>, e há campo livre para insumos fora do catálogo.</p>
+  <p><strong>A baixa no estoque só acontece ao encerrar/finalizar a sessão</strong> (movimentação de saída
+  "Sessão dd/mm — paciente").</p>
+
+  <h6>💾 Salvar tudo (sem encerrar) vs. 💰 Finalizar atendimento</h6>
+  <ul>
+    <li><strong>💾 Salvar tudo (sem encerrar)</strong> (também disponível como <strong>💾 Salvar</strong> na barra fixa do celular) —
+      grava rascunho completo e criptografado de todos os campos (decisão, justificativa, MTC, SOAP, técnicas, EVA,
+      pontos do mapa e insumos selecionados) <strong>sem encerrar a sessão e sem baixar o estoque</strong>. Ideal para
+      atender com calma, recarregar a página ou continuar depois.</li>
+    <li><strong>Salvar atendimento</strong> — encerra e grava a evolução clínica e a baixa de insumos; a cobrança fica
       <strong>pendente</strong> para completar depois.</li>
-    <li><strong>💰 Finalizar atendimento</strong> — abre um pop-up perguntando como a sessão foi
-      cobrada: <strong>avulsa</strong> (valor + como pagou + já recebi/a receber),
-      <strong>plano/pacote</strong> (escolhe qual pacote e <strong>baixa 1 sessão</strong> na hora),
-      <strong>convênio</strong> (nome do plano + valor), <strong>cortesia</strong> ou
+    <li><strong>💰 Finalizar atendimento</strong> — abre o pop-up de baixa financeira: <strong>avulsa</strong>,
+      <strong>plano/pacote</strong> (baixa 1 sessão), <strong>convênio</strong>, <strong>cortesia</strong> ou
       <strong>deixar pendente</strong>.</li>
   </ul>
   <p>Atendimentos pendentes aparecem no card amarelo <strong>"⏳ Cobranças pendentes"</strong> na
-  ficha do paciente (botão <strong>Liquidar</strong>) e no Financeiro → Resumo
-  (<strong>"Atendimentos aguardando dados financeiros"</strong>). A baixa é sempre manual —
-  o sistema nunca desconta sessão de pacote sem você confirmar.</p>
+  ficha do paciente (botão <strong>Liquidar</strong>) e no Financeiro → Resumo.</p>
   <h6>Planos de tratamento</h6>
   <p>A IA propõe planos baseados na anamnese (padrões MTC, pontos, técnicas, alertas).
   Veja a seção <a href="#ia">IA e planos</a> abaixo para o fluxo completo de revisão.</p>
+</div>
+
+<div class="ajuda-sec" id="protocolos">
+  <h5>📚 Biblioteca de Protocolos MTC</h5>
+  <p>Acesse pelo menu lateral <strong>📚 Protocolos</strong> (<code>/prontuario/protocolos/</code>). A tela é dividida em
+  <strong>2 partes</strong>:</p>
+  <ul>
+    <li><strong>⭐ Parte 1 — Meus Protocolos (Customizados):</strong> suas combinações favoritas de pontos, técnicas,
+      indicação e observações. Você pode criar, editar, ativar/desativar ou excluir livremente.</li>
+    <li><strong>📚 Parte 2 — Protocolos Clássicos da MTC (44 padrões):</strong> coleção pré-carregada com os principais
+      protocolos tradicionais organizados em <strong>9 categorias clínicas</strong> (Dor/Musculoesquelético, Emocional/Sono,
+      Digestivo, Respiratório, Ginecologia/Fertilidade, Neurologia/Cefaleias, Cardiovascular/Circulação,
+      Dermatologia/Alergias e Tonificação/Constitucional).</li>
+  </ul>
+  <p>Use a <strong>busca ao vivo</strong>, o filtro de categoria e o filtro <strong>🛡️ Seguros p/ gestação</strong>
+  para localizar rapidamente o padrão desejado. Com 1 clique em <strong>📋 Copiar p/ meus</strong> você clona qualquer
+  protocolo clássico para sua lista pessoal e personaliza os pontos.</p>
+  <div class="dica">💡 Dentro da <strong>tela de atendimento</strong>, tanto os seus protocolos customizados quanto todos os
+  44 protocolos clássicos ficam disponíveis no seletor — ao escolher um, os pontos já são plotados diretamente no mapa anatômico SVG.</div>
+</div>
+
+<div class="ajuda-sec" id="base-mtc">
+  <h5>📖 Base de Conhecimento MTC</h5>
+  <p>Documentação técnica integrada em português no menu lateral <strong>📖 Base MTC</strong> (<code>/prontuario/base-mtc/</code>),
+  também acessível direto pelo botão dentro do mapa de pontos no atendimento e pelo atalho <kbd>Ctrl+K</kbd>.
+  Possui <strong>5 abas interativas</strong>:</p>
+  <ul>
+    <li><strong>🗺️ Mapas Anatômicos</strong> — 5 ângulos de consulta (<strong>Anterior</strong>, <strong>Posterior</strong>,
+      <strong>Lateral</strong>, <strong>Zoom Cabeça/Face</strong> e <strong>Zoom Mão &amp; Pé</strong>) com busca,
+      filtro por meridiano/elemento/segurança gestacional e ficha clínica detalhada ao clicar em qualquer ponto.</li>
+    <li><strong>📍 Lista de Pontos</strong> — catálogo pesquisável de <strong>132 pontos</strong> com meridiano, pinyin,
+      localização anatômica, funções, indicações, método de punção, cautelas e tabela de medidas proporcionais em <strong>Cun</strong>.</li>
+    <li><strong>☯️ 5 Elementos (Wu Xing)</strong> — diagrama clicável com ciclos <strong>Sheng</strong> (geração) e
+      <strong>Ke</strong> (controle), correspondências Zang-Fu, emoções, estações e tabela dos <strong>5 Pontos Shu Antigos</strong>.</li>
+    <li><strong>📚 Teoria Básica MTC</strong> — guias práticos sobre Yin/Yang, Substâncias Vitais (Qi, Xue, Jin Ye, Jing, Shen),
+      <strong>Relógio Orgânico 24h</strong>, 8 Princípios (Ba Gang), Diagnóstico de Língua e Pulso, 8 Vasos Maravilhosos,
+      8 Pontos Influentes e Segurança/Contraindicações.</li>
+    <li><strong>👂 Auriculoterapia</strong> — mapa vetorial interativo da orelha com <strong>34 pontos clicáveis</strong>,
+      camada opcional de <strong>zonas anatômicas</strong> e <strong>6 protocolos rápidos</strong> que destacam os pontos na orelha
+      (Ansiedade/Insônia, Dor Lombar/Ciatalgia, Enxaqueca, Compulsão/Emagrecimento, Tabagismo e Alergia/Imunidade).</li>
+  </ul>
 </div>
 
 <div class="ajuda-sec" id="ia">
@@ -234,7 +297,7 @@
   <h6>🏠 Custos fixos</h6>
   <p>Cadastre os custos do consultório <strong>por categoria</strong> — aluguel,
   condomínio, energia, água, internet, transporte, software, <strong>VPS/sistema</strong>
-  (servidor do AcupunctureOS), <strong>suporte/manutenção</strong>, pessoal etc.
+  (servidor do AcuOS), <strong>suporte/manutenção</strong>, pessoal etc.
   Cada custo tem um <strong>tipo</strong>:</p>
   <ul>
     <li><span class="badge bg-primary">mensal</span> — fixo todo mês, <strong>rateado por sessão</strong> no cálculo de custo;</li>
@@ -269,10 +332,9 @@
 
 <div class="ajuda-sec" id="pagamentos">
   <h5>💳 Gateways de pagamento (cartão, Pix)</h5>
-  <p>O AcupunctureOS <strong>calcula e registra</strong> os recebimentos por cartão e já
-  <strong>gera links de pagamento automáticos via API</strong> (Asaas, Mercado Pago e Stripe —
-  veja a subseção "Cobrança automática via API" abaixo). Falta apenas o webhook de baixa
-  automática (no roadmap). Os 3 gateways de referência no simulador de taxas:</p>
+  <p>O <strong>AcuOS</strong> <strong>calcula e registra</strong> os recebimentos por cartão,
+  <strong>gera links de pagamento automáticos via API</strong> (Asaas, Mercado Pago e Stripe) e já conta com
+  <strong>webhooks de baixa automática</strong> configuráveis em Ajustes → Pagamentos. Os 3 gateways de referência no simulador de taxas:</p>
   <table class="table table-sm">
     <thead><tr><th>Gateway</th><th>Por que</th><th>Facilidade de integração</th><th>Docs</th></tr></thead>
     <tbody>
@@ -351,7 +413,7 @@
 <div class="ajuda-sec" id="fiscal">
   <h5>🧾 Fiscal — Recibos e NFS-e</h5>
   <p>Para MEI, a emissão de NFS-e é gratuita e feita no portal gov.br/nfse.
-  O AcupunctureOS gerencia todo o ciclo:</p>
+  O AcuOS gerencia todo o ciclo:</p>
   <h6>Emitir recibo</h6>
   <p>A partir de uma consulta/pagamento → emite <strong>recibo em PDF</strong>
   (com QR Code PIX se configurado). Para cliente pessoa física, o recibo é suficiente.</p>
@@ -476,7 +538,7 @@
   <ul>
     <li><strong>Paciente chama primeiro</strong> → conversa de "serviço": <strong>grátis</strong>.</li>
     <li>Você tem <strong>24h</strong> para responder texto livre sem custo — o sistema só responde, nunca inicia conversa.</li>
-    <li>Fora da janela só templates pagos da Meta saem — o AcupunctureOS <strong>não envia nada proativo</strong> pela API, então o custo é <strong>zero na prática</strong>.</li>
+    <li>Fora da janela só templates pagos da Meta saem — o AcuOS <strong>não envia nada proativo</strong> pela API, então o custo é <strong>zero na prática</strong>.</li>
   </ul>
 
   <h6>Passo a passo — parte 1: conta na Meta (só você pode fazer)</h6>
@@ -515,7 +577,7 @@
   o painel deve permanecer acessível apenas via VPN WireGuard.</div>
   <p>A URL do webhook será <code>https://SEU-HOST/comunicacao/webhook/</code>.</p>
 
-  <h6>Passo a passo — parte 3: ativar no AcupunctureOS</h6>
+  <h6>Passo a passo — parte 3: ativar no AcuOS</h6>
   <ol>
     <li><strong>Ajustes → 💬 WhatsApp do escritório</strong> — preencha:
       Phone Number ID, WABA ID, Access Token, App Secret e <strong>Verify Token</strong>
@@ -670,18 +732,33 @@
 
 <div class="ajuda-sec" id="ajustes">
   <h5>⚙️ Ajustes</h5>
-  <p>Sete abas:</p>
+  <p>Oito abas:</p>
   <ul>
     <li><strong>🤖 Provedor de IA</strong> — credenciais, múltiplas chaves, modelos, testes, ativar/excluir (ver seção IA).</li>
     <li><strong>🎙️ Transcrição</strong> — provedor de áudio (Groq/Whisper local), retenção de áudios.</li>
     <li><strong>💬 WhatsApp do escritório</strong> — número, nome de exibição, assinatura e modelos de mensagem.</li>
-    <li><strong>💳 Pagamentos</strong> — gateway de cobrança online via API (Asaas/Mercado Pago/Stripe) e taxas do simulador.</li>
+    <li><strong>💳 Pagamentos</strong> — gateway de cobrança online via API (Asaas/Mercado Pago/Stripe), webhooks e taxas do simulador.</li>
     <li><strong>📅 Preferências</strong> — nome do consultório, duração de sessão, grade da agenda,
-      dias para sugerir retorno, imposto provisionado.</li>
+      dias para sugerir retorno, imposto provisionado e insumos padrão da sessão.</li>
     <li><strong>📊 Consumo e logs de IA</strong> — histórico de chamadas, tokens, custo estimado, erros.</li>
     <li><strong>💾 Backup</strong> — backups automáticos/manuais, envio por e-mail/FTP, restauração (ver seção Backup).</li>
+    <li><strong>🩺 Sistema</strong> — saúde do banco, mídia e backups, fila do worker (<code>django-q2</code>),
+      teste de envio SMTP, guia Nginx Proxy Manager (HTTPS) e interruptor da pré-anamnese externa (desligada por padrão).</li>
   </ul>
 </div>
+
+<div class="ajuda-sec" id="novidades">
+  <h5>✨ Novidades por versão</h5>
+
+  <h6>Novidades v1.33.0 — Rebrand AcuOS, Novo Logo, Mapa SVG Sincronizado, Base MTC &amp; 44 Protocolos Clássicos</h6>
+  <ul>
+    <li><strong>Novo nome e identidade visual — AcuOS</strong> — interface, login, 2FA, PWA, relatórios, e-mails de backup e documentação agora usam o nome <strong>AcuOS</strong>, com novo logo vetorial (anel dos 5 Elementos Wu Xing + agulha de acupuntura + ponto Qi).</li>
+    <li><strong>Mapa Anatômico SVG grande sincronizado com o Plano IA</strong> — exibe exatamente os pontos do plano na tela de atendimento (Anterior, Posterior, Auricular e zoom em tela cheia), com busca/dropdown por meridiano, ponto personalizado (marcar clicando no mapa), cautela gestacional e botões <strong>💾 Salvar pontos</strong> e <strong>✅ Confirmar pontos aplicados</strong> sem fechar a tela.</li>
+    <li><strong>Insumos compactos + 💾 Salvar tudo (sem encerrar)</strong> — tabela alinhada com auto-check ao incrementar <code>+</code>, atalhos padrão/limpar e salvamento completo criptografado do rascunho da sessão sem encerrar e sem baixar o estoque (no desktop e na barra fixa mobile).</li>
+    <li><strong>📖 Base de Conhecimento MTC (5 abas)</strong> — manual técnico em português com mapas em 5 ângulos, lista pesquisável de 132 pontos + tabela Cun, 5 Elementos (Wu Xing + Shu Antigos), Teoria Básica MTC (Relógio Orgânico 24h, Ba Gang, Língua/Pulso, 8 Vasos, Segurança) e Auriculoterapia interativa (34 pontos, zonas anatômicas e 6 protocolos rápidos).</li>
+    <li><strong>📚 Biblioteca de Protocolos em 2 partes</strong> — seus protocolos customizados + <strong>44 protocolos clássicos da MTC</strong> em 9 categorias clínicas, filtros de segurança gestacional, clonagem com 1 clique (<code>📋 Copiar p/ meus</code>) e integração direta com o mapa SVG do atendimento.</li>
+    <li><strong>Ajuda atualizada &amp; Dark Mode</strong> — seções dedicadas para Protocolos e Base MTC e contraste completo no modo escuro.</li>
+  </ul>
 
   <h6>Novidades v1.32.1 — Gravação de Áudio Desktop Cross-Browser &amp; HTTPS via Nginx Proxy Manager</h6>
   <ul>
@@ -719,7 +796,7 @@
 <div class="ajuda-sec" id="seguranca">
   <h5>🔒 Segurança e LGPD</h5>
   <ul>
-    <li>O sistema só é acessível via <strong>VPN WireGuard</strong> — não há acesso público.</li>
+    <li>O sistema é 100% interno, acessível apenas via <strong>Nginx Proxy Manager (HTTPS Force SSL + Access List)</strong> ou <strong>VPN WireGuard</strong> — não há site público.</li>
     <li>Dados do paciente são <strong>pseudonimizados antes de ir à IA</strong> (sem nome, CPF ou contato).</li>
     <li>Todo uso de IA fica registrado (log de auditoria com decisão do profissional).</li>
     <li>Áudios brutos podem ser apagados automaticamente após transcrição (configurável).</li>

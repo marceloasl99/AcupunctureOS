@@ -1,12 +1,13 @@
-# AcupunctureOS — Documentação LGPD e Segurança
+# AcuOS — Documentação LGPD e Segurança
 
-Documento de conformidade do **AcupunctureOS** (código interno: `acuos`) com a
+Documento de conformidade do **AcuOS** (código interno: `acuos`) com a
 Lei Geral de Proteção de Dados (Lei nº 13.709/2018) e registro das medidas de
 segurança adotadas.
 
 > **Escopo:** sistema de gestão de consultório individual de acupuntura.
 > Operado por **um único profissional** (controlador dos dados), hospedado em
-> VPS própria com acesso restrito via **WireGuard VPN**. Não é um SaaS.
+> VPS própria com acesso restrito via **Nginx Proxy Manager (HTTPS Force SSL + Access List)**
+> ou **WireGuard VPN**. Não é um SaaS.
 
 ---
 
@@ -99,7 +100,6 @@ revogação de consentimento, salvo determinação legal em contrário.
 ### 7.1 Controle de acesso
 
 - **Rede:** aplicação exposta **via WireGuard VPN** ou **HTTPS exclusivo atrás do Nginx Proxy Manager (NPM) com Access List (senha extra antes do login + 2FA)** — nunca exposta publicamente sem autenticação em duas camadas; `robots.txt` (`Disallow: /`) e `<meta name="robots" content="noindex, nofollow">` ativos.
-  na internet para o painel.
 - **Autenticação:** login Django obrigatório em **todas** as views
   (`@login_required`); usuário único do proprietário com senha forte.
 - **Autorização:** single-tenant — não há papéis adicionais; qualquer usuário

@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="manifest" href="{% static 'manifest.json' %}" crossorigin="use-credentials">
   <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
-  <title>Entrar — AcupunctureOS</title>
+  <title>Entrar — AcuOS</title>
   <link href="{% static 'vendor/bootstrap.min.css' %}" rel="stylesheet">
   <link href="{% static 'acuos.css' %}" rel="stylesheet">
   <style>
@@ -21,9 +21,9 @@
   <div class="container d-flex align-items-center justify-content-center flex-grow-1" style="max-width:400px">
     <div class="card w-100">
       <div class="card-body p-4 text-center">
-        <img src="{% static 'logo.svg' %}" alt="AcupunctureOS" width="72" height="72" class="mb-3 rounded">
-        <h4 class="mb-1">AcupunctureOS</h4>
-        <p class="text-muted small mb-4">Painel do consultório</p>
+        <img src="{% static 'logo.svg' %}" alt="AcuOS" width="84" height="84" class="mb-3" style="filter:drop-shadow(0 8px 18px rgba(15,118,110,.28))">
+        <h4 class="mb-1 fw-bold" style="letter-spacing:-.02em">AcuOS</h4>
+        <p class="text-muted small mb-4">Sistema clínico para acupuntura</p>
         {% if form.errors %}
           <div class="alert alert-danger">Usuário ou senha inválidos.</div>
         {% endif %}
@@ -51,7 +51,7 @@
     </div>
   </div>
   <footer class="text-center py-2">
-    <small class="text-muted" style="font-size:.7rem">AcupunctureOS v1.32.1 — Todos os direitos reservados</small>
+    <small class="text-muted" style="font-size:.7rem">AcuOS v1.33.0 — Todos os direitos reservados</small>
   </footer>
 </body>
 </html>

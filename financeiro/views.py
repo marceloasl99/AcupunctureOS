@@ -280,7 +280,7 @@ def custos_fixos(request):
                 ("Internet fibra", "internet"),
                 ("Combustível / app de corrida", "transporte"),
                 ("Software / ferramentas", "software"),
-                ("VPS — servidor AcupunctureOS", "infra_sistema"),
+                ("VPS — servidor AcuOS", "infra_sistema"),
                 ("Mensalidade de suporte do sistema", "suporte"),
                 ("Pessoal / terceirizados", "pessoal"),
             ],
